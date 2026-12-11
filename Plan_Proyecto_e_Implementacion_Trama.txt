@@ -1,0 +1,254 @@
+TRAMA
+Plan del proyecto y guía de implementación para Kiro
+Versión para la hackathon Kirothon · Perú · Piloto en Lambayeque · 11 de diciembre de 2026
+
+1. DECISIÓN DE PRODUCTO
+
+Trama reúne información sobre emergencias y situaciones de riesgo en todo el Perú, con prioridad en las inundaciones y otros impactos de El Niño en la costa. Los registros oficiales son la fuente principal. Los reportes de vecinos aportan fotos, ubicación y observaciones de campo. Cuando varios registros describen el mismo acontecimiento, Trama los reúne en una ficha y conserva cada original con su procedencia.
+
+Lambayeque es el piloto de la hackathon. El mapa se puede explorar a escala nacional y los incidentes de la demo proceden del piloto. La cobertura de datos se incorpora por territorio y fuente, empezando por zonas costeras con avisos oficiales, emergencias registradas o evidencia de susceptibilidad. Indicar la procedencia y el estado de cobertura de cada zona. Atribuir un evento a El Niño solo cuando la fuente lo sustente.
+
+El problema que resuelve es la información dispersa. Una inundación puede aparecer en un reporte de emergencia, una incidencia vial y varios aportes ciudadanos. Mostrar cada registro como un incidente separado crea duplicados. Trama presenta un incidente consolidado y permite comprobar qué información aportó cada fuente, dónde aplica y de cuándo es.
+
+El mapa y las fichas se consultan sin cuenta. El inicio de sesión se solicita para enviar reportes o corroborar observaciones. El Monitor de incidentes es una vista pública de consulta. El alcance excluye el panel de autoridades, el despacho de cuadrillas, cuentas institucionales y la validación por funcionarios dentro de Trama.
+
+Este documento reúne el Word, el prompt adjunto y la actualización de alcance nacional. El Figma define la referencia visual y muestra Lambayeque como piloto. El repositorio determina qué implementación se reutiliza. Los prompts quedan listos para Kiro cuando el equipo inicie cada etapa.
+
+2. META Y PRIORIDADES DE LA HACKATHON
+
+P0 · Recorrido imprescindible
+- Abrir el mapa de todo el Perú como invitado, acercarse a Lambayeque, seleccionar un marcador consolidado del piloto y abrir su ficha. Mostrar «Sin datos disponibles para esta zona» fuera de la cobertura de la demo.
+- Mostrar tipo, ubicación, fecha, estado, respaldo y al menos dos registros relacionados consultables en la misma ficha.
+- Demostrar una regla de correlación reproducible y explicar por qué esos registros se asociaron. Conservar ambos originales. Mantener separado un ejemplo ambiguo o incompatible.
+- Usar una fuente oficial comprobada o datos de respaldo con origen, fecha y etiqueta. Si la correlación se demuestra con registros simulados, indicarlo en el mapa, la ficha y el enlace compartido.
+- Demostrar el uso de AWS en el recorrido público. Servir Trama con CloudFront y S3 y consultar una ficha consolidada a través de API Gateway, Lambda y DynamoDB en un entorno autorizado. Una copia fechada sirve como respaldo si la fuente externa falla.
+- Distinguir con una etiqueta las alertas preventivas de los eventos ocurridos incluso en la vista resumida.
+
+P1 · Añadir cuando P0 sea estable
+- Vista de avisos preventivos, filtros por departamento, provincia, distrito y tipo, estado de sincronización, historial ampliado y compartir ficha. Incorporar gradualmente otras zonas con una fuente comprobada.
+- Formulario ciudadano sencillo con ubicación, descripción y foto si el almacenamiento ya funciona. Mantener los aportes como pendientes cuando falte corroboración.
+- Una segunda fuente si su acceso está comprobado y puede probarse de extremo a extremo. Mantener la ficha con referencias a cada original aunque la carga sea de respaldo.
+
+P2 · Dejar para después de la demostración
+- Más conectores, resumen avanzado por IA, notificaciones push, análisis satelital, historial a gran escala y cola offline completa.
+- Cuentas complejas, estadísticas adicionales y funciones que no fortalezcan mapa, ficha y trazabilidad.
+
+3. USUARIOS Y EXPERIENCIA
+
+- Visitante. Consulta mapa, monitor, avisos, búsqueda, filtros, fichas y enlaces públicos.
+- Ciudadano autenticado. Envía fotos y observaciones, añade evidencia a una ficha y actualiza su propia confirmación.
+- Persona que comparte. Abre una ficha pública, identifica el origen de los datos y puede copiar un enlace que conserva el contexto y la etiqueta demo.
+
+La consulta tiene tres niveles. El mapa responde dónde pasa algo. La tarjeta del marcador explica qué ocurrió, cuándo, el estado, el respaldo y el número de fuentes o aportes. La ficha completa muestra qué sostiene cada dato y permite abrir sus originales.
+
+4. PANTALLAS Y REGLAS DE DISEÑO
+
+01 Inicio. Dos referencias en Figma, Escritorio y Móvil. Logo oficial y mensaje «Emergencias en todo el Perú». Explica la prioridad de inundaciones y El Niño en la costa. Usa la ilustración editorial aprobada con su etiqueta. «Explorar el mapa» abre Leaflet con la vista nacional y «Monitor» abre la vista pública. El acceso al reporte conserva el aviso de sesión.
+02 Mapa. Mapa real con vista inicial de todo el Perú y búsqueda territorial. Los marcadores y la lista del mapa incluyen los incidentes disponibles del piloto de Lambayeque desde la primera carga, con su etiqueta de demostración. Distingue una zona sin cobertura de una búsqueda sin coincidencias. La ubicación del usuario se solicita al pulsar el control correspondiente.
+03 Detalle ciudadano. Resumen del incidente, estado, respaldo y fuente. Presenta qué está sucediendo, las evidencias ciudadanas disponibles y acceso a la fuente original o a la ficha completa. La foto se trata como evidencia con fecha y precisión propias. Ofrecer una observación como «También lo veo» o «Observo descenso» con sesión.
+04 Cámara. Captura o galería, con alternativa si se deniega el permiso. Pedir ubicación al preparar el reporte. Mostrar la precisión y permitir revisar el punto en el mapa cuando sea viable.
+05 Datos del reporte. Foto si el servicio está disponible, categoría, ubicación, descripción y marca de peligro observado. Explicar que el aporte queda sujeto a análisis.
+06 Procesamiento. Muestra recepción confirmada, estado de análisis y posible asociación a un incidente. Permite volver al mapa. El estado pendiente se mantiene si el procesamiento se retrasa.
+07 Resultado. Distingue entre aporte vinculado, pendiente y error recuperable. Una foto aislada nunca se publica como emergencia confirmada.
+08 Alertas. Distingue avisos preventivos vigentes de incidentes ocurridos. Mostrar fuente, ámbito y periodo. El prototipo no supone que las notificaciones push ya están habilitadas.
+09 Ayuda. Pantalla complementaria del prototipo. Puede quedar en navegación secundaria o fuera de P0. No introducir centros ni teléfonos inventados en el entorno real.
+10 Sin conexión. Ampliación. Mostrar última información disponible y pendientes. Validar la cola en teléfonos antes de declarar soporte completo.
+11 Monitor de incidentes. Vista pública con alcance nacional y filtro territorial hasta distrito, mapa, lista, prioridad informativa y última consulta. Distingue emergencias, avisos y aportes pendientes. Los conteos indican a qué zona y conjunto de datos corresponden. Cualquier visitante puede consultarlo como invitado.
+12 Evidencia y fuentes. Ficha pública con resumen, «¿Qué está sucediendo?», fuentes oficiales, evidencia ciudadana, historial, información relacionada y «Compartir ficha». Conservar la descripción original junto a cualquier síntesis y mostrar las fechas separadas.
+
+Navegación principal de la aplicación · Mapa, Alertas, Reportar y Perfil. Ayuda y Sin conexión son flujos secundarios. En pantalla pequeña, priorizar la tarjeta y la lista, con el mapa accesible y secciones expandibles. Usar texto y símbolos además de color, foco visible, contraste, botones cómodos y mensajes claros ante carga, vacío, fuente caída o falta de permiso.
+
+Referencia visual · Trama — Diseño y prototipo · https://www.figma.com/design/6AraH8pVKp9j3tlG02BGwl
+En Figma, Inicio tiene dos variantes y usa una imagen ilustrativa de la costa. Los marcadores del frame 02 muestran el piloto de Lambayeque. En la aplicación, Leaflet abre con la extensión del Perú y permite acercarse al piloto manteniendo el diseño del mapa. La ventana de compartir en el prototipo muestra un enlace ilustrativo. En la aplicación será una URL pública estable. Leer los fotogramas actualizados con la Power de Figma en Kiro o exportar sus versiones vigentes.
+
+5. BASE TÉCNICA OBSERVADA EN EL REPOSITORIO
+
+Raíz de implementación · KIROTHON, carpeta que contiene README.md, SPEC.md, frontend, backend, infra y .kiro. La lectura estática mostró lo siguiente. El comportamiento desplegado debe comprobarse durante la etapa de Kiro.
+
+- frontend/package.json declara React, Vite, Leaflet, react-leaflet, compresión de imágenes y Cognito. frontend/src/App.tsx aún referencia las vistas de reporte y autoridades. frontend/src/pages/CitizenForm.tsx solicita URL de carga y llama a POST /reports. La navegación pública por incidentes consolidados debe verificarse en la inspección inicial.
+- El CDK define CloudFront y S3 para el frontend, un bucket S3 para fotos, API Gateway, Lambda y DynamoDB para reportes, Cognito y SNS. infra/lib/alertanino-stack.ts conecta funciones desde infra/lambda/handlers. También hay funciones bajo backend/src/handlers. Kiro debe confirmar qué copia se empaqueta y cuáles recursos están desplegados en el entorno objetivo antes de modificar un controlador.
+- Se observan GET y POST /reports, PATCH /reports/{id} y /presigned-url en el stack. Hay que inventariar consumidores y permisos antes de retirar la escritura institucional. El flujo ciudadano útil puede reutilizarse si supera las pruebas.
+- El clasificador por reglas y la integración opcional con Bedrock aparecen en el repositorio. Disponibilidad del modelo, región efectiva, permisos y comportamiento real requieren verificación. El README y los ejemplos del CDK pueden reflejar regiones distintas.
+
+Decisión para P0. Conservar React/Vite, Leaflet y el backend AWS si funcionan. Next.js, Supabase/PostgreSQL/PostGIS, Storage y Realtime son arquitectura de referencia del Word. Cualquier migración necesita una evaluación posterior con una limitación concreta. No es una tarea del hackathon. Conservar identificadores internos y recursos desplegados cuando cambiar el nombre visible sea suficiente.
+
+6. ARQUITECTURA FUNCIONAL
+
+Fuentes oficiales y aportes ciudadanos → conectores o recepción → registros originales → normalización y geolocalización → correlación → incidente consolidado e historial → API ligera → mapa → tarjeta → ficha.
+
+- Presentación. Frontend existente, mapa real, búsqueda, filtros, fichas y reportes.
+- Ingesta. Conectores independientes, programados o manuales según acceso, con métricas de última consulta y errores. Los aportes ciudadanos llegan por el servicio de reportes.
+- Procesamiento. Conservar original, normalizar fechas y categorías, validar geometría, clasificar y buscar coincidencias. El estado de análisis se registra independientemente de la publicación.
+- Publicación. Exponer resúmenes de lectura pública y cargar el detalle al abrirlo. Refrescar mediante consultas periódicas o el transporte ya disponible.
+- Persistencia. Adaptar el modelo lógico al esquema existente. Guardar fotos y archivos en el almacenamiento privado correspondiente. En DynamoDB, diseñar a partir de los accesos reales y evitar escaneos completos en la vista principal.
+
+6.1 SERVICIOS DE AWS Y EVIDENCIA PARA LA DEMO
+
+- Amazon S3 y Amazon CloudFront · Reutilización P0. Servir React/Vite por CloudFront desde el bucket del frontend. Conservar una copia versionada de las respuestas oficiales en almacenamiento S3 privado cuando la fuente permita archivarlas. Si el almacenamiento del original no procede, guardar su enlace y metadatos de procedencia. Separar los permisos de documentos oficiales y fotos ciudadanas.
+- Amazon API Gateway y AWS Lambda · Reutilización P0. Añadir lectura pública para mapa, monitor y ficha. Los handlers de lectura devuelven campos permitidos. La Lambda de ingesta registra la procedencia y ejecuta la normalización y correlación. El monitor consulta los mismos incidentes que el mapa.
+- Amazon DynamoDB · Reutilización P0. Modelar los registros de origen, incidentes consolidados y sus vínculos. Guardar el identificador de cada registro de fuente, su fecha y su referencia. Deduplicar escrituras y consultar por área o identificador de incidente. El esquema actual de reportes requiere adaptación.
+- Amazon EventBridge Scheduler · Servicio nuevo para automatizar el monitor. Programar la Lambda de ingesta de SINPAD después de verificar que la consulta oficial es accesible desde AWS y que la frecuencia es admisible. Usar un intervalo configurable, por ejemplo cada 30 minutos si la fuente lo admite. Separar la hora del intento de la última consulta exitosa, limitar reintentos y conservar la última información válida ante una caída. Si la consulta sigue inaccesible, cargar una copia fechada por el mismo flujo de ingesta y etiquetarla como archivada.
+- Amazon CloudWatch Logs y AWS IAM · Operación. Registrar la fuente, fecha, resultado, errores y conteos por ejecución de Lambda, evitando datos personales en los logs. Dar al rol de Scheduler permiso de invocar la Lambda de ingesta y a cada Lambda acceso únicamente a los recursos que usa. Un disparo del Scheduler solo acredita la invocación. Confirmar la lectura y el procesamiento con los registros de Lambda.
+- Amazon Cognito y Amazon Bedrock · P1, según pruebas. Adaptar Cognito a cuentas ciudadanas para aportes. Bedrock queda opcional para clasificar descripciones de reportes cuando el modelo y los permisos se hayan verificado en la región elegida. El análisis de fotos es trabajo posterior. El uso heredado de Amazon SNS no se considera parte del recorrido P0.
+
+Flujo de demostración. Fuente oficial o copia fechada → Lambda de ingesta → referencia al original en S3 o enlace verificable → incidente y vínculos en DynamoDB → API Gateway y Lambda de lectura → mapa, monitor y ficha en Trama. Si Scheduler está operativo, confirmar dos consultas sucesivas del mismo registro y comprobar que se conserva un único incidente. Revisar CloudWatch junto a la ficha para mostrar el resultado sin exponer datos privados.
+
+Referencias de AWS
+- Scheduler con Lambda · https://docs.aws.amazon.com/lambda/latest/dg/with-eventbridge-scheduler.html
+- Logs de Lambda en CloudWatch · https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html
+
+7. FUENTES Y PLAN DE INTEGRACIÓN
+
+- INDECI / COEN / SINPAD. Primera integración a probar. Registros de emergencias, inundaciones, huaicos, derrumbes y daños. Conservar el código de registro, fecha, institución, distrito, precisión y enlace verificable. Probar una consulta pequeña del servicio público con Lambayeque antes de programar la sincronización. Si la consulta falla, usar una copia identificada o un boletín de referencia. La capa existe, pero su disponibilidad desde AWS y la frescura de las consultas deben medirse.
+  Capa SINPAD https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/EMERGENCIAS_SINPAD/MapServer/0
+  Reporte de Saña https://portal.indeci.gob.pe/emergencias/reporte-preliminar-n-1222-7-12-2026-coen-indeci-1130-horas-lluvias-intensas-en-el-distrito-de-sana-lambayeque/
+- SENAMHI. Segunda fuente a evaluar. Avisos meteorológicos e hidrológicos, niveles y lluvias. Mostrar un aviso como pronóstico preventivo con su ámbito y vigencia. Evaluar mecanismo autorizado y calidad de los datos antes de automatizar.
+  Avisos Lambayeque https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=aviso-meteorologico-vigente
+- ENFEN. Comunicados oficiales como contexto de El Niño. Conservar su fecha, ámbito y enlace. Los comunicados describen perspectivas y alertas de escala amplia y se muestran como contexto, con su clasificación propia.
+  Comunicados oficiales https://enfen.imarpe.gob.pe/comunicados/
+- INEI / UBIGEO. Referencia para identificar departamento, provincia y distrito en todo el Perú. Distinguir el identificador territorial de las coordenadas y de la precisión de cada fuente.
+  Códigos estandarizados https://www.gob.pe/15028-consultar-codigos-estandarizados-del-inei
+- MTC / SAECOE. Incidencias y bloqueos viales, con tramo, ubicación y vigencia si están disponibles. Evaluar acceso estructurado.
+- SUTRAN. Restricciones e incidencias viales. Distinguir aviso y afectación observada. Evaluar acceso estructurado.
+- INGEMMET y MINAM / GEOQUEBRADAS. Peligros geológicos, susceptibilidad y quebradas vulnerables. Son capas de contexto cuando el origen describe riesgo y no un acontecimiento observado.
+- Vecinos. Reportes con descripción, hora, foto y ubicación autorizada. Estado y procedencia propios.
+
+Antes de activar un conector, documentar mecanismo autorizado, disponibilidad, campos, precisión, condiciones de uso y trazabilidad. El Word sugiere consultar INDECI y SENAMHI cada 15 a 30 minutos, MTC y SUTRAN cada 30 a 60 si el acceso lo permite, y capas de contexto según su publicación. Para P0 puede bastar una consulta controlada o una copia verificable. Medir primero la frecuencia de actualización de la fuente. Mostrar la última consulta exitosa y la fecha del evento por separado. Cada conector debe fallar de forma independiente, conservar su última copia y aplicar reintentos limitados.
+
+8. INGESTA, NORMALIZACIÓN Y CORRELACIÓN
+
+1. Registrar cada consulta con fuente, hora, resultado, cantidad y error. Deduplicar reintentos con una clave estable de origen. Si un registro cambia, preservar la versión anterior o una referencia íntegra para auditoría.
+2. Normalizar categoría, fechas, texto, distrito/UBIGEO, geometría y unidad. Guardar el original y la representación normalizada. Mostrar fechas en America/Lima cuando la fuente permita interpretarlas.
+3. Clasificar cada entrada como emergencia registrada, aviso preventivo, peligro o susceptibilidad, incidencia vial o evidencia ciudadana. Mantener la clase y el alcance originales.
+4. Usar la geometría de origen cuando tenga precisión suficiente. Si solo se conoce el distrito, mostrar el alcance de distrito o el nombre del lugar. Registrar el método cuando haya geocodificación y separar coordenadas estimadas de coordenadas originales.
+5. Seleccionar candidatos por categoría y cercanía geográfica y temporal. Comparar fecha del evento y vigencia, categoría, nombres de lugar, descripción, identificadores y procedencia. Distinguir dos fuentes independientes de una republicación del mismo dato.
+6. Aplicar una puntuación explicable con umbral, distancia y ventana configurables por categoría. Guardar razones y controlar casos límite. Una coincidencia fuerte añade un vínculo. Una coincidencia ambigua queda separada o como candidata. Una coincidencia solo distrital añade contexto. Una alerta preventiva puede relacionarse como contexto y conserva su categoría.
+7. Actualizar el incidente y su historial sin borrar los originales. Aplicar escrituras idempotentes y proteger contra creaciones simultáneas del mismo incidente. Un reporte aislado sin respaldo suficiente queda pendiente.
+
+Escenario P0. Dos registros con lugar, fecha y tipo compatibles aparecen en la misma ficha con sus referencias. Un tercero de otro momento, lugar o tipo permanece separado. Repetir la importación no duplica el marcador ni los vínculos. Los parámetros se calibran con el caso de demo y se documentan como valores de prototipo.
+
+9. ESTADO, RESPALDO, PRIORIDAD Y VIGENCIA
+
+- Estado del incidente. Activo con evidencia vigente. En descenso con observaciones recientes de mejora. Probablemente resuelto cuando converjan señales suficientes. Resuelto solo con evidencia trazable que describa la terminación del mismo acontecimiento y su alcance. Reabierto cuando llegue evidencia nueva compatible. Guardar transición, fecha, razón y vínculo a la evidencia. Si falta información, indicar «Estado actual sin datos» o «Sin actualización reciente» y conservar el último estado conocido.
+- Respaldo. «Registro oficial» para un registro institucional pertinente, «Múltiples fuentes» para fuentes independientes compatibles, «Corroboración ciudadana» para aportes ciudadanos independientes consistentes, y «Sin corroboración suficiente» cuando falte evidencia o haya contradicciones. Pueden coexistir respaldo oficial y ciudadano. La asociación es distinta de la certeza.
+- Prioridad informativa. Ordenar por gravedad documentada, antigüedad y corroboración, con criterios visibles. Si no hay datos de gravedad, mostrarla como desconocida.
+- Vigencia. Mostrar fecha del evento, fecha de publicación, última consulta satisfactoria y última observación pertinente con etiquetas propias. Un expediente administrativo cerrado, el cese de lluvia, una consulta fallida o la ausencia de reportes no demuestran que el peligro terminó ni que una vía es transitable.
+
+10. MODELO LÓGICO Y CONTRATOS DE APLICACIÓN
+
+Adaptar nombres y almacenamiento a lo que Kiro encuentre. Las siguientes son entidades lógicas y pueden reutilizar tablas, colecciones, índices o servicios existentes.
+
+- Fuentes y sincronizaciones. Nombre, institución, clase, método, URL, ámbito geográfico consultado, frecuencia esperada, última consulta exitosa, estado, recuento y errores.
+- Registros originales y versiones. Fuente, identificador externo, contenido o referencia íntegra, URL, geometría original y fechas conocidas de evento, publicación y consulta.
+- Registro normalizado. Categoría, título, datos técnicos permitidos, fecha, departamento, provincia, distrito/UBIGEO cuando corresponda, ubicación normalizada, método y precisión.
+- Incidente. ID estable, nombre, categoría, resumen, geometría con precisión, estado, respaldo y fechas.
+- Vínculos de evidencia. Incidente, ID original o reporte ciudadano, tipo de relación, confianza de asociación, motivos y fecha. Identificadores idempotentes.
+- Reportes, confirmaciones y archivos. ID, cuenta cuando aplique, observación, hora, ubicación autorizada, foto privada o derivada publicable, estado de análisis, hash, permisos y una confirmación vigente por usuario e incidente.
+- Historial. Primer registro, nuevos vínculos, observaciones, actualizaciones y cambios de estado con fecha, motivo y evidencia.
+
+Contratos de referencia. Reutilizar las rutas actuales cuando sean compatibles.
+- GET /api/incidents · Lista ligera y paginada por área, departamento, provincia, distrito/UBIGEO, categoría, respaldo, estado y fecha. Devuelve ID, título, geometría necesaria, estado, respaldo, conteos y última observación.
+- GET /api/incidents/:id · Ficha pública con fuentes, originales o enlaces autorizados, evidencias publicables, historial y contexto. URL compartible estable.
+- GET /api/sources/status · Información pública mínima sobre fuente, estado, última consulta satisfactoria y antigüedad. Los detalles de fallos quedan en logs privados.
+- GET /api/alerts · Avisos preventivos con ámbito y vigencia. La búsqueda puede integrarse en la lista o en una ruta específica ya existente.
+- POST /reports y POST de observaciones · Escritura autenticada cuando esté preparada para cuentas ciudadanas. Conservar el contrato compatible del reporte y responder con identificador y estado. El servidor valida permisos y contenido.
+
+11. USO DE IA, PRIVACIDAD Y CALIDAD
+
+Kiro es la única IA que generará o modificará código. El producto podrá usar Bedrock u otro proveedor permitido detrás de un servicio intercambiable, después de confirmar disponibilidad. La IA puede sugerir categoría, extraer campos, comparar candidatos, describir una fotografía o resumir fuentes. Debe devolver una salida validada con referencias a los registros e indicar información desconocida. Conservar modelo, versión y fecha. La regla del sistema decide asociaciones, procedencia y estado. Ante error, conservar el original y usar reglas o estado pendiente.
+
+Aplicar controles de escritura por cuenta y mínimos privilegios en AWS. Si hay Supabase en algún entorno, revisar sus políticas RLS. Autenticar el envío y la corroboración, validar entradas y archivos, aplicar límites de envío e idempotencia, proteger originales y evitar el acceso a fotos de terceros por URL. Solicitar permisos de cámara y GPS solo al usar la función. Excluir de la ficha compartida nombres, identificadores de cuenta, metadatos sensibles, GPS privado y originales que no deban publicarse. Si se muestran fotos, usar una derivada autorizada sin metadatos sensibles y revisar rostros y placas. Mantener claves y secretos en servidor. Confirmar los datos que permiten publicar un hecho concreto.
+
+Cargar mapa, marcadores y tarjeta primero. Cargar fuentes, fotos e historial bajo demanda. Usar paginación, caché y compresión según la base existente. Medir el flujo móvil con conexión lenta. Comprobar que una fuente caiga sin derribar otras vistas. Mostrar una copia antigua con su fecha y origen. Mantener separados datos de pruebas, demo y datos reales.
+
+12. PLAN DE IMPLEMENTACIÓN Y PROMPTS PARA KIRO
+
+Usa los prompts en orden, uno por etapa. Antes de iniciar, adjunta a Kiro este TXT, el Word original y la referencia de Figma. El primer prompt es de diagnóstico. Antes de ejecutar comandos con efectos sobre una cuenta o infraestructura real, el equipo revisa su alcance. Conservar historial de Kiro y resultados que se puedan demostrar.
+
+PASO 1 · Inventario de solo lectura
+Prompt
+«Lee Plan_Proyecto_e_Implementacion_Trama.txt y el Word como alcance vigente. Inspecciona frontend, backend, infra, .kiro, SPEC.md, el Figma y los recorridos visibles. Localiza el mapa, rutas, servicios, Auth, tablas, almacenamiento, despliegue, muestras y pruebas. Confirma qué handlers se empaquetan desde CDK y qué partes funcionan, están incompletas o son solo visuales. Devuelve un inventario, referencias a archivos y riesgos. En esta etapa trabaja en modo lectura. Identifica también cualquier código o dato del panel de autoridades que requiera una transición segura.»
+Salida esperada · Inventario y ruta del flujo actual. Validar stack y estado real antes de elegir cambios.
+
+PASO 2 · Especificación y criterios
+Prompt
+«Crea o actualiza el Feature Spec de Trama a partir del inventario, reutilizando las especificaciones existentes. Prepara requisitos, diseño y tareas revisables para P0, P1 y P2. P0 cubre acceso invitado, mapa real, marcador, resumen, ficha pública con registros originales y correlación básica explicable. Describe cómo se reutilizan CloudFront, S3, API Gateway, Lambda y DynamoDB del CDK y cómo se probará el flujo en un entorno autorizado. Planifica EventBridge Scheduler para la ingesta cuando la fuente oficial supere la prueba de acceso. Incluye la copia fechada como respaldo. La consulta pública sustituye los flujos institucionales. Detén la implementación hasta que revise la especificación.»
+Salida esperada · Requisitos, decisiones de arquitectura y tareas pequeñas con condiciones de aceptación.
+
+PASO 3 · Ejecutar base local y confirmar compatibilidad
+Prompt
+«Comprueba el recorrido existente en un entorno local o autorizado. Identifica scripts y configuración de desarrollo sin imprimir secretos. Verifica build y pruebas existentes. Documenta los puntos de entrada del frontend y API, la región efectiva y qué stack se despliega. Si un servicio remoto falta, separa la limitación del resultado de build y usa pruebas locales con datos de ejemplo etiquetados.»
+Salida esperada · Estado base reproducible y comandos verificados. Evitar despliegues antes de probar el recorrido.
+
+PASO 4 · Identidad, bienvenida y navegación pública
+Prompt
+«Actualiza las referencias de marca visibles a Trama en títulos, metadatos, encabezados y textos. Usa el logotipo aprobado del Figma. Reutiliza componentes, rutas e identificadores internos útiles. Actualiza la bienvenida para explicar registros oficiales y aportes vecinales y abrir el mapa como invitado. La navegación principal es Mapa, Alertas, Reportar y Perfil. Retira el ingreso visible del panel de autoridades y documenta la desactivación compatible de rutas institucionales que ya no tengan consumidores. Conserva el flujo ciudadano y evita borrar datos o infraestructura como parte del cambio visual.»
+Salida esperada · Entrada pública de Trama, marca consistente y flujo de reporte disponible cuando se configure su autenticación ciudadana.
+
+PASO 5 · Mapa real y tarjeta de incidente
+Prompt
+«Reutiliza Leaflet. Abre el mapa en todo el Perú y permite acercarse al piloto Lambayeque para recorrer marcador consolidado → tarjeta → ficha. Separa la extensión del mapa de la cobertura de datos. Muestra «Datos de demostración · Lambayeque» en el piloto y «Sin datos disponibles para esta zona» cuando falte cobertura. Usa departamento, provincia y distrito/UBIGEO como referencias territoriales. Carga resúmenes por área y con paginación. Distingue emergencia, aviso preventivo y evidencia pendiente con iconos y textos. La ubicación del usuario requiere permiso. Si solo se conoce el distrito, presenta esa precisión.»
+Salida esperada · Un visitante puede abrir un incidente consolidado desde el mapa en celular y escritorio.
+
+PASO 6 · Ficha, monitor y enlace
+Prompt
+«Implementa la ficha sobre los componentes ya disponibles. Añade resumen, Qué está sucediendo, Fuentes oficiales con descripción original y fechas, Evidencias ciudadanas, Historial e información relacionada. Distingue estado, respaldo y vigencia. Haz que el Monitor y el mapa público usen la misma API de incidentes sobre API Gateway, Lambda y DynamoDB. Comparte una URL estable sin sesión con campos permitidos y una etiqueta demo persistente cuando aplique. Carga el detalle solo al abrirlo. Comprueba la ficha en una ventana privada.»
+Salida esperada · Dos registros originales consultables y distinguibles en la misma ficha.
+
+PASO 7 · Primera fuente oficial y datos de respaldo
+Prompt
+«Comprueba desde AWS una consulta pequeña de SINPAD para Lambayeque. Registra campos, origen, fechas, precisión y límites verificados. Implementa una Lambda de ingesta con identificador estable por registro, persistencia idempotente en DynamoDB y referencia al enlace original o a una copia en S3 privado cuando esté permitido. Si la consulta funciona, integra un EventBridge Scheduler con intervalo configurable en el CDK, permisos de IAM acotados y reintentos limitados. Registra en CloudWatch el intento, el resultado y los conteos. Guarda por separado la última consulta exitosa y conserva sus datos si la fuente cae. Si la consulta falla, usa en el mismo flujo una copia fechada de procedencia conocida o el reporte público de COEN de Saña. Muestra alcance distrital y procedencia real, archivada o simulada. Distingue en la entrega la ingesta que se verificó de la que queda pendiente.»
+Salida esperada · Ingesta programada comprobada o copia de respaldo trazable, con una segunda ejecución que conserva un solo incidente para los mismos registros.
+
+PASO 8 · Correlación y conservación de originales
+Prompt
+«Implementa la correlación P0 con cercanía geográfica, fecha del evento, categoría y comparación de descripciones. Define parámetros configurables por categoría y explica las razones de asociación. Conserva los originales y guarda vínculos idempotentes. Deja separadas las coincidencias ambiguas. Clasifica los avisos preventivos relacionados como contexto. Prueba dos registros que deban unirse, dos que requieran separación, una coincidencia solo distrital y una importación repetida.»
+Salida esperada · Un marcador por incidente, originales conservados y criterio explicable en el demo.
+
+PASO 9 · Aportes ciudadanos y vigencia
+Prompt
+«Si P0 ya funciona, reutiliza el formulario y almacenamiento del repositorio. Permite foto o alternativa según disponibilidad, ubicación autorizada y descripción. Guarda antes de analizar. Usa aportes pendientes para casos sin respaldo suficiente y limita a una corroboración vigente por cuenta e incidente. Protege la escritura y los archivos. Separa fechas y estado actual. Prueba que el silencio no cause cierre y que evidencia posterior pueda actualizar o reabrir el incidente.»
+Salida esperada · Aporte distinguible de las fuentes oficiales y ficha que mantiene trazabilidad.
+
+PASO 10 · Pruebas, alcance final y preparación del demo
+Prompt
+«Prueba como invitado y con una cuenta ciudadana si ya está habilitada. Verifica mapa, ficha compartida, agrupación con originales, fallos de fuente, filtros, fechas, móvil y carga limitada. Confirma las etiquetas de demo y la navegación pública. Ejecuta los scripts reales de build, verificación de tipos y pruebas del repositorio. Valida la infraestructura con las instrucciones de CDK. En un entorno AWS autorizado, demuestra la ficha servida a través de CloudFront y la consulta completada por API Gateway, Lambda y DynamoDB. Si se activó el Scheduler, comprueba el resultado en CloudWatch, una segunda ejecución sin duplicados y la fecha de última consulta tras un fallo. Devuelve evidencias, errores y pendientes por prioridad. Prepara una demo de tres minutos con un respaldo fechado.»
+Salida esperada · Demo P0 reproducible, con pruebas y limitaciones explícitas.
+
+Prompt para una corrección concreta
+«Reproduce [problema] con [pasos]. Esperaba [resultado] y vi [resultado real]. Encuentra la causa, aplica el cambio mínimo y prueba el camino afectado. Conserva los contratos y los componentes que siguen funcionando. Explica qué verificaste y qué quedó pendiente.»
+
+13. CRITERIOS DE ACEPTACIÓN Y PRUEBAS
+
+- Marca Trama visible y logo aprobado en las vistas revisadas. El visitante entra al mapa sin iniciar sesión.
+- La vista inicial abarca todo el Perú. Al acercarse a Lambayeque se reconocen el alcance de los datos de demostración y el caso de Saña. Al consultar un departamento sin cobertura, se distingue que faltan datos de una búsqueda sin resultados dentro de una zona cubierta.
+- El mapa produce una tarjeta por incidente consolidado. La tarjeta abre una ficha con fuentes, evidencias, fechas, respaldo y estado distintos.
+- Dos registros compatibles se vinculan y siguen consultables como originales. Un evento distinto no se fusiona. Una alerta no se contabiliza como emergencia ocurrida.
+- La ejecución repetida no crea duplicados. Una coincidencia solo distrital no confirma un hecho a nivel de calle.
+- Una fuente caída conserva la última consulta exitosa con su fecha. Cuando nunca hubo respuesta se muestra indisponibilidad. Una actualización sin nueva evidencia no simula actividad reciente.
+- La URL pública carga sin cuenta, distingue datos reales de demo y omite datos privados. Si hay fotos públicas, son derivadas autorizadas.
+- El mapa prueba estados de carga, lista vacía, desconexión y permisos denegados. Los detalles y fotos no se descargan todos al inicio. Probar al menos un celular real.
+- En AWS, la ficha pública demuestra lectura desde API Gateway, Lambda y DynamoDB. La referencia oficial abre un enlace verificable o un original disponible por un acceso autorizado. Si se habilita EventBridge Scheduler, CloudWatch acredita el resultado de cada ingesta, el mismo registro se procesa dos veces sin duplicados y la última fecha exitosa permanece ante una caída.
+- Los cambios al código pasan los scripts disponibles de la carpeta afectada. Revisar el diff y limitarlo al alcance. No atribuir a Kiro acciones que no ejecutó.
+
+14. GUION DE TRES MINUTOS Y USO DEL TIEMPO
+
+0:00–0:25  Explica que distintos portales publican piezas de un mismo acontecimiento y que el mapa puede duplicarlas.
+0:25–0:55  Abre el mapa del Perú como invitado. Acércate a Lambayeque, identifica los datos del piloto y selecciona un marcador en Saña.
+0:55–1:35  Abre la ficha. Señala estado, respaldo, fecha del evento y fuentes originales. Saña puede usarse con el documento de COEN y un segundo registro explícitamente marcado como ejemplo si no hay una segunda fuente elegible.
+1:35–2:15  Muestra por qué los dos registros se asocian y conserva en pantalla sus orígenes. Muestra un caso separado o un aviso preventivo para explicar el límite de la regla.
+2:15–2:40  Enseña la ficha compartida o un aporte ciudadano si está listo y probado.
+2:40–3:00  Muestra la consulta pública de AWS o el resultado de ingesta registrado en CloudWatch, según lo verificado. Di si se ejecutó de forma programada o se cargó una copia fechada. Identifica los registros simulados.
+
+Distribución orientativa · 15 % diagnóstico y spec, 30 % mapa y ficha, 25 % correlación y fuente, 20 % revisión móvil y pruebas, 10 % ensayo. Si queda menos tiempo, conserva el recorrido P0. Como contingencia, usa un conjunto local trazable y deja constancia de su fecha. Guarda QR, captura o video del flujo que realmente se comprobó.
+
+15. DECISIONES Y RIESGOS PENDIENTES
+
+- Verificar la región y el stack AWS que realmente despliega, cuál copia de Lambdas se usa y el estado del mapa existente.
+- Medir desde AWS la disponibilidad y frecuencia de SINPAD para decidir si se activa EventBridge Scheduler. Confirmar mecanismos autorizados de SENAMHI y las fuentes secundarias antes de integrarlas.
+- Elegir los umbrales por tipo de evento y probar coincidencias ambiguas con casos cercanos en tiempo y lugar.
+- Definir autenticación ciudadana compatible con la app. Resolver el acceso a rutas institucionales heredadas sin afectar el flujo de reporte ni recursos existentes.
+- Verificar la calidad y precisión de geometrías, las condiciones de publicación de fotos y los campos de gravedad. Un dato desconocido queda identificado como tal.
+- Ajustar P1 y P2 al tiempo restante. P0 se considera terminado cuando mapa, correlación, ficha y trazabilidad se pueden mostrar en un mismo recorrido.
+
+Referencias de alcance · Trama_Reporte_Plan_Hackathon_Actualizado.docx y prompt de implementación adjunto. Referencias de base técnica · README, manifiestos de paquetes, frontend/src y stack CDK inspeccionados en lectura. El plan documenta trabajo futuro para Kiro.

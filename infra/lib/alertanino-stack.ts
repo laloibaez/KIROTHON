@@ -19,57 +19,91 @@ export class AlertaNinoStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
-    const alertEmail = this.node.tryGetContext('alertEmail') || process.env.ALERT_EMAIL || 'alertanino@example.com';
+    const alertEmail =
+      this.node.tryGetContext('alertEmail') ||
+      process.env.ALERT_EMAIL ||
+      'alertanino@example.com';
 
-    // ─── DynamoDB ────────────────────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════
+    // DynamoDB — reportes ciudadanos (tabla existente, sin cambios)
+    // ═══════════════════════════════════════════════════════════════════════
     const reportsTable = new dynamodb.Table(this, 'ReportsTable', {
       tableName: 'alertanino-reports',
       partitionKey: { name: 'reportId', type: dynamodb.AttributeType.STRING },
-      sortKey: { name: 'createdAt', type: dynamodb.AttributeType.STRING },
-      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
+      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
     reportsTable.addGlobalSecondaryIndex({
       indexName: 'status-createdAt-index',
-      partitionKey: { name: 'status', type: dynamodb.AttributeType.STRING },
-      sortKey: { name: 'createdAt', type: dynamodb.AttributeType.STRING },
+      partitionKey: { name: 'status',    type: dynamodb.AttributeType.STRING },
+      sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
       projectionType: dynamodb.ProjectionType.ALL,
     });
 
     reportsTable.addGlobalSecondaryIndex({
       indexName: 'urgency-createdAt-index',
-      partitionKey: { name: 'urgency', type: dynamodb.AttributeType.NUMBER },
-      sortKey: { name: 'createdAt', type: dynamodb.AttributeType.STRING },
+      partitionKey: { name: 'urgency',   type: dynamodb.AttributeType.NUMBER },
+      sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
       projectionType: dynamodb.ProjectionType.ALL,
     });
 
-    // ─── S3 Fotos ────────────────────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════
+    // DynamoDB — incidentes consolidados Trama (tabla nueva)
+    // ═══════════════════════════════════════════════════════════════════════
+    const incidentsTable = new dynamodb.Table(this, 'IncidentsTable', {
+      tableName:    'trama-incidents',
+      partitionKey: { name: 'incidentId', type: dynamodb.AttributeType.STRING },
+      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      // RETAIN: conservar datos entre re-deploys
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
+
+    // GSI: consultas por departamento + fecha del evento (paginadas)
+    incidentsTable.addGlobalSecondaryIndex({
+      indexName:    'dept-eventDate-index',
+      partitionKey: { name: 'departamento', type: dynamodb.AttributeType.STRING },
+      sortKey:      { name: 'eventDate',    type: dynamodb.AttributeType.STRING },
+      projectionType: dynamodb.ProjectionType.ALL,
+    });
+
+    // GSI: búsqueda por slug (URLs compartibles: /incidentes/sana-2026-12-07)
+    incidentsTable.addGlobalSecondaryIndex({
+      indexName:    'slug-index',
+      partitionKey: { name: 'slug', type: dynamodb.AttributeType.STRING },
+      projectionType: dynamodb.ProjectionType.ALL,
+    });
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // S3 — fotos ciudadanas
+    // ═══════════════════════════════════════════════════════════════════════
     const photosBucket = new s3.Bucket(this, 'PhotosBucket', {
       bucketName: `alertanino-photos-${this.account}`,
-      cors: [
-        {
-          allowedMethods: [s3.HttpMethods.PUT, s3.HttpMethods.GET],
-          allowedOrigins: ['*'],
-          allowedHeaders: ['*'],
-          maxAge: 3000,
-        },
-      ],
+      cors: [{
+        allowedMethods: [s3.HttpMethods.PUT, s3.HttpMethods.GET],
+        allowedOrigins: ['*'],
+        allowedHeaders: ['*'],
+        maxAge: 3000,
+      }],
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
       autoDeleteObjects: true,
     });
 
-    // ─── SNS Topic ───────────────────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════
+    // SNS
+    // ═══════════════════════════════════════════════════════════════════════
     const alertTopic = new sns.Topic(this, 'AlertTopic', {
-      topicName: 'alertanino-critical',
+      topicName:   'alertanino-critical',
       displayName: 'AlertaNiño — Incidentes Críticos',
     });
-
     alertTopic.addSubscription(new snsSubscriptions.EmailSubscription(alertEmail));
 
-    // ─── Cognito ─────────────────────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════
+    // Cognito
+    // ═══════════════════════════════════════════════════════════════════════
     const userPool = new cognito.UserPool(this, 'AuthorityPool', {
       userPoolName: 'alertanino-authorities',
       selfSignUpEnabled: false,
@@ -86,39 +120,39 @@ export class AlertaNinoStack extends cdk.Stack {
 
     const userPoolClient = userPool.addClient('WebClient', {
       userPoolClientName: 'alertanino-web',
-      authFlows: {
-        userPassword: true,
-        userSrp: true,
-      },
+      authFlows: { userPassword: true, userSrp: true },
       accessTokenValidity: cdk.Duration.hours(8),
-      idTokenValidity: cdk.Duration.hours(8),
+      idTokenValidity:     cdk.Duration.hours(8),
     });
 
-    // ─── Lambda shared environment + permissions ──────────────────────────────
-    const lambdaEnv = {
-      TABLE_NAME: reportsTable.tableName,
-      PHOTOS_BUCKET: photosBucket.bucketName,
-      ALERT_TOPIC_ARN: alertTopic.topicArn,
-      REGION: 'us-east-2',
-      // USE_BEDROCK=true activa Claude 3 Haiku. Por defecto usa clasificador por reglas.
-      USE_BEDROCK: this.node.tryGetContext('useBedrock') || 'false',
+    // ═══════════════════════════════════════════════════════════════════════
+    // Lambda — configuración base compartida
+    // ═══════════════════════════════════════════════════════════════════════
+    const lambdaEnv: Record<string, string> = {
+      TABLE_NAME:       reportsTable.tableName,
+      PHOTOS_BUCKET:    photosBucket.bucketName,
+      ALERT_TOPIC_ARN:  alertTopic.topicArn,
+      REGION:           'us-east-2',
+      USE_BEDROCK:      this.node.tryGetContext('useBedrock') || 'false',
     };
 
     const lambdaDefaults: lambdaNodejs.NodejsFunctionProps = {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime:      lambda.Runtime.NODEJS_22_X,
       architecture: lambda.Architecture.ARM_64,
-      timeout: cdk.Duration.seconds(29),
-      memorySize: 256,
+      timeout:      cdk.Duration.seconds(29),
+      memorySize:   256,
       bundling: {
-        minify: true,
-        sourceMap: false,
-        target: 'es2020',
+        minify:          true,
+        sourceMap:       false,
+        target:          'es2020',
         externalModules: ['@aws-sdk/*'],
       },
       environment: lambdaEnv,
     };
 
-    // ─── Lambda Functions ────────────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════
+    // Lambda — funciones de reportes ciudadanos (existentes)
+    // ═══════════════════════════════════════════════════════════════════════
     const createReportFn = new lambdaNodejs.NodejsFunction(this, 'CreateReport', {
       ...lambdaDefaults,
       functionName: 'alertanino-createReport',
@@ -146,11 +180,11 @@ export class AlertaNinoStack extends cdk.Stack {
     const classifyReportFn = new lambdaNodejs.NodejsFunction(this, 'ClassifyReport', {
       ...lambdaDefaults,
       functionName: 'alertanino-classifyReport',
-      timeout: cdk.Duration.seconds(30),
+      timeout:      cdk.Duration.seconds(30),
       entry: path.join(__dirname, '../lambda/handlers/classifyReport.ts'),
     });
 
-    // ─── Permissions ─────────────────────────────────────────────────────────
+    // Permisos — reportes
     reportsTable.grantReadWriteData(createReportFn);
     reportsTable.grantReadData(listReportsFn);
     reportsTable.grantReadWriteData(updateReportFn);
@@ -158,19 +192,42 @@ export class AlertaNinoStack extends cdk.Stack {
     photosBucket.grantPut(getPresignedUrlFn);
     photosBucket.grantRead(classifyReportFn);
     alertTopic.grantPublish(classifyReportFn);
-
-    // createReport invoca classifyReport de forma asíncrona
     classifyReportFn.grantInvoke(createReportFn);
     createReportFn.addEnvironment('CLASSIFY_FUNCTION_NAME', classifyReportFn.functionName);
 
-    // Bedrock permissions (usadas cuando USE_BEDROCK=true)
     const bedrockPolicy = new iam.PolicyStatement({
-      actions: ['bedrock:InvokeModel'],
-      resources: [`arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-3-haiku-20240307-v1:0`],
+      actions:   ['bedrock:InvokeModel'],
+      resources: ['arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-3-haiku-20240307-v1:0'],
     });
     classifyReportFn.addToRolePolicy(bedrockPolicy);
 
-    // ─── API Gateway HTTP API ────────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════
+    // Lambda — incidentes públicos Trama (nuevas)
+    // ═══════════════════════════════════════════════════════════════════════
+    const incidentsEnv: Record<string, string> = {
+      INCIDENTS_TABLE_NAME: incidentsTable.tableName,
+      REGION: 'us-east-2',
+    };
+
+    const listIncidentsFn = new lambdaNodejs.NodejsFunction(this, 'ListIncidents', {
+      ...lambdaDefaults,
+      functionName: 'trama-listIncidents',
+      entry: path.join(__dirname, '../lambda/handlers/listIncidents.ts'),
+      environment: { ...lambdaEnv, ...incidentsEnv },
+    });
+    incidentsTable.grantReadData(listIncidentsFn);
+
+    const getIncidentFn = new lambdaNodejs.NodejsFunction(this, 'GetIncident', {
+      ...lambdaDefaults,
+      functionName: 'trama-getIncident',
+      entry: path.join(__dirname, '../lambda/handlers/getIncident.ts'),
+      environment: { ...lambdaEnv, ...incidentsEnv },
+    });
+    incidentsTable.grantReadData(getIncidentFn);
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // API Gateway HTTP API
+    // ═══════════════════════════════════════════════════════════════════════
     const httpApi = new apigateway.HttpApi(this, 'HttpApi', {
       apiName: 'alertanino-api',
       corsPreflight: {
@@ -186,46 +243,54 @@ export class AlertaNinoStack extends cdk.Stack {
       },
     });
 
-    // JWT Authorizer (Cognito)
     const jwtAuthorizer = new apigatewayAuthorizers.HttpJwtAuthorizer(
       'CognitoAuthorizer',
       `https://cognito-idp.us-east-2.amazonaws.com/${userPool.userPoolId}`,
-      {
-        jwtAudience: [userPoolClient.userPoolClientId],
-      }
+      { jwtAudience: [userPoolClient.userPoolClientId] }
     );
 
-    // Routes
+    // ── Rutas de reportes ciudadanos (existentes) ──────────────────────────
     httpApi.addRoutes({
-      path: '/reports',
+      path:    '/reports',
       methods: [apigateway.HttpMethod.POST],
       integration: new apigatewayIntegrations.HttpLambdaIntegration('CreateReportInt', createReportFn),
     });
-
     httpApi.addRoutes({
-      path: '/reports',
+      path:    '/reports',
       methods: [apigateway.HttpMethod.GET],
       integration: new apigatewayIntegrations.HttpLambdaIntegration('ListReportsInt', listReportsFn),
     });
-
     httpApi.addRoutes({
-      path: '/reports/{id}',
-      methods: [apigateway.HttpMethod.PATCH],
+      path:       '/reports/{id}',
+      methods:    [apigateway.HttpMethod.PATCH],
       integration: new apigatewayIntegrations.HttpLambdaIntegration('UpdateReportInt', updateReportFn),
       authorizer: jwtAuthorizer,
     });
-
     httpApi.addRoutes({
-      path: '/presigned-url',
+      path:    '/presigned-url',
       methods: [apigateway.HttpMethod.GET],
       integration: new apigatewayIntegrations.HttpLambdaIntegration('PresignedUrlInt', getPresignedUrlFn),
     });
 
-    // ─── Frontend S3 + CloudFront ────────────────────────────────────────────
+    // ── Rutas de incidentes públicos Trama (nuevas, sin auth) ─────────────
+    httpApi.addRoutes({
+      path:    '/api/incidents',
+      methods: [apigateway.HttpMethod.GET],
+      integration: new apigatewayIntegrations.HttpLambdaIntegration('ListIncidentsInt', listIncidentsFn),
+    });
+    httpApi.addRoutes({
+      path:    '/api/incidents/{id}',
+      methods: [apigateway.HttpMethod.GET],
+      integration: new apigatewayIntegrations.HttpLambdaIntegration('GetIncidentInt', getIncidentFn),
+    });
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Frontend — S3 + CloudFront
+    // ═══════════════════════════════════════════════════════════════════════
     const frontendBucket = new s3.Bucket(this, 'FrontendBucket', {
       bucketName: `alertanino-frontend-${this.account}`,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      removalPolicy:     cdk.RemovalPolicy.DESTROY,
       autoDeleteObjects: true,
     });
 
@@ -239,63 +304,56 @@ export class AlertaNinoStack extends cdk.Stack {
           originAccessControl: oac,
         }),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        cachePolicy:          cloudfront.CachePolicy.CACHING_OPTIMIZED,
       },
       defaultRootObject: 'index.html',
       errorResponses: [
-        {
-          httpStatus: 403,
-          responseHttpStatus: 200,
-          responsePagePath: '/index.html',
-        },
-        {
-          httpStatus: 404,
-          responseHttpStatus: 200,
-          responsePagePath: '/index.html',
-        },
+        { httpStatus: 403, responseHttpStatus: 200, responsePagePath: '/index.html' },
+        { httpStatus: 404, responseHttpStatus: 200, responsePagePath: '/index.html' },
       ],
     });
 
-    // ─── Outputs ─────────────────────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════
+    // Outputs
+    // ═══════════════════════════════════════════════════════════════════════
     new cdk.CfnOutput(this, 'ApiUrl', {
-      value: httpApi.apiEndpoint,
+      value:       httpApi.apiEndpoint,
       description: 'API Gateway endpoint URL',
-      exportName: 'AlertaNinoApiUrl',
+      exportName:  'AlertaNinoApiUrl',
     });
-
     new cdk.CfnOutput(this, 'CloudFrontUrl', {
-      value: `https://${distribution.distributionDomainName}`,
+      value:       `https://${distribution.distributionDomainName}`,
       description: 'Frontend CloudFront URL',
-      exportName: 'AlertaNinoFrontendUrl',
+      exportName:  'AlertaNinoFrontendUrl',
     });
-
     new cdk.CfnOutput(this, 'FrontendBucketName', {
-      value: frontendBucket.bucketName,
+      value:       frontendBucket.bucketName,
       description: 'S3 bucket for frontend deployment',
-      exportName: 'AlertaNinoFrontendBucket',
+      exportName:  'AlertaNinoFrontendBucket',
     });
-
     new cdk.CfnOutput(this, 'UserPoolId', {
-      value: userPool.userPoolId,
+      value:       userPool.userPoolId,
       description: 'Cognito User Pool ID',
-      exportName: 'AlertaNinoUserPoolId',
+      exportName:  'AlertaNinoUserPoolId',
     });
-
     new cdk.CfnOutput(this, 'UserPoolClientId', {
-      value: userPoolClient.userPoolClientId,
+      value:       userPoolClient.userPoolClientId,
       description: 'Cognito App Client ID',
-      exportName: 'AlertaNinoUserPoolClientId',
+      exportName:  'AlertaNinoUserPoolClientId',
     });
-
     new cdk.CfnOutput(this, 'PhotosBucketName', {
-      value: photosBucket.bucketName,
+      value:       photosBucket.bucketName,
       description: 'S3 bucket for photos',
-      exportName: 'AlertaNinoPhotosBucket',
+      exportName:  'AlertaNinoPhotosBucket',
     });
-
     new cdk.CfnOutput(this, 'AlertTopicArn', {
-      value: alertTopic.topicArn,
+      value:       alertTopic.topicArn,
       description: 'SNS topic ARN for critical alerts',
+    });
+    new cdk.CfnOutput(this, 'IncidentsTableName', {
+      value:       incidentsTable.tableName,
+      description: 'DynamoDB table for Trama consolidated incidents',
+      exportName:  'TramaIncidentsTable',
     });
   }
 }

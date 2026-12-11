@@ -9,6 +9,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     rollupOptions: {
+      // lucide-react tiene >1000 archivos de íconos; limitar lecturas en paralelo
+      // evita EMFILE (too many open files) en el build de Amplify.
+      maxParallelFileOps: 20,
       output: {
         manualChunks: {
           leaflet: ['leaflet', 'react-leaflet'],

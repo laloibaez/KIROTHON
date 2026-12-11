@@ -1,17 +1,32 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Trama — Información clara sobre emergencias en Lambayeque, Perú. Consulta incidentes, avisos y aportes ciudadanos sin necesidad de cuenta." />
-  <meta name="theme-color" content="#0f766e" />
-  <title>Trama · Lambayeque</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Trama · Emergencias e inundaciones</title>
+  <meta name="description" content="Trama reúne registros oficiales y reportes de vecinos sobre emergencias e inundaciones, con la fuente y la fecha de cada dato. Piloto en Lambayeque, Perú." />
+  <meta name="application-name" content="Trama" />
+  <meta name="apple-mobile-web-app-title" content="Trama" />
+  <meta property="og:title" content="Trama" />
+  <meta property="og:description" content="Emergencias e inundaciones en un solo mapa, con su fuente a la vista." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#007D71" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0C1E28" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <!-- Tema antes del primer render (evita parpadeo). Misma clave que hooks/useTheme.ts -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('trama-theme');
+        var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
 </head>
-
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
-
 </html>

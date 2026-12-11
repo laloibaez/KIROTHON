@@ -1,0 +1,14 @@
+{
+  "name": "Trama · Emergencias e inundaciones",
+  "short_name": "Trama",
+  "description": "Registros oficiales y reportes de vecinos en un solo mapa, con su fuente a la vista.",
+  "lang": "es-PE",
+  "start_url": "/mapa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F3F7F8",
+  "theme_color": "#007D71",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

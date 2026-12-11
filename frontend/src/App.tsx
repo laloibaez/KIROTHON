@@ -1,149 +1,120 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { BottomNav, NavTab } from './components/BottomNav';
+import { TopBar } from './components/TopBar';
+import { EnvErrorScreen } from './components/EnvErrorScreen';
 import Welcome from './pages/Welcome';
-import PublicMap from './pages/PublicMap';
-import IncidentDetail from './pages/IncidentDetail';
-import IncidentSheet from './pages/IncidentSheet';
+import MapPage from './pages/MapPage';
 import Monitor from './pages/Monitor';
-import { getIncidentById, Incident, IncidentCategory } from './data/demoData';
+import IncidentDetail from './pages/IncidentDetail';
+import ReportFlow from './pages/ReportFlow';
+import { AlertsPage, HelpPage, ProfilePage, PendingPage } from './pages/SecondaryPages';
+import { useIncidents, usePublicReports, useMediaQuery, useOnline, useSourceStatus } from './hooks/useApp';
+import { usePath, navigate, match } from './router';
+import { missingCitizenEnv } from './config';
+import { countPending, QUEUE_EVENT } from './lib/offlineQueue';
+import { flushQueue } from './lib/submitReport';
+import { IncidentSummary } from './types';
 
-// ─── Routing por hash ─────────────────────────────────────────────────────────
-// #/                       → Bienvenida
-// #/mapa                   → Mapa nacional (marcadores Lambayeque visibles al abrir)
-// #/incidentes/:id         → Detalle
-// #/incidentes/:id/ficha   → Ficha
-// #/monitor                → Monitor
-// #/monitor/:filter        → Monitor filtrado
+// Panel de autoridades: bundle aparte, solo se descarga al entrar a /autoridades.
+const AuthorityApp = lazy(() => import('./authority/AuthorityApp'));
 
-type Screen =
-  | { name: 'welcome' }
-  | { name: 'map'; filter?: IncidentCategory | 'all'; dept?: string }
-  | { name: 'detail'; incidentId: string }
-  | { name: 'sheet'; incidentId: string }
-  | { name: 'monitor'; filter?: IncidentCategory | 'all'; dept?: string };
-
-function parseHash(hash: string): Screen {
-  const path = hash.replace(/^#\/?/, '');
-  if (!path || path === '') return { name: 'welcome' };
-  const parts = path.split('/');
-  const root = parts[0];
-
-  if (root === 'mapa') return { name: 'map' };
-  if (root === 'incidentes' && parts[1]) {
-    if (parts[2] === 'ficha') return { name: 'sheet', incidentId: parts[1] };
-    return { name: 'detail', incidentId: parts[1] };
-  }
-  if (root === 'monitor') {
-    const f = parts[1] as IncidentCategory | undefined;
-    return { name: 'monitor', filter: f ?? 'all' };
-  }
-  return { name: 'welcome' };
-}
-
-function screenToHash(screen: Screen): string {
-  switch (screen.name) {
-    case 'welcome': return '#/';
-    case 'map':     return '#/mapa';
-    case 'detail':  return `#/incidentes/${screen.incidentId}`;
-    case 'sheet':   return `#/incidentes/${screen.incidentId}/ficha`;
-    case 'monitor':
-      return screen.filter && screen.filter !== 'all'
-        ? `#/monitor/${screen.filter}`
-        : '#/monitor';
-  }
+function usePendingCount() {
+  const [n, setN] = useState(0);
+  const refresh = useCallback(() => { countPending().then(setN).catch(() => setN(0)); }, []);
+  useEffect(() => { refresh(); window.addEventListener(QUEUE_EVENT, refresh); return () => window.removeEventListener(QUEUE_EVENT, refresh); }, [refresh]);
+  return { n, refresh };
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(() => parseHash(window.location.hash));
-
-  useEffect(() => {
-    const onHashChange = () => setScreen(parseHash(window.location.hash));
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  function navigate(next: Screen) {
-    window.location.hash = screenToHash(next);
-    setScreen(next);
-  }
-
-  if (screen.name === 'welcome') {
+  const path = usePath();
+  if (path === '/autoridades' || path.startsWith('/autoridades/')) {
     return (
-      <Welcome
-        onOpenMap={() => navigate({ name: 'map' })}
-        onOpenMonitor={() => navigate({ name: 'monitor' })}
-      />
+      <Suspense fallback={<p className="p-6 text-sm text-text-soft" role="status">Cargando…</p>}>
+        <AuthorityApp />
+      </Suspense>
     );
   }
-
-  if (screen.name === 'map') {
-    return (
-      <PublicMap
-        initialFilter={screen.filter}
-        onSelectIncident={(id) => navigate({ name: 'detail', incidentId: id })}
-        onOpenMonitor={(filter) => navigate({ name: 'monitor', filter: filter ?? 'all' })}
-      />
-    );
-  }
-
-  if (screen.name === 'detail') {
-    const incident: Incident | undefined = getIncidentById(screen.incidentId);
-    if (!incident) return <NotFound onBack={() => navigate({ name: 'map' })} />;
-    return (
-      <IncidentDetail
-        incident={incident}
-        onBack={() => navigate({ name: 'map' })}
-        onViewSheet={() => navigate({ name: 'sheet', incidentId: incident.id })}
-      />
-    );
-  }
-
-  if (screen.name === 'sheet') {
-    const incident: Incident | undefined = getIncidentById(screen.incidentId);
-    if (!incident) return <NotFound onBack={() => navigate({ name: 'map' })} />;
-    return (
-      <IncidentSheet
-        incident={incident}
-        onBack={() => navigate({ name: 'detail', incidentId: incident.id })}
-      />
-    );
-  }
-
-  if (screen.name === 'monitor') {
-    return (
-      <Monitor
-        initialFilter={screen.filter}
-        onViewSheet={(id) => navigate({ name: 'sheet', incidentId: id })}
-        onBack={() => navigate({ name: 'welcome' })}
-      />
-    );
-  }
-
-  return (
-    <Welcome
-      onOpenMap={() => navigate({ name: 'map' })}
-      onOpenMonitor={() => navigate({ name: 'monitor' })}
-    />
-  );
+  return <CitizenApp path={path} />;
 }
 
-function NotFound({ onBack }: { onBack: () => void }) {
-  return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center px-4"
-      style={{ background: '#F5F7F3', fontFamily: "'Inter', system-ui, sans-serif" }}
-    >
-      <div className="text-center space-y-3 max-w-xs">
-        <p className="text-4xl" aria-hidden="true">🔍</p>
-        <h1 className="text-lg font-semibold" style={{ color: '#102F42' }}>Incidente no encontrado</h1>
-        <p className="text-sm text-gray-500">El ID no existe en los datos actuales.</p>
-        <button
-          onClick={onBack}
-          className="mt-4 text-white font-medium px-6 py-3 rounded-xl transition-colors focus:outline-none focus:ring-2"
-          style={{ background: '#00685F' }}
-        >
-          Volver al mapa
-        </button>
+function CitizenApp({ path }: { path: string }) {
+  const missing = missingCitizenEnv();
+  const wide = useMediaQuery('(min-width: 768px)');
+  const online = useOnline();
+  const incidents = useIncidents();
+  const reports = usePublicReports();
+  const source = useSourceStatus();
+  const pending = usePendingCount();
+
+  // Reintento automático de la cola: al recuperar conexión y cada 30 s.
+  useEffect(() => {
+    const tick = () => { if (navigator.onLine) void flushQueue().then(r => { if (r.sent) { pending.refresh(); void reports.refresh(); } }); };
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => clearInterval(id);
+  }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { document.title = 'Trama · Emergencias e inundaciones'; }, []);
+
+  if (missing.length) return <EnvErrorScreen missing={missing} />;
+
+  const open = (i: IncidentSummary) => navigate(`/incidentes/${encodeURIComponent(i.slug || i.incidentId)}`);
+  const inc = match('/incidentes/:id', path);
+
+  if (path === '/') return <Welcome incidents={incidents.items} onMap={() => navigate('/mapa')} onReport={() => navigate('/reportar')} />;
+
+  let content: JSX.Element;
+  let tab: NavTab | null = null;
+  if (inc) {
+    tab = 'mapa';
+    content = <IncidentDetail id={inc.id} onBack={() => (window.history.length > 1 ? window.history.back() : navigate('/mapa'))} backLabel={wide ? 'Volver al monitor' : 'Volver al mapa'} />;
+  } else if (path === '/mapa') {
+    tab = 'mapa';
+    content = wide
+      ? <Monitor incidents={incidents.items} reports={reports.items} error={incidents.error} updatedAt={incidents.updatedAt} source={source} onRefresh={() => { void incidents.refresh(); void reports.refresh(); }} onOpen={open} />
+      : <MapPage incidents={incidents.items} reports={reports.items} error={incidents.error} onOpen={open} />;
+  } else if (path === '/reportar') {
+    content = <ReportFlow onExit={() => navigate('/mapa')} onOpenMap={() => { void reports.refresh(); navigate('/mapa'); }} onQueued={pending.refresh} />;
+  } else if (path === '/alertas') {
+    tab = 'alertas'; content = <AlertsPage incidents={incidents.items} onOpen={open} />;
+  } else if (path === '/ayuda') {
+    tab = 'ayuda'; content = <HelpPage />;
+  } else if (path === '/perfil') {
+    tab = 'perfil'; content = <ProfilePage pending={pending.n} onPending={() => navigate('/pendientes')} />;
+  } else if (path === '/pendientes') {
+    tab = 'perfil'; content = <PendingPage onBack={() => navigate('/perfil')} onChanged={pending.refresh} />;
+  } else {
+    content = (
+      <div className="max-w-lg mx-auto px-4 py-10 text-center">
+        <h1 className="text-xl font-bold text-text">Página no encontrada</h1>
+        <button onClick={() => navigate('/mapa')} className="mt-4 text-primary font-semibold min-h-touch">Ir al mapa</button>
       </div>
+    );
+  }
+
+  const tabHref: Record<NavTab, string> = { mapa: '/mapa', alertas: '/alertas', reportar: '/reportar', ayuda: '/ayuda', perfil: '/perfil' };
+
+  if (wide) {
+    const nav = [
+      { id: 'mapa', label: 'Monitor', href: '/mapa' },
+      { id: 'alertas', label: 'Alertas', href: '/alertas' },
+      { id: 'reportar', label: 'Reportar', href: '/reportar' },
+      { id: 'ayuda', label: 'Puntos de ayuda', href: '/ayuda' },
+      { id: 'perfil', label: pending.n ? `Perfil (${pending.n})` : 'Perfil', href: '/perfil' },
+    ];
+    return (
+      <div className="min-h-[100dvh] flex flex-col">
+        <TopBar nav={nav} active={path === '/reportar' ? 'reportar' : tab ?? undefined} onNavigate={navigate}
+          subtitle={<span className="hidden lg:inline">Lambayeque, Perú · piloto</span>} />
+        <main className="flex-1">{content}</main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[100dvh]">
+      <main>{content}</main>
+      {path !== '/reportar' && <BottomNav active={tab} onChange={t => navigate(tabHref[t])} badge={{ perfil: pending.n }} />}
     </div>
   );
 }

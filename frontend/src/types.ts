@@ -1,40 +1,139 @@
+/** Contrato de la API pública y privada (ver infra/examples/). */
+
+export type IncidentCategory = 'emergencia' | 'aviso' | 'pendiente';
+
+export interface IncidentSummary {
+  incidentId: string;
+  slug: string;
+  category: IncidentCategory;
+  title: string;
+  district?: string;
+  province?: string;
+  departamento?: string;
+  locationLabel?: string;
+  status?: string;
+  backing?: string;
+  summary?: string;
+  eventDate?: string;
+  publishedAt?: string;
+  retrievedAt?: string;
+  lat: number | null;
+  lng: number | null;
+  coordPrecision?: string;
+  isDemo?: boolean;
+}
+
+export interface IncidentSource {
+  id?: string;
+  institution?: string;
+  title?: string;
+  url?: string;
+  date?: string;
+  publishedAt?: string;
+  retrievedAt?: string;
+  description?: string;
+  recordType?: string;
+  isSimulated: boolean;
+  label?: string;
+}
+
+export interface IncidentObservation {
+  id?: string;
+  date?: string;
+  text?: string;
+  isSimulated: boolean;
+  label: string;
+}
+
+export interface IncidentDetail extends IncidentSummary {
+  whatIsHappening?: string;
+  illustrationLabel?: string;
+  coenRef?: string;
+  coenUrl?: string;
+  sources: IncidentSource[];
+  citizenObservations: IncidentObservation[];
+  history: { date?: string; event?: string }[];
+  relatedIncidentIds: string[];
+}
+
 export type ReportStatus = 'new' | 'classified' | 'attended' | 'resolved';
 export type ReportType = 'inundacion' | 'puente_dañado' | 'persona_en_riesgo' | 'corte_vial' | 'otro';
 
-export interface Report {
+/** GET /reports (público): solo estos campos. */
+export interface PublicReport {
+  type: ReportType | null;
+  urgency: number | null;
+  status: ReportStatus | null;
+  createdAt: string | null;
+  lat: number | null;
+  lng: number | null;
+}
+
+export type PhotoStatus = 'sin_alertas' | 'por_verificar' | 'sospechosa' | 'rechazada';
+
+export interface PhotoCheck {
+  status: PhotoStatus;
+  reasons: string[];
+  takenAt?: string | null;
+}
+
+/** GET /authority/reports (privado): detalle completo. */
+export interface AuthorityReport {
   reportId: string;
   createdAt: string;
   updatedAt: string;
   description: string;
   latitude: number;
   longitude: number;
-  photoKey?: string;
+  photoKey?: string | null;
+  photoCheck?: PhotoCheck | null;
   status: ReportStatus;
-  type?: ReportType;
-  urgency?: number;
-  summary?: string;
+  type?: ReportType | null;
+  urgency?: number | null;
+  summary?: string | null;
+  classifiedBy?: 'ai' | 'rules';
 }
 
-export const URGENCY_COLORS: Record<number, string> = {
-  1: '#22c55e',
-  2: '#86efac',
-  3: '#facc15',
-  4: '#f97316',
-  5: '#ef4444',
-};
-
-export const URGENCY_LABELS: Record<number, string> = {
-  1: 'Informativo',
-  2: 'Leve',
-  3: 'Moderado',
-  4: 'Crítico',
-  5: 'Emergencia',
-};
-
 export const TYPE_LABELS: Record<ReportType, string> = {
-  inundacion: '🌊 Inundación',
-  puente_dañado: '🌉 Puente dañado',
-  persona_en_riesgo: '🆘 Persona en riesgo',
-  corte_vial: '🚧 Corte vial',
-  otro: '📍 Otro',
+  inundacion: 'Inundación',
+  puente_dañado: 'Puente dañado',
+  persona_en_riesgo: 'Persona en riesgo',
+  corte_vial: 'Corte vial',
+  otro: 'Otro',
+};
+
+export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
+  new: 'Nuevo',
+  classified: 'Evaluado',
+  attended: 'Atendido',
+  resolved: 'Resuelto',
+};
+
+export const CATEGORY_LABELS: Record<IncidentCategory, string> = {
+  emergencia: 'Emergencia registrada',
+  aviso: 'Aviso preventivo',
+  pendiente: 'Pendiente de corroborar',
+};
+
+export const INCIDENT_STATUS_LABELS: Record<string, string> = {
+  activo: 'Activo',
+  en_descenso: 'En descenso',
+  probablemente_resuelto: 'Probablemente resuelto',
+  resuelto: 'Resuelto',
+  reabierto: 'Reabierto',
+  sin_datos: 'Estado actual sin datos',
+};
+
+export const BACKING_LABELS: Record<string, string> = {
+  registro_oficial: 'Registro oficial',
+  multiples_fuentes: 'Múltiples fuentes',
+  corroboracion_ciudadana: 'Corroboración ciudadana',
+  sin_corroboracion: 'Sin corroboración suficiente',
+};
+
+export const PHOTO_STATUS_LABELS: Record<PhotoStatus, string> = {
+  sin_alertas: 'Foto sin alertas',
+  por_verificar: 'Foto por verificar',
+  sospechosa: 'Foto sospechosa',
+  rechazada: 'Foto rechazada',
 };

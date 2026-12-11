@@ -1,245 +1,170 @@
 import { useState } from 'react';
-import {
-  Incident,
-  CATEGORY_LABEL,
-  CATEGORY_BG,
-  STATUS_LABEL,
-  STATUS_COLOR,
-  BACKING_LABEL,
-  formatDate,
-} from '../data/demoData';
+import { ArrowLeft, Eye, TrendingDown, Share2, Info, FileText, ExternalLink, Link2 } from 'lucide-react';
+import { Card } from '../components/Card';
+import { Badge } from '../components/Badge';
+import { Button } from '../components/Button';
+import { PriorityBadge } from '../components/PriorityBadge';
+import { ShareModal } from '../components/ShareModal';
+import { CATEGORY_LABELS, INCIDENT_STATUS_LABELS, BACKING_LABELS, IncidentDetail as Detail } from '../types';
+import { incidentPriority, formatDateTime, timeAgo } from '../lib/priority';
+import { incidentConfidence } from '../lib/confidence';
+import { useIncident, useLocalFlags } from '../hooks/useApp';
 
-const C = {
-  bg: '#F5F7F3', ink: '#102F42', green: '#00685F', greenHover: '#00534C',
-  greenLight: '#E6F2F1', greenBorder: '#B2D8D5', muted: '#5A7384', border: '#D6DDE2',
+interface Props { id: string; onBack: () => void; backLabel: string }
+
+type Event = { at?: string; kind: 'oficial' | 'ejemplo' | 'vecinal' | 'sistema'; text: string };
+
+function timeline(d: Detail): Event[] {
+  const ev: Event[] = [
+    ...d.sources.map(s => ({ at: s.date, kind: (s.isSimulated ? 'ejemplo' : 'oficial') as Event['kind'], text: `${s.institution ?? 'Fuente'}: ${s.title ?? 'registro'}` })),
+    ...d.citizenObservations.map(o => ({ at: o.date, kind: (o.isSimulated ? 'ejemplo' : 'vecinal') as Event['kind'], text: o.text ?? '' })),
+    ...d.history.map(h => ({ at: h.date, kind: 'sistema' as const, text: h.event ?? '' })),
+  ];
+  return ev.sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')));
+}
+
+const KIND: Record<Event['kind'], { label: string; variant: 'verified' | 'demo' | 'neutral' | 'primary' }> = {
+  oficial: { label: 'Oficial', variant: 'verified' },
+  ejemplo: { label: 'Ejemplo', variant: 'demo' },
+  vecinal: { label: 'Aporte vecinal', variant: 'neutral' },
+  sistema: { label: 'Trama', variant: 'neutral' },
 };
 
-interface Props {
-  incident: Incident;
-  onBack: () => void;
-  onViewSheet: () => void;
-}
+export default function IncidentDetail({ id, onBack, backLabel }: Props) {
+  const { data, loading, error, notFound } = useIncident(id);
+  const [share, setShare] = useState(false);
+  const { flags, set } = useLocalFlags();
 
-function CitizenAccessNotice({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="bg-teal-100 rounded-full p-2">
-            <svg width="20" height="20" fill="none" stroke="#0f766e" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-          </div>
-          <h2 className="text-base font-semibold text-gray-900">Acceso ciudadano</h2>
-        </div>
-        <p className="text-sm text-gray-600 mb-5">
-          Para enviar observaciones, corroborar o reportar necesitas una cuenta.
-          La autenticación ciudadana estará disponible próximamente.
-          Mientras tanto puedes consultar el mapa y las fichas como invitado.
-        </p>
-        <button
-          onClick={onClose}
-          className="w-full text-white font-semibold py-3 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500"
-          style={{ background: C.green }}
-        >
-          Entendido
-        </button>
+  const back = (
+    <button onClick={onBack} className="flex items-center gap-1 text-sm font-medium min-h-touch text-primary">
+      <ArrowLeft size={16} aria-hidden="true" /> {backLabel}
+    </button>
+  );
+
+  if (loading) return <div className="max-w-5xl mx-auto px-4 py-4">{back}<p className="mt-6 text-sm text-text-soft" role="status">Cargando la ficha…</p></div>;
+  if (!data) {
+    return (
+      <div className="max-w-5xl mx-auto px-4 py-4">{back}
+        <p className="mt-6 text-sm text-text-soft" role="alert">{notFound ? 'Este incidente no existe o ya no está publicado.' : `No se pudo cargar la ficha: ${error}`}</p>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
-// Ilustración simulada de zona inundada
-function FloodIllustration() {
-  return (
-    <svg viewBox="0 0 320 160" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" aria-label="Ilustración de zona con lluvia intensa">
-      {/* Cielo */}
-      <rect width="320" height="160" fill="#dbeafe" />
-      {/* Nubes de lluvia */}
-      <ellipse cx="80" cy="30" rx="35" ry="20" fill="#94a3b8" />
-      <ellipse cx="100" cy="25" rx="30" ry="18" fill="#64748b" />
-      <ellipse cx="210" cy="35" rx="40" ry="22" fill="#94a3b8" />
-      <ellipse cx="235" cy="28" rx="30" ry="18" fill="#64748b" />
-      {/* Lluvia */}
-      {[70,80,90,100,110,195,205,215,225,235,245].map((x, i) => (
-        <line key={i} x1={x} y1="45" x2={x - 4} y2="70" stroke="#bfdbfe" strokeWidth="1.5" strokeLinecap="round" />
-      ))}
-      {/* Tierra */}
-      <rect x="0" y="110" width="320" height="50" fill="#a16207" />
-      {/* Agua */}
-      <path d="M0 115 Q40 110 80 118 Q120 126 160 118 Q200 110 240 118 Q280 126 320 118 L320 160 L0 160Z" fill="#3b82f6" fillOpacity="0.6" />
-      {/* Casa afectada */}
-      <rect x="140" y="80" width="50" height="38" fill="#f5f5f4" />
-      <polygon points="140,80 165,58 190,80" fill="#78350f" />
-      <rect x="155" y="98" width="12" height="20" fill="#a16207" />
-      <rect x="145" y="88" width="10" height="10" fill="#bfdbfe" />
-      <rect x="175" y="88" width="10" height="10" fill="#bfdbfe" />
-      {/* Árbol */}
-      <rect x="224" y="96" width="6" height="20" fill="#78350f" />
-      <ellipse cx="227" cy="90" rx="14" ry="12" fill="#15803d" />
-      {/* Poste caído */}
-      <line x1="30" y1="75" x2="75" y2="112" stroke="#374151" strokeWidth="3" strokeLinecap="round" />
-      <line x1="30" y1="75" x2="20" y2="60" stroke="#374151" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-export default function IncidentDetail({ incident, onBack, onViewSheet }: Props) {
-  const [showNotice, setShowNotice] = useState(false);
+  const conf = incidentConfidence(data);
+  const events = timeline(data);
+  const officials = data.sources.filter(s => !s.isSimulated);
+  const mine = flags[data.incidentId];
+  const url = `${window.location.origin}/incidentes/${encodeURIComponent(data.slug || data.incidentId)}`;
+  const records = data.sources.length + data.citizenObservations.length;
 
   return (
-    <div className="min-h-screen pb-10" style={{ background: C.bg, fontFamily: "'Inter', system-ui, sans-serif" }}>
-      {showNotice && <CitizenAccessNotice onClose={() => setShowNotice(false)} />}
+    <div className="max-w-6xl mx-auto w-full px-4 py-4 pb-28 md:pb-8">
+      <div className="flex items-center justify-between mb-3">
+        {back}
+        <Button onClick={() => setShare(true)}><Share2 size={16} aria-hidden="true" />Compartir ficha</Button>
+      </div>
 
-      {/* Header */}
-      <header className="sticky top-0 z-10" style={{ background: '#fff', borderBottom: `1px solid ${C.border}` }}>
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button
-            onClick={onBack}
-            className="p-2 rounded-xl transition-colors focus:outline-none focus:ring-2 flex-shrink-0"
-            style={{ color: C.muted }}
-            aria-label="Volver al mapa"
-          >
-            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-          </button>
-          <img src="/brand/trama-logo.png" alt="Trama" style={{ height: 24, width: 'auto' }} className="hidden sm:block" />
-          <div className="hidden sm:block h-4 w-px" style={{ background: C.border }} aria-hidden="true" />
-          <div>
-            <h1 className="text-sm font-semibold leading-tight" style={{ color: C.ink }}>{incident.title}</h1>
-            <p className="text-xs" style={{ color: C.muted }}>{incident.district} · {incident.province}</p>
-          </div>
-        </div>
-      </header>
+      <h1 className="text-2xl lg:text-3xl font-bold mb-1 text-text">{data.title}</h1>
+      <p className="text-sm text-text-soft mb-2">{data.locationLabel ?? data.district}</p>
+      <div className="flex flex-wrap items-center gap-2 mb-1">
+        <PriorityBadge priority={incidentPriority(data.category)} label={CATEGORY_LABELS[data.category]} />
+        <Badge variant="neutral">{INCIDENT_STATUS_LABELS[data.status ?? ''] ?? data.status}</Badge>
+        {data.backing && <Badge variant={data.backing === 'registro_oficial' ? 'verified' : 'neutral'}>{BACKING_LABELS[data.backing] ?? data.backing}</Badge>}
+        {data.isDemo && <Badge variant="demo">Incluye datos de ejemplo</Badge>}
+      </div>
+      <p className="text-xs mb-4 text-text-soft">
+        Evento: {formatDateTime(data.eventDate)} · Publicado: {formatDateTime(data.publishedAt)} · Última consulta a la fuente: {formatDateTime(data.retrievedAt)}
+      </p>
 
-      <main className="max-w-2xl mx-auto px-4 pt-5 space-y-5">
-        {/* Ilustración con etiqueta simulada */}
-        <div className="relative rounded-2xl overflow-hidden border border-gray-200 shadow-sm h-48">
-          <FloodIllustration />
-          {incident.illustrationLabel && (
-            <div className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full">
-              {incident.illustrationLabel}
-            </div>
+      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="flex flex-col gap-4">
+          {data.whatIsHappening && (
+            <Card as="section">
+              <h2 className="text-sm font-semibold mb-2 flex items-center gap-2 text-text"><Info size={16} aria-hidden="true" />¿Qué está sucediendo?</h2>
+              <p className="text-sm text-text">{data.whatIsHappening}</p>
+            </Card>
           )}
-        </div>
 
-        {/* Metadatos principales */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
-          {/* Categoría + estado */}
-          <div className="flex flex-wrap gap-2">
-            <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${CATEGORY_BG[incident.category]}`}>
-              {CATEGORY_LABEL[incident.category]}
-            </span>
-            <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${STATUS_COLOR[incident.status]}`}>
-              {STATUS_LABEL[incident.status]}
-            </span>
-          </div>
-
-          {/* Ubicación */}
-          <div className="flex items-start gap-2 text-sm text-gray-700">
-            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" className="mt-0.5 flex-shrink-0 text-teal-600" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span>{incident.locationLabel}</span>
-          </div>
-
-          {/* Fecha evento */}
-          <div className="flex items-center gap-2 text-sm text-gray-600">
-            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" className="text-teal-600" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>Evento: <span className="font-medium text-gray-800">{formatDate(incident.eventDate)}</span></span>
-          </div>
-
-          {/* Respaldo */}
-          <div className="flex items-center gap-2 text-sm text-gray-600">
-            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" className="text-teal-600" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-            <span>Respaldo: <span className="font-medium text-gray-800">{BACKING_LABEL[incident.backing]}</span></span>
-          </div>
-
-          {/* Referencia COEN si existe */}
-          {incident.coenRef && (
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-              <p className="text-xs font-semibold text-blue-700 mb-1">{incident.coenRef}</p>
-              {incident.coenUrl && (
-                <a
-                  href={incident.coenUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1"
-                >
-                  Ver reporte original →
-                  <svg width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </a>
-              )}
+          <Card as="section">
+            <div className="flex items-baseline justify-between mb-2">
+              <h2 className="text-sm font-semibold text-text">Confianza del sistema</h2>
+              <span className="text-lg font-bold text-text">{conf.total === null ? 'No disponible' : `${conf.total}/100`}</span>
             </div>
-          )}
-        </div>
+            <div className="h-2 rounded-full overflow-hidden mb-3 bg-border" role="progressbar" aria-valuenow={conf.total ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label="Confianza del sistema">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${conf.total ?? 0}%` }} />
+            </div>
+            <ul className="text-xs grid gap-1 text-text-soft">
+              {conf.factors.map(f => (
+                <li key={f.key} className="flex justify-between gap-2">
+                  <span>{f.label}{f.note ? ` (${f.note})` : ''}</span>
+                  <span>{f.points === null ? 'no disponible' : `${f.points}/${f.max}`}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs mt-2 text-text-soft">Suma de los factores disponibles sobre su máximo. No es una validación oficial.</p>
+          </Card>
 
-        {/* Resumen */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-4">
-          <h2 className="text-sm font-semibold text-gray-900 mb-2">Resumen</h2>
-          <p className="text-sm text-gray-700 leading-relaxed">{incident.summary}</p>
-        </div>
+          <Card as="section">
+            <h2 className="text-sm font-semibold mb-3 text-text">Línea de tiempo de la evidencia</h2>
+            <ol className="relative border-l border-border ml-2 grid gap-4">
+              {events.map((e, n) => (
+                <li key={n} className="ml-4">
+                  <span className="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full bg-primary border-2 border-card" aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <time className="text-xs font-semibold text-primary">{formatDateTime(e.at)}</time>
+                    <Badge variant={KIND[e.kind].variant}>{KIND[e.kind].label}</Badge>
+                  </div>
+                  <p className="text-sm text-text mt-0.5">{e.text}</p>
+                </li>
+              ))}
+            </ol>
+          </Card>
 
-        {/* Qué está sucediendo */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-4">
-          <h2 className="text-sm font-semibold text-gray-900 mb-2">¿Qué está sucediendo?</h2>
-          <p className="text-sm text-gray-700 leading-relaxed">{incident.whatIsHappening}</p>
-        </div>
+          <Card as="section">
+            <h2 className="text-sm font-semibold mb-1 flex items-center gap-2 text-text"><Link2 size={16} aria-hidden="true" />Por qué aparecen juntos</h2>
+            <p className="text-xs text-text-soft">
+              {records > 1
+                ? `Esta ficha reúne ${records} registros que coinciden en distrito, tipo de evento y fechas cercanas. La asociación no implica certeza: cada registro conserva su fuente y su fecha.`
+                : 'Por ahora solo hay un registro en esta ficha.'}
+            </p>
+          </Card>
 
-        {/* Acciones ciudadanas */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-4">
-          <h2 className="text-sm font-semibold text-gray-900 mb-3">Aportar observación</h2>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setShowNotice(true)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-700 text-sm font-medium rounded-xl border border-teal-200 transition-colors focus:outline-none focus:ring-2 focus:ring-teal-400"
-            >
-              <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-              Yo también lo veo
-            </button>
-            <button
-              onClick={() => setShowNotice(true)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 text-sm font-medium rounded-xl border border-orange-200 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-400"
-            >
-              <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              Reportar
-            </button>
-            <button
-              onClick={() => setShowNotice(true)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 text-sm font-medium rounded-xl border border-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400"
-            >
-              <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-              Perfil
-            </button>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button size="lg" variant={mine === 'seen' ? 'secondary' : 'primary'} onClick={() => set(data.incidentId, 'seen')}>
+              <Eye size={18} aria-hidden="true" />{mine === 'seen' ? 'Marcaste: también lo ves' : 'Yo también lo veo'}
+            </Button>
+            <Button size="lg" variant="secondary" onClick={() => set(data.incidentId, 'decreasing')}>
+              <TrendingDown size={18} aria-hidden="true" />{mine === 'decreasing' ? 'Marcaste: observas descenso' : 'Observo descenso'}
+            </Button>
           </div>
+          {mine && <p className="text-xs text-text-soft">Tu marca se guarda solo en este dispositivo; todavía no se envía al servidor.</p>}
         </div>
 
-        {/* Botón ficha completa */}
-        <button
-          onClick={onViewSheet}
-          className="w-full active:scale-[0.98] text-white font-semibold py-4 rounded-2xl transition-all text-sm focus:outline-none focus:ring-2 shadow-sm"
-          style={{ background: C.green }}
-          onMouseOver={(e) => { e.currentTarget.style.background = C.greenHover; }}
-          onMouseOut={(e) => { e.currentTarget.style.background = C.green; }}
-        >
-          Ver evidencia y fuentes →
-        </button>
-      </main>
+        <aside className="flex flex-col gap-4">
+          <Card as="section">
+            <h2 className="text-sm font-semibold mb-2 flex items-center gap-2 text-text"><FileText size={16} aria-hidden="true" />Fuentes oficiales</h2>
+            {officials.length === 0 && <p className="text-xs text-text-soft">No hay fuentes oficiales vinculadas a este incidente.</p>}
+            <ul className="grid gap-3">
+              {officials.map(s => (
+                <li key={s.id ?? s.url}>
+                  <p className="text-xs font-semibold text-text-soft">{s.institution}{s.recordType === 'oficial_archivado' ? ' · copia archivada' : ''}</p>
+                  <p className="text-sm font-medium text-text">{s.title}</p>
+                  <p className="text-xs text-text-soft">Fecha del registro: {formatDateTime(s.date)} · Consultado {timeAgo(s.retrievedAt)}</p>
+                  {s.description && <p className="text-xs mt-1 text-text">{s.description}</p>}
+                  {s.url && (
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-primary min-h-touch">
+                      Ver el original <ExternalLink size={14} aria-hidden="true" />
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+          {data.illustrationLabel && <p className="text-xs text-text-soft">{data.illustrationLabel}</p>}
+        </aside>
+      </div>
+
+      {share && <ShareModal title={data.title} url={url} isDemo={data.isDemo} onClose={() => setShare(false)} />}
     </div>
   );
 }

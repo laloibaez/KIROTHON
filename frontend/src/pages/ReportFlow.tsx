@@ -1,0 +1,229 @@
+import { useState, useEffect, useRef } from 'react';
+import { ArrowLeft, Camera, Image as ImageIcon, MapPin, Waves, TriangleAlert, Mountain, Construction, Send, Check, Loader, Clock, WifiOff, Map as MapIcon, Navigation, CircleAlert } from 'lucide-react';
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
+import imageCompression from 'browser-image-compression';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Badge } from '../components/Badge';
+import { LAMBAYEQUE } from '../components/MapView';
+import { submitOrQueue, SubmitOutcome } from '../lib/submitReport';
+import { readPhotoMeta, DeclaredPhotoMeta } from '../lib/photoMeta';
+import { PHOTO_STATUS_LABELS } from '../types';
+
+type Step = 1 | 2 | 3 | 4;
+type Kind = 'flood' | 'blocked' | 'huaico' | 'bridge';
+const KINDS: { id: Kind; label: string; Icon: typeof Waves }[] = [
+  { id: 'flood', label: 'Calle inundada', Icon: Waves },
+  { id: 'blocked', label: 'Vía bloqueada', Icon: TriangleAlert },
+  { id: 'huaico', label: 'Huaico', Icon: Mountain },
+  { id: 'bridge', label: 'Puente dañado', Icon: Construction },
+];
+
+const pinIcon = L.divIcon({ className: '', html: '<div class="trama-marker high" role="img" aria-label="Ubicación del reporte">!</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+
+function ClickToMove({ onMove }: { onMove: (p: [number, number]) => void }) {
+  useMapEvents({ click: e => onMove([e.latlng.lat, e.latlng.lng]) });
+  return null;
+}
+
+export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: () => void; onOpenMap: () => void; onQueued: () => void }) {
+  const [step, setStep] = useState<Step>(1);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [photoName, setPhotoName] = useState('foto.jpg');
+  const [photoMeta, setPhotoMeta] = useState<DeclaredPhotoMeta | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [gps, setGps] = useState<{ acc: number } | null>(null);
+  const [gpsState, setGpsState] = useState<'wait' | 'ok' | 'denied'>('wait');
+  const [pin, setPin] = useState<[number, number]>(LAMBAYEQUE);
+  const [kind, setKind] = useState<Kind>('flood');
+  const [text, setText] = useState('');
+  const [danger, setDanger] = useState(false);
+  const [outcome, setOutcome] = useState<SubmitOutcome | null>(null);
+  const camRef = useRef<HTMLInputElement>(null);
+  const galRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!navigator.geolocation) { setGpsState('denied'); return; }
+    navigator.geolocation.getCurrentPosition(
+      p => { setGps({ acc: Math.round(p.coords.accuracy) }); setPin([p.coords.latitude, p.coords.longitude]); setGpsState('ok'); },
+      () => setGpsState('denied'),
+      { timeout: 8000, enableHighAccuracy: true },
+    );
+  }, []);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setPreparing(true);
+    // 1) Metadatos de la foto ORIGINAL (antes de comprimir)
+    const meta = await readPhotoMeta(f);
+    // 2) Comprimir. preserveExif conserva el EXIF en JPEG para que el servidor lo revise;
+    //    la copia pública que genera el servidor sale sin metadatos.
+    let out: Blob = f;
+    try {
+      out = await imageCompression(f, { maxSizeMB: 0.4, maxWidthOrHeight: 1600, useWebWorker: true, preserveExif: true, fileType: f.type === 'image/png' ? 'image/png' : 'image/jpeg' });
+    } catch { /* se usa la original */ }
+    setPhoto(out); setPhotoMeta(meta); setPhotoName(f.name.replace(/\.[^.]+$/, '') + (out.type === 'image/png' ? '.png' : '.jpg'));
+    setPreview(URL.createObjectURL(out));
+    setPreparing(false);
+    setStep(2);
+  };
+
+  const submit = async () => {
+    setStep(3);
+    const label = KINDS.find(k => k.id === kind)!.label;
+    const description = `[${label}]${danger ? ' [Hay personas en peligro]' : ''} ${text.trim()}`.trim();
+    const r = await submitOrQueue({ description, latitude: pin[0], longitude: pin[1], photo: photo ?? undefined, photoName, photoMeta: photoMeta ?? undefined });
+    if (r.kind === 'queued') onQueued();
+    setOutcome(r);
+    setStep(r.kind === 'error' ? 2 : 4);
+  };
+
+  const Header = ({ title, sub, back }: { title: string; sub: string; back: () => void }) => (
+    <header className="flex items-center gap-2 px-3 py-3">
+      <button onClick={back} aria-label="Volver" className="min-h-touch min-w-touch flex items-center justify-center text-text"><ArrowLeft size={20} /></button>
+      <div>
+        <h1 className="text-base font-semibold leading-tight text-text">{title}</h1>
+        <p className="text-xs tracking-wide uppercase text-text-soft">{sub}</p>
+      </div>
+    </header>
+  );
+  const shell = 'min-h-[100dvh] max-w-lg mx-auto w-full flex flex-col text-text';
+
+  if (step === 1) return (
+    <div className={shell}>
+      <Header title="Nueva evidencia" sub="Paso 1 de 3 · Foto" back={onExit} />
+      <div className="px-4 flex-1 flex flex-col gap-4 pb-8">
+        <div className="rounded-card flex flex-col items-center justify-center text-center p-6 border border-border bg-card min-h-64">
+          <Camera size={40} className="text-primary" aria-hidden="true" />
+          <p className="text-sm mt-3">Muestra la vía y el agua desde un lugar seguro. Evita rostros y placas.</p>
+        </div>
+        <div className="flex items-center gap-2 rounded-card px-3 py-2 text-sm border border-border bg-card" role="status">
+          {gpsState === 'ok' ? <MapPin size={16} className="text-verified" aria-hidden="true" /> : gpsState === 'wait' ? <Loader size={16} className="animate-spin" aria-hidden="true" /> : <Navigation size={16} className="text-amber" aria-hidden="true" />}
+          <span>{gpsState === 'ok' ? `GPS obtenido · precisión ±${gps?.acc} m` : gpsState === 'wait' ? 'Obteniendo ubicación…' : 'GPS no disponible: marcarás el punto en el mapa'}</span>
+        </div>
+        <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} aria-label="Tomar foto" />
+        <input ref={galRef} type="file" accept="image/*" className="hidden" onChange={pick} aria-label="Elegir de la galería" />
+        <Button size="lg" fullWidth loading={preparing} onClick={() => camRef.current?.click()}><Camera size={18} aria-hidden="true" />Tomar foto</Button>
+        <Button size="lg" fullWidth variant="secondary" disabled={preparing} onClick={() => galRef.current?.click()}><ImageIcon size={18} aria-hidden="true" />Galería</Button>
+        <button onClick={() => setStep(2)} className="text-sm min-h-touch text-text-soft">Continuar sin foto</button>
+      </div>
+    </div>
+  );
+
+  if (step === 2) return (
+    <div className={shell}>
+      <Header title="Confirma tu reporte" sub="Paso 2 de 3 · Información" back={() => setStep(1)} />
+      <div className="px-4 flex-1 flex flex-col gap-4 pb-8">
+        {outcome?.kind === 'error' && (
+          <p role="alert" className="flex gap-2 text-sm rounded-card p-3 bg-high-bg text-high-fg border border-high">
+            <CircleAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <span>No se envió: {outcome.message}{outcome.status ? ` (código ${outcome.status})` : ''}. Revisa los datos e inténtalo otra vez.</span>
+          </p>
+        )}
+        {preview && <img src={preview} alt="Foto del reporte" className="w-full h-32 object-cover rounded-card" />}
+        {photoMeta && (
+          <p className="text-xs text-text-soft">
+            {photoMeta.dateTimeOriginal ? `Fecha de toma según la foto: ${photoMeta.dateTimeOriginal}` : 'La foto no trae fecha de toma: quedará “por verificar”.'}
+          </p>
+        )}
+        <fieldset>
+          <legend className="text-sm font-semibold mb-2">¿Qué está pasando?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {KINDS.map(({ id, label, Icon }) => {
+              const on = kind === id;
+              return (
+                <button key={id} onClick={() => setKind(id)} aria-pressed={on}
+                  className={`flex items-center gap-2 px-3 rounded-card border text-sm font-medium min-h-12 text-left transition-colors duration-fast ${on ? 'bg-primary text-primary-fg border-primary' : 'bg-card text-text border-border'}`}>
+                  <Icon size={16} aria-hidden="true" />{label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <div>
+          <p className="text-sm font-semibold mb-1">Ubicación del reporte</p>
+          <p className="text-xs mb-2 text-text-soft">{gps ? `Precisión ±${gps.acc} m. ` : ''}Arrastra el pin o toca el mapa para ajustar.</p>
+          <div className="rounded-card overflow-hidden border border-border h-44">
+            <MapContainer center={pin} zoom={16} zoomControl={false} style={{ height: '100%', width: '100%' }}>
+              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
+              <ClickToMove onMove={setPin} />
+              <Marker position={pin} icon={pinIcon} draggable eventHandlers={{ dragend: e => { const l = (e.target as L.Marker).getLatLng(); setPin([l.lat, l.lng]); } }} />
+            </MapContainer>
+          </div>
+        </div>
+        <label className="block">
+          <span className="text-sm font-semibold">Descripción opcional</span>
+          <textarea value={text} onChange={e => setText(e.target.value)} maxLength={400} rows={3} placeholder="Ej: el agua cubre la mitad de la vía"
+            className="w-full mt-1 rounded-card border border-border bg-card text-text p-3 text-sm resize-none" />
+        </label>
+        <label className="flex items-center gap-3 min-h-touch text-sm cursor-pointer">
+          <input type="checkbox" checked={danger} onChange={e => setDanger(e.target.checked)} className="w-5 h-5 accent-[var(--color-high)]" />
+          Hay personas en peligro
+        </label>
+        {danger && <p className="text-xs rounded-card p-2 bg-high-bg text-high-fg">Si hay riesgo para la vida, llama también a emergencias (105 / 116). Trama no reemplaza esa llamada.</p>}
+        <Button size="lg" fullWidth onClick={submit}><Send size={18} aria-hidden="true" />Enviar y analizar</Button>
+        <p className="text-xs text-center text-text-soft">No publiques datos personales ni rostros. El aporte queda sujeto a análisis.</p>
+      </div>
+    </div>
+  );
+
+  if (step === 3) return (
+    <div className={shell}>
+      <Header title="Revisando tu reporte" sub="Paso 3 de 3 · Verificación" back={onExit} />
+      <div className="px-4 flex-1 flex flex-col items-center gap-5 pb-8">
+        <div className="w-20 h-20 rounded-full flex items-center justify-center mt-4 bg-primary-soft"><Waves size={36} className="text-primary" aria-hidden="true" /></div>
+        <div className="text-center">
+          <h2 className="text-xl font-bold">Enviando tu reporte</h2>
+          <p className="text-sm mt-1 text-text-soft">Puedes volver al mapa mientras terminamos.</p>
+        </div>
+        <ul className="w-full grid gap-2" role="status" aria-live="polite">
+          {[
+            { t: photo ? 'Foto preparada (metadatos leídos antes de comprimir)' : 'Sin foto', s: 'done' },
+            { t: 'Guardando el reporte', s: 'doing' },
+            { t: photo ? 'Revisión de la foto en el servidor' : 'Revisión de la foto: no aplica', s: 'wait' },
+            { t: 'Evaluación automática por reglas', s: 'wait' },
+          ].map((x, i) => (
+            <li key={i}><Card padding="sm" className="flex items-center gap-3 text-sm">
+              {x.s === 'done' ? <Check size={16} className="text-verified" aria-hidden="true" /> : x.s === 'doing' ? <Loader size={16} className="animate-spin" aria-hidden="true" /> : <Clock size={16} className="text-text-soft" aria-hidden="true" />}
+              {x.t}
+            </Card></li>
+          ))}
+        </ul>
+        <Button size="lg" fullWidth variant="secondary" onClick={onOpenMap} className="mt-auto"><MapIcon size={18} aria-hidden="true" />Volver al mapa</Button>
+      </div>
+    </div>
+  );
+
+  const queued = outcome?.kind === 'queued';
+  const ph = outcome?.kind === 'sent' ? outcome.result.photo : null;
+  return (
+    <div className={shell}>
+      <Header title="Resultado" sub="Reporte" back={onExit} />
+      <div className="px-4 flex-1 flex flex-col items-center gap-4 pb-8">
+        <div className={`w-20 h-20 rounded-full flex items-center justify-center mt-4 ${queued ? 'bg-amber-bg' : 'bg-verified-bg'}`}>
+          {queued ? <WifiOff size={36} className="text-amber" aria-hidden="true" /> : <Check size={36} className="text-verified" aria-hidden="true" />}
+        </div>
+        <h2 className="text-2xl font-bold text-center">{queued ? 'Sin conexión: guardado en tu dispositivo' : 'Reporte recibido'}</h2>
+        <p className="text-sm text-center text-text-soft">
+          {queued
+            ? `No hubo respuesta del servidor (${outcome.reason}). Lo reintentaremos solo, hasta 5 veces. Puedes verlo o descartarlo en Perfil › Pendientes.`
+            : 'Tu reporte ya está en el sistema. Aparecerá en el mapa como pendiente de corroborar, con ubicación aproximada.'}
+        </p>
+        {ph && (
+          <Card className="w-full text-sm">
+            <div className="flex items-center gap-2 mb-1">
+              <Badge variant={ph.status === 'sin_alertas' ? 'verified' : ph.status === 'rechazada' ? 'high' : 'amber'}>{PHOTO_STATUS_LABELS[ph.status]}</Badge>
+            </div>
+            <p className="text-text-soft">{ph.message}</p>
+          </Card>
+        )}
+        <Button size="lg" fullWidth onClick={onOpenMap} className="mt-auto"><MapIcon size={18} aria-hidden="true" />Ver el mapa</Button>
+        <Button size="lg" fullWidth variant="secondary" onClick={() => { setStep(1); setPhoto(null); setPhotoMeta(null); setPreview(null); setText(''); setDanger(false); setOutcome(null); }}>Reportar otro incidente</Button>
+      </div>
+    </div>
+  );
+}

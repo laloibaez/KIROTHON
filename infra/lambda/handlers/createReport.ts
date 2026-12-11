@@ -1,56 +1,132 @@
+/**
+ * POST /reports — crea un reporte ciudadano.
+ *
+ * Corrección: los atributos que son clave de un índice (urgency) NO se escriben
+ * como null; DynamoDB lo rechaza ("Type mismatch for Index Key urgency") y eso
+ * hacía fallar con 500 todos los reportes nuevos. Ahora se omiten hasta que
+ * classifyReport los asigna (índice disperso).
+ *
+ * Foto (opcional): se lee del bucket privado, se revisa (utils/photoCheck.ts),
+ * se registra su hash y se genera una copia pública sin metadatos en public/.
+ * Si la fecha de toma está fuera de rango se descarta SOLO la foto.
+ */
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { PutCommand } from '@aws-sdk/lib-dynamodb';
 import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
-import { randomUUID } from 'crypto';
+import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { createHash, randomUUID } from 'crypto';
 import { ddb, TABLE_NAME } from '../utils/dynamo';
 import { ok, error } from '../utils/response';
+import { evaluatePhoto, readFileMeta, sanitizeDeclared, stripMetadata, imageKind, PHOTO_MESSAGES, PhotoCheck } from '../utils/photoCheck';
 
-const lambdaClient = new LambdaClient({ region: process.env.REGION || 'us-east-1' });
+const region = process.env.REGION || 'us-east-2';
+const lambdaClient = new LambdaClient({ region });
+const s3 = new S3Client({ region });
+const BUCKET = process.env.PHOTOS_BUCKET!;
+const HASH_TABLE = process.env.PHOTO_HASH_TABLE_NAME!;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_KEY_RE = /^photos\/[0-9a-f-]{36}\.(jpe?g|png|webp|heic|gif)$/i;
+
+const isConditionalFail = (e: unknown) => e instanceof Error && e.name === 'ConditionalCheckFailedException';
+
+/** true si el hash ya estaba registrado (foto repetida). */
+async function registerHash(hash: string, reportId: string): Promise<boolean> {
+  try {
+    await ddb.send(new PutCommand({
+      TableName: HASH_TABLE,
+      Item: { hash, reportId, firstSeenAt: new Date().toISOString() },
+      ConditionExpression: 'attribute_not_exists(#h)',
+      ExpressionAttributeNames: { '#h': 'hash' },
+    }));
+    return false;
+  } catch (e) {
+    if (isConditionalFail(e)) return true;
+    throw e;
+  }
+}
+
+async function processPhoto(photoKey: string, reportId: string, lat: number, lng: number, declaredRaw: unknown) {
+  const obj = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: photoKey }));
+  if ((obj.ContentLength ?? 0) > MAX_PHOTO_BYTES) throw Object.assign(new Error('La foto supera 5 MB'), { status: 400 });
+  const body = Buffer.from(await obj.Body!.transformToByteArray());
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  const declared = sanitizeDeclared(declaredRaw);
+  const declaredHash = typeof (declaredRaw as { originalSha256?: unknown })?.originalSha256 === 'string'
+    && /^[0-9a-f]{64}$/.test((declaredRaw as { originalSha256: string }).originalSha256)
+    ? (declaredRaw as { originalSha256: string }).originalSha256 : null;
+
+  const dupFile = await registerHash(sha256, reportId);
+  const dupOriginal = declaredHash ? await registerHash(`orig:${declaredHash}`, reportId) : false;
+
+  const check: PhotoCheck = evaluatePhoto({
+    fileMeta: await readFileMeta(body), declared, kind: imageKind(body),
+    reportLat: lat, reportLng: lng, duplicate: dupFile || dupOriginal, sha256,
+  });
+
+  if (check.status === 'rechazada') {
+    await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: photoKey }));
+    return { check, photoKey: null, publicPhotoKey: null };
+  }
+  const clean = stripMetadata(body);
+  let publicPhotoKey: string | null = null;
+  if (clean) {
+    publicPhotoKey = `public/${reportId}.${imageKind(body) === 'png' ? 'png' : 'jpg'}`;
+    await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: publicPhotoKey, Body: clean, ContentType: imageKind(body) === 'png' ? 'image/png' : 'image/jpeg' }));
+  }
+  return { check, photoKey, publicPhotoKey };
+}
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
+  let body: Record<string, unknown>;
+  try { body = JSON.parse(event.body || '{}'); } catch { return error('El cuerpo no es JSON válido', 400); }
+  const { description, latitude, longitude, photoKey, photoMeta } = body as {
+    description?: unknown; latitude?: unknown; longitude?: unknown; photoKey?: unknown; photoMeta?: unknown;
+  };
+
+  if (typeof description !== 'string' || description.trim().length < 1 || description.length > 500) {
+    return error('description es requerida y debe tener entre 1 y 500 caracteres', 400);
+  }
+  if (typeof latitude !== 'number' || typeof longitude !== 'number' || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    return error('latitude y longitude son requeridos y deben ser coordenadas válidas', 400);
+  }
+  if (photoKey !== undefined && photoKey !== null && (typeof photoKey !== 'string' || !PHOTO_KEY_RE.test(photoKey))) {
+    return error('photoKey inválido: usa el valor devuelto por /presigned-url', 400);
+  }
+
+  const now = new Date().toISOString();
+  const reportId = randomUUID();
+
   try {
-    const body = JSON.parse(event.body || '{}');
-    const { description, latitude, longitude, photoKey } = body;
-
-    if (!description || description.length < 1 || description.length > 500) {
-      return error('description es requerida y debe tener entre 1 y 500 caracteres', 400);
+    let photo: Awaited<ReturnType<typeof processPhoto>> | null = null;
+    if (typeof photoKey === 'string') {
+      try {
+        photo = await processPhoto(photoKey, reportId, latitude, longitude, photoMeta);
+      } catch (e) {
+        if (e instanceof Error && e.name === 'NoSuchKey') return error('La foto no se encontró: súbela otra vez antes de enviar', 400);
+        if ((e as { status?: number }).status === 400) return error((e as Error).message, 400);
+        throw e;
+      }
     }
-    if (typeof latitude !== 'number' || typeof longitude !== 'number') {
-      return error('latitude y longitude son requeridos y deben ser números', 400);
-    }
 
-    const now = new Date().toISOString();
-    const reportId = randomUUID();
-
-    const item = {
-      reportId,
-      createdAt: now,
-      updatedAt: now,
-      description,
-      latitude,
-      longitude,
-      photoKey: photoKey || null,
-      status: 'new',
-      type: null,
-      urgency: null,
-      summary: null,
-    };
+    // Solo atributos con valor: urgency/type/summary los pone classifyReport.
+    const item: Record<string, unknown> = { reportId, createdAt: now, updatedAt: now, description: description.trim(), latitude, longitude, status: 'new' };
+    if (photo?.photoKey) item.photoKey = photo.photoKey;
+    if (photo?.publicPhotoKey) item.publicPhotoKey = photo.publicPhotoKey;
+    if (photo) item.photoCheck = { status: photo.check.status, reasons: photo.check.reasons, takenAt: photo.check.takenAt, metaSource: photo.check.metaSource, sha256: photo.check.sha256 };
 
     await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: item }));
 
-    // Invocar clasificación de forma asíncrona (no espera respuesta)
     const classifyFunctionName = process.env.CLASSIFY_FUNCTION_NAME;
     if (classifyFunctionName) {
-      await lambdaClient.send(new InvokeCommand({
-        FunctionName: classifyFunctionName,
-        InvocationType: 'Event', // async
-        Payload: Buffer.from(JSON.stringify({ reportId, createdAt: now })),
-      }));
+      await lambdaClient.send(new InvokeCommand({ FunctionName: classifyFunctionName, InvocationType: 'Event', Payload: Buffer.from(JSON.stringify({ reportId, createdAt: now })) }));
     }
 
-    return ok({ reportId, status: 'new', createdAt: now }, 201);
+    return ok({
+      reportId, status: 'new', createdAt: now,
+      photo: photo ? { status: photo.check.status, reasons: photo.check.reasons, takenAt: photo.check.takenAt, message: PHOTO_MESSAGES[photo.check.status] } : null,
+    }, 201);
   } catch (err) {
-    console.error('createReport error:', err);
+    console.error('createReport error:', err instanceof Error ? `${err.name}: ${err.message}` : 'unknown');
     return error('Error interno del servidor', 500);
   }
 };

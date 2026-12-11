@@ -7,7 +7,8 @@ import { handler as listHandler } from '../lambda/handlers/listIncidents';
 import { handler as getHandler } from '../lambda/handlers/getIncident';
 import { parseListQuery, decodeCursor, encodeCursor, toPublicDetail, MAX_LIMIT, BadRequest } from '../lambda/utils/incidentPublic';
 import { parseSinpadResponse } from '../lambda/utils/sinpad';
-import { incident as sana, INCIDENT_ID, loadIncidentOnce, PutGetClient } from '../scripts/loadSanaIncident';
+import { incident as sana, INCIDENT_ID } from '../scripts/loadSanaIncident';
+import { upsertIncident, PutGetClient, VersionConflict, contentHash } from '../lambda/utils/incidentUpsert';
 
 type Res = { statusCode: number; body: string };
 const ev = (qs?: Record<string, string>, id?: string) =>
@@ -123,39 +124,105 @@ describe('GET /api/incidents/{id}', () => {
   });
 });
 
-/** Tabla en memoria que respeta attribute_not_exists(incidentId), como DynamoDB. */
+/** Tabla en memoria que evalúa las condiciones que usa el upsert, como DynamoDB. */
 class MemoryTable implements PutGetClient {
   rows = new Map<string, Record<string, unknown>>();
+  puts = 0;
+  /** Simula otra carga que cambia la versión justo antes del próximo Put. */
+  interfere?: () => void;
   async send(cmd: PutCommand | GetCommand) {
-    if (cmd instanceof PutCommand) {
-      const item = cmd.input.Item as Record<string, unknown>;
-      const id = String(item.incidentId);
-      if (cmd.input.ConditionExpression === 'attribute_not_exists(incidentId)' && this.rows.has(id)) {
-        throw Object.assign(new Error('The conditional request failed'), { name: 'ConditionalCheckFailedException' });
-      }
-      this.rows.set(id, structuredClone(item));
-      return {};
+    if (cmd instanceof GetCommand) {
+      const row = this.rows.get((cmd.input.Key as { incidentId: string }).incidentId);
+      return { Item: row ? structuredClone(row) : undefined };
     }
-    const key = cmd.input.Key as { incidentId: string };
-    return { Item: this.rows.get(key.incidentId) };
+    const hook = this.interfere; this.interfere = undefined; hook?.();
+    const item = cmd.input.Item as Record<string, unknown>;
+    const id = String(item.incidentId);
+    const cur = this.rows.get(id);
+    const cond = cmd.input.ConditionExpression;
+    const fail = () => { throw Object.assign(new Error('The conditional request failed'), { name: 'ConditionalCheckFailedException' }); };
+    if (cond === 'attribute_not_exists(incidentId)' && cur) fail();
+    if (cond === '#v = :expected' && (!cur || cur.version !== (cmd.input.ExpressionAttributeValues as { ':expected': number })[':expected'])) fail();
+    if (cond === 'attribute_exists(incidentId) AND attribute_not_exists(#v)' && (!cur || cur.version !== undefined)) fail();
+    this.rows.set(id, structuredClone(item));
+    this.puts++;
+    return {};
   }
 }
 
-describe('Carga del reporte COEN de Saña', () => {
-  it('cargar dos veces deja un solo incidente y conserva el enlace original', async () => {
+const COEN = 'https://portal.indeci.gob.pe/emergencias/reporte-preliminar-n-1222-7-12-2026-coen-indeci-1130-horas-lluvias-intensas-en-el-distrito-de-sana-lambayeque/';
+const base = sana as unknown as Record<string, unknown>;
+
+describe('Carga versionada del reporte COEN de Saña', () => {
+  it('dos cargas con el mismo contenido: un solo incidente, sin cambios', async () => {
     const t = new MemoryTable();
-    expect(await loadIncidentOnce(t, 'trama-incidents', sana)).toBe('created');
-    expect(await loadIncidentOnce(t, 'trama-incidents', { ...sana, loadedAt: 'otra-fecha' })).toBe('exists');
+    expect(await upsertIncident(t, 'trama-incidents', base)).toEqual({ outcome: 'created', version: 1 });
+    const first = structuredClone(t.rows.get(INCIDENT_ID));
+    expect(await upsertIncident(t, 'trama-incidents', structuredClone(base))).toEqual({ outcome: 'unchanged', version: 1 });
     expect(t.rows.size).toBe(1);
+    expect(t.puts).toBe(1);                         // la segunda carga no escribió
+    expect(t.rows.get(INCIDENT_ID)).toEqual(first); // ni un campo cambió
     const row = t.rows.get(INCIDENT_ID)!;
-    expect(row.loadedAt).toBe(sana.loadedAt); // la segunda carga no sobrescribió
-    const coen = 'https://portal.indeci.gob.pe/emergencias/reporte-preliminar-n-1222-7-12-2026-coen-indeci-1130-horas-lluvias-intensas-en-el-distrito-de-sana-lambayeque/';
-    expect(row.coenUrl).toBe(coen);
-    expect((row.sources as { url: string }[])[0].url).toBe(coen);
+    expect(row.coenUrl).toBe(COEN);
+    expect((row.sources as { url: string }[])[0].url).toBe(COEN);
   });
 
-  it('distingue observaciones simuladas ("Ejemplo") de la fuente oficial', () => {
-    const d = toPublicDetail(sana as unknown as Record<string, unknown>);
+  it('estado y retrievedAt cambiados: actualiza con versión + 1 y conserva id, slug y enlace', async () => {
+    const t = new MemoryTable();
+    await upsertIncident(t, 'trama-incidents', base);
+    const firstLoadedAt = t.rows.get(INCIDENT_ID)!.firstLoadedAt;
+    const changed = { ...structuredClone(base), status: 'en_descenso', retrievedAt: '2026-12-12T08:00:00-05:00' };
+    expect(await upsertIncident(t, 'trama-incidents', changed)).toEqual({ outcome: 'updated', version: 2 });
+    const row = t.rows.get(INCIDENT_ID)!;
+    expect(t.rows.size).toBe(1);
+    expect(row.status).toBe('en_descenso');
+    expect(row.retrievedAt).toBe('2026-12-12T08:00:00-05:00');
+    expect(row.version).toBe(2);
+    expect(row.incidentId).toBe(INCIDENT_ID);
+    expect(row.slug).toBe(INCIDENT_ID);
+    expect(row.coenUrl).toBe(COEN);
+    expect(row.firstLoadedAt).toBe(firstLoadedAt);
+    expect(row.contentHash).toBe(contentHash(row));
+    // y cargar otra vez el contenido nuevo ya no cambia nada
+    expect(await upsertIncident(t, 'trama-incidents', structuredClone(changed))).toEqual({ outcome: 'unchanged', version: 2 });
+  });
+
+  it('no deja reemplazar el enlace original ni el slug', async () => {
+    const t = new MemoryTable();
+    await upsertIncident(t, 'trama-incidents', base);
+    const evil = structuredClone(base);
+    evil.coenUrl = 'https://otro.example/falso';
+    evil.slug = 'otro-slug';
+    (evil.sources as { url: string }[])[0].url = 'https://otro.example/falso';
+    evil.status = 'activo';
+    await upsertIncident(t, 'trama-incidents', evil);
+    const row = t.rows.get(INCIDENT_ID)!;
+    expect(row.status).toBe('activo');
+    expect(row.coenUrl).toBe(COEN);
+    expect(row.slug).toBe(INCIDENT_ID);
+    expect((row.sources as { url: string }[])[0].url).toBe(COEN);
+  });
+
+  it('bloqueo optimista: una versión vieja no pisa una carga concurrente', async () => {
+    const t = new MemoryTable();
+    await upsertIncident(t, 'trama-incidents', base);
+    // Otra carga sube la versión en cada intento: tras un reintento se rinde.
+    const bump = () => { const r = t.rows.get(INCIDENT_ID)!; r.version = (r.version as number) + 1; t.interfere = bump; };
+    t.interfere = bump;
+    await expect(upsertIncident(t, 'trama-incidents', { ...structuredClone(base), status: 'activo' })).rejects.toBeInstanceOf(VersionConflict);
+    expect(t.rows.get(INCIDENT_ID)!.status).toBe('sin_datos');
+  });
+
+  it('registro antiguo sin "version" se actualiza a versión 1', async () => {
+    const t = new MemoryTable();
+    t.rows.set(INCIDENT_ID, structuredClone(base)); // como lo dejaba el script v1
+    expect(await upsertIncident(t, 'trama-incidents', base)).toEqual({ outcome: 'updated', version: 1 });
+  });
+
+  it('distingue observaciones simuladas ("Ejemplo") de la fuente oficial', async () => {
+    const t = new MemoryTable();
+    await upsertIncident(t, 'trama-incidents', base);
+    const d = toPublicDetail(t.rows.get(INCIDENT_ID)!);
     const obs = d.citizenObservations as { isSimulated: boolean; label: string }[];
     expect(obs.length).toBe(2);
     expect(obs.every(o => o.isSimulated && o.label === 'Ejemplo')).toBe(true);
@@ -163,10 +230,9 @@ describe('Carga del reporte COEN de Saña', () => {
     expect(src.isSimulated).toBe(false);
     expect(src.label).toBeUndefined();
     expect(src.recordType).toBe('oficial_archivado');
-    expect(d.isDemo).toBe(true);
+    for (const k of ['version', 'contentHash', 'firstLoadedAt', 'updatedAt', 'loadScript']) expect(d).not.toHaveProperty(k);
   });
 });
-
 describe('Validación de la respuesta SINPAD', () => {
   it('acepta la forma ArcGIS esperada', () => {
     const r = parseSinpadResponse({ fields: [{ name: 'DISTRITO' }], features: [{ attributes: { DISTRITO: 'SAÑA', N: 1, X: null } }] });
@@ -183,3 +249,4 @@ describe('Validación de la respuesta SINPAD', () => {
     expect(parseSinpadResponse(body).kind).toBe(kind);
   });
 });
+

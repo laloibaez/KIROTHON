@@ -62,6 +62,13 @@ export class AlertaNinoStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
+    // Hashes de fotos para detectar fotos repetidas (dato derivado, sin datos personales)
+    const photoHashTable = new dynamodb.Table(this, 'PhotoHashTable', {
+      tableName:    'trama-photo-hashes',
+      partitionKey: { name: 'hash', type: dynamodb.AttributeType.STRING },
+      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
     // GSI: consultas por departamento + fecha del evento (paginadas)
     incidentsTable.addGlobalSecondaryIndex({
       indexName:    'dept-eventDate-index',
@@ -158,6 +165,7 @@ export class AlertaNinoStack extends cdk.Stack {
     const createReportFn = new lambdaNodejs.NodejsFunction(this, 'CreateReport', {
       ...lambdaDefaults,
       functionName: 'alertanino-createReport',
+      memorySize:   512,
       entry: path.join(__dirname, '../lambda/handlers/createReport.ts'),
     });
 
@@ -194,6 +202,14 @@ export class AlertaNinoStack extends cdk.Stack {
 
     // Permisos — reportes
     reportsTable.grantReadWriteData(createReportFn);
+    // Revisión de fotos: leer el original, escribir la copia pública, borrar las rechazadas
+    photosBucket.grantRead(createReportFn, 'photos/*');
+    photosBucket.grantPut(createReportFn, 'public/*');
+    photosBucket.grantDelete(createReportFn, 'photos/*');
+    photoHashTable.grantWriteData(createReportFn);
+    createReportFn.addEnvironment('PHOTO_HASH_TABLE_NAME', photoHashTable.tableName);
+    // El panel de autoridades recibe una URL firmada a la copia SIN metadatos
+    photosBucket.grantRead(authorityListReportsFn, 'public/*');
     reportsTable.grantReadData(listReportsFn);
     reportsTable.grantReadData(authorityListReportsFn);
     reportsTable.grantReadWriteData(updateReportFn);

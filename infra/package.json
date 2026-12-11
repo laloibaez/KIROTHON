@@ -17,6 +17,8 @@
     "aws-cdk": "2.1150.0",
     "esbuild": "^0.28.2",
     "jest": "^30",
+    "jpeg-js": "^0.4.4",
+    "piexifjs": "^1.0.6",
     "tsx": "^4.23.0",
     "typescript": "~7.0.2"
   },
@@ -29,6 +31,7 @@
     "@aws-sdk/lib-dynamodb": "^3.600.0",
     "@aws-sdk/s3-request-presigner": "^3.600.0",
     "aws-cdk-lib": "^2.278.0",
-    "constructs": "^10.5.0"
+    "constructs": "^10.5.0",
+    "exifr": "^7.1.3"
   }
 }

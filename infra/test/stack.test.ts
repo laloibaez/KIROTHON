@@ -29,6 +29,8 @@ describe('Stack Trama', () => {
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /api/incidents', AuthorizationType: 'NONE' });
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /api/incidents/{id}', AuthorizationType: 'NONE' });
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'PATCH /reports/{id}', AuthorizationType: 'JWT' });
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /authority/reports', AuthorizationType: 'JWT' });
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /reports', AuthorizationType: 'NONE' });
   });
 
   it('reutiliza las tablas existentes (sin tablas nuevas)', () => {

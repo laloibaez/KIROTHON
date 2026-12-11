@@ -1,0 +1,13 @@
+{
+  "origin": "equipo local (no AWS)",
+  "url": "https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/EMERGENCIAS_SINPAD/MapServer/0/query?where=DEPARTAMENTO%3D%27LAMBAYEQUE%27&outFields=*&returnGeometry=false&resultRecordCount=3&f=json",
+  "startedAt": "2026-12-11T22:04:33.577Z",
+  "fieldNames": [],
+  "sample": [],
+  "recordCount": null,
+  "elapsedMs": 10709,
+  "httpStatus": null,
+  "contentType": null,
+  "outcome": "network_error",
+  "message": "Error de red (UND_ERR_CONNECT_TIMEOUT): fetch failed"
+}

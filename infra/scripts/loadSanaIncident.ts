@@ -15,17 +15,17 @@
  * https://portal.indeci.gob.pe/emergencias/reporte-preliminar-n-1222-7-12-2026-coen-indeci-1130-horas-lluvias-intensas-en-el-distrito-de-sana-lambayeque/
  */
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
 
 const TABLE = process.env.INCIDENTS_TABLE_NAME ?? 'trama-incidents';
 const REGION = process.env.REGION ?? 'us-east-2';
-const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }));
+
 
 // ─── Datos del incidente Saña ─────────────────────────────────────────────────
 // ID estable derivado de distrito + fecha del evento (nunca cambia entre cargas)
-const INCIDENT_ID = 'sana-2026-12-07';
+export const INCIDENT_ID = 'sana-2026-12-07';
 
-const incident = {
+export const incident = {
   // ── Claves ──
   incidentId: INCIDENT_ID,
   slug:       INCIDENT_ID,
@@ -93,6 +93,7 @@ const incident = {
       date:        '2026-12-07T13:15:00-05:00',
       text:        'La calle principal estuvo anegada durante la tarde. El agua bajó hacia el mediodía siguiente.',
       isSimulated: true,
+      label:       'Ejemplo',
     },
     {
       id:          'obs-sana-02',
@@ -100,6 +101,7 @@ const incident = {
       date:        '2026-12-08T09:00:00-05:00',
       text:        'Algunos caminos de acceso a la zona agrícola quedaron intransitables por acumulación de barro.',
       isSimulated: true,
+      label:       'Ejemplo',
     },
   ],
 
@@ -118,55 +120,49 @@ const incident = {
   loadScript: 'loadSanaIncident.ts v1',
 };
 
-async function load() {
-  console.log(`Tabla: ${TABLE} | Región: ${REGION}`);
-  console.log(`Cargando incidente ${INCIDENT_ID}…`);
+/** Interfaz mínima del cliente: permite probar con una tabla en memoria. */
+export interface PutGetClient {
+  send(cmd: PutCommand | GetCommand): Promise<unknown>;
+}
 
+const isConditionalFail = (e: unknown) =>
+  typeof e === 'object' && e !== null && 'name' in e &&
+  (e as { name: unknown }).name === 'ConditionalCheckFailedException';
+
+/**
+ * Carga idempotente: escribe solo si el incidentId no existe.
+ * Devuelve 'created' la primera vez y 'exists' en cargas siguientes.
+ */
+export async function loadIncidentOnce(
+  client: PutGetClient, table: string, item: Record<string, unknown>,
+): Promise<'created' | 'exists'> {
   try {
     await client.send(new PutCommand({
-      TableName: TABLE,
-      Item: incident,
-      // No sobrescribe si ya existe (idempotencia)
+      TableName: table,
+      Item: item,
       ConditionExpression: 'attribute_not_exists(incidentId)',
     }));
-    console.log('✅ Incidente cargado correctamente.');
-  } catch (e: unknown) {
-    if (
-      typeof e === 'object' &&
-      e !== null &&
-      'name' in e &&
-      (e as { name: string }).name === 'ConditionalCheckFailedException'
-    ) {
-      console.log('ℹ️  El incidente ya existía. No se creó un duplicado.');
-    } else {
-      throw e;
-    }
-  }
-
-  // ── Verificar idempotencia: segunda carga ─────────────────────────────────
-  console.log('\nVerificando idempotencia (segunda carga)…');
-  try {
-    await client.send(new PutCommand({
-      TableName: TABLE,
-      Item: incident,
-      ConditionExpression: 'attribute_not_exists(incidentId)',
-    }));
-    console.log('⚠️  Segunda carga insertó un registro — revisar condición.');
-  } catch (e: unknown) {
-    if (
-      typeof e === 'object' &&
-      e !== null &&
-      'name' in e &&
-      (e as { name: string }).name === 'ConditionalCheckFailedException'
-    ) {
-      console.log('✅ Segunda carga bloqueada correctamente. Un solo incidente en la tabla.');
-    } else {
-      throw e;
-    }
+    return 'created';
+  } catch (e) {
+    if (isConditionalFail(e)) return 'exists';
+    throw e;
   }
 }
 
-load().catch((e) => {
-  console.error('Error en loadSanaIncident:', e);
-  process.exit(1);
-});
+async function main() {
+  const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }));
+  console.log(`Tabla: ${TABLE} | Región: ${REGION}`);
+  for (const n of [1, 2]) {
+    const r = await loadIncidentOnce(client, TABLE, incident);
+    console.log(`Carga ${n}: ${r === 'created' ? 'incidente creado' : 'ya existía, no se duplicó'}`);
+  }
+  const got = (await client.send(new GetCommand({ TableName: TABLE, Key: { incidentId: INCIDENT_ID } }))) as { Item?: Record<string, unknown> };
+  console.log(`Enlace original conservado: ${got.Item?.coenUrl === incident.coenUrl ? 'sí' : 'NO'}`);
+}
+
+if (require.main === module) {
+  main().catch((e) => {
+    console.error('Error en loadSanaIncident:', e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
+}

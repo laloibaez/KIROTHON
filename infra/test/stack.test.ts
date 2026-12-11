@@ -33,8 +33,9 @@ describe('Stack Trama', () => {
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /reports', AuthorizationType: 'NONE' });
   });
 
-  it('reutiliza las tablas existentes (sin tablas nuevas)', () => {
-    t.resourceCountIs('AWS::DynamoDB::Table', 2);
+  it('tablas: reportes, incidentes y hashes de fotos', () => {
+    t.resourceCountIs('AWS::DynamoDB::Table', 3);
+    t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-photo-hashes' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'alertanino-reports' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-incidents' });
   });

@@ -13,7 +13,7 @@ const ev = (qs?: Record<string, string>) => ({ queryStringParameters: qs }) as n
 const run = async (p: Promise<unknown>) => { const r = (await p) as Res; return { status: r.statusCode, body: JSON.parse(r.body) }; };
 
 const FULL = {
-  reportId: '0b9f0c1e-1111-2222-3333-444455556666',
+  reportId: '0b9f0c1e-1111-2222-3333-aaaabbbbcccc',
   createdAt: '2026-12-11T10:00:00.000Z',
   updatedAt: '2026-12-11T10:05:00.000Z',
   description: 'Familia atrapada en Av. Bolognesi 345, llamar al 999888777',

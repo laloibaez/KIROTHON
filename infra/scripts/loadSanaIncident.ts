@@ -7,15 +7,16 @@
  *   REGION=us-east-2 \
  *   npx tsx scripts/loadSanaIncident.ts
  *
- * Idempotencia: usa PutCommand con ConditionExpression para no sobrescribir
- * si el incidente ya existe. Una segunda ejecución devuelve ConditionalCheckFailed
- * y lo ignora (no crea duplicados).
+ * Idempotencia: upsert versionado (lambda/utils/incidentUpsert.ts). Cargar el mismo
+ * contenido no escribe nada; si la fuente cambia (estado, retrievedAt…) actualiza con
+ * bloqueo optimista por versión y conserva incidentId, slug y el enlace original.
  *
  * Fuente: Reporte Preliminar n.º 1222, COEN-INDECI, 7 dic 2026
  * https://portal.indeci.gob.pe/emergencias/reporte-preliminar-n-1222-7-12-2026-coen-indeci-1130-horas-lluvias-intensas-en-el-distrito-de-sana-lambayeque/
  */
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
+import { upsertIncident } from '../lambda/utils/incidentUpsert';
 
 const TABLE = process.env.INCIDENTS_TABLE_NAME ?? 'trama-incidents';
 const REGION = process.env.REGION ?? 'us-east-2';
@@ -116,45 +117,17 @@ export const incident = {
   ],
 
   // ── Metadatos de carga ──
-  loadedAt: new Date().toISOString(),
-  loadScript: 'loadSanaIncident.ts v1',
+  loadScript: 'loadSanaIncident.ts v2',
 };
 
-/** Interfaz mínima del cliente: permite probar con una tabla en memoria. */
-export interface PutGetClient {
-  send(cmd: PutCommand | GetCommand): Promise<unknown>;
-}
-
-const isConditionalFail = (e: unknown) =>
-  typeof e === 'object' && e !== null && 'name' in e &&
-  (e as { name: unknown }).name === 'ConditionalCheckFailedException';
-
-/**
- * Carga idempotente: escribe solo si el incidentId no existe.
- * Devuelve 'created' la primera vez y 'exists' en cargas siguientes.
- */
-export async function loadIncidentOnce(
-  client: PutGetClient, table: string, item: Record<string, unknown>,
-): Promise<'created' | 'exists'> {
-  try {
-    await client.send(new PutCommand({
-      TableName: table,
-      Item: item,
-      ConditionExpression: 'attribute_not_exists(incidentId)',
-    }));
-    return 'created';
-  } catch (e) {
-    if (isConditionalFail(e)) return 'exists';
-    throw e;
-  }
-}
+export { upsertIncident };
 
 async function main() {
   const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }));
   console.log(`Tabla: ${TABLE} | Región: ${REGION}`);
   for (const n of [1, 2]) {
-    const r = await loadIncidentOnce(client, TABLE, incident);
-    console.log(`Carga ${n}: ${r === 'created' ? 'incidente creado' : 'ya existía, no se duplicó'}`);
+    const r = await upsertIncident(client, TABLE, incident);
+    console.log(`Carga ${n}: ${r.outcome} (version ${r.version})`);
   }
   const got = (await client.send(new GetCommand({ TableName: TABLE, Key: { incidentId: INCIDENT_ID } }))) as { Item?: Record<string, unknown> };
   console.log(`Enlace original conservado: ${got.Item?.coenUrl === incident.coenUrl ? 'sí' : 'NO'}`);

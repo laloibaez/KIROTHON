@@ -1,5 +1,5 @@
 /**
- * Genera examples/incidents-list.json, incident-detail.json e incidents-error-400.json
+ * Genera examples/generated/incidents-list.json, incident-detail.json e incidents-error-400.json
  * aplicando la misma proyección pública que usan las Lambda al incidente de Saña.
  * Uso: npx tsx scripts/writeExamples.ts
  */
@@ -8,7 +8,8 @@ import * as path from 'path';
 import { incident } from './loadSanaIncident';
 import { toPublicSummary, toPublicDetail, parseListQuery, BadRequest } from '../lambda/utils/incidentPublic';
 
-const out = path.join(__dirname, '..', 'examples');
+// Las respuestas REALES de la API viven en examples/; esto genera la misma forma desde el código.
+const out = path.join(__dirname, '..', 'examples', 'generated');
 mkdirSync(out, { recursive: true });
 const item = incident as unknown as Record<string, unknown>;
 const write = (name: string, data: unknown) =>
@@ -22,3 +23,4 @@ try { parseListQuery({ category: 'incendio' }); } catch (e) { if (e instanceof B
 write('incidents-error-400.json', { error: msg });
 
 console.log(`Ejemplos escritos en ${out}`);
+

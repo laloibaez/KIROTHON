@@ -13,6 +13,8 @@ import * as apigatewayAuthorizers from 'aws-cdk-lib/aws-apigatewayv2-authorizers
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as iam from 'aws-cdk-lib/aws-iam';
+import * as scheduler from 'aws-cdk-lib/aws-scheduler';
+import * as schedulerTargets from 'aws-cdk-lib/aws-scheduler-targets';
 import * as path from 'path';
 
 export class AlertaNinoStack extends cdk.Stack {
@@ -226,6 +228,28 @@ export class AlertaNinoStack extends cdk.Stack {
     incidentsTable.grantReadData(getIncidentFn);
 
     // ═══════════════════════════════════════════════════════════════════════
+    // SINPAD — sondeo desde AWS + EventBridge Scheduler (APAGADO por defecto)
+    // Activar solo después de invocar trama-probeSinpad a mano y ver
+    // outcome="ok" en CloudWatch:  cdk deploy -c sinpadSchedule=ENABLED
+    // ═══════════════════════════════════════════════════════════════════════
+    const probeSinpadFn = new lambdaNodejs.NodejsFunction(this, 'ProbeSinpad', {
+      ...lambdaDefaults,
+      functionName: 'trama-probeSinpad',
+      entry: path.join(__dirname, '../lambda/handlers/probeSinpad.ts'),
+      timeout: cdk.Duration.seconds(20),
+      // Sin acceso a tablas: solo consulta la fuente y escribe en CloudWatch Logs.
+      environment: { REGION: 'us-east-2' },
+    });
+
+    const sinpadScheduleState = this.node.tryGetContext('sinpadSchedule') === 'ENABLED';
+    new scheduler.Schedule(this, 'SinpadSchedule', {
+      scheduleName: 'trama-sinpad-probe',
+      description: 'Consulta SINPAD cada 30 min. Desactivado hasta comprobar acceso desde AWS.',
+      schedule: scheduler.ScheduleExpression.rate(cdk.Duration.minutes(30)),
+      target: new schedulerTargets.LambdaInvoke(probeSinpadFn, { retryAttempts: 0 }),
+      enabled: sinpadScheduleState,
+    });
+    // ═══════════════════════════════════════════════════════════════════════
     // API Gateway HTTP API
     // ═══════════════════════════════════════════════════════════════════════
     const httpApi = new apigateway.HttpApi(this, 'HttpApi', {
@@ -357,3 +381,4 @@ export class AlertaNinoStack extends cdk.Stack {
     });
   }
 }
+

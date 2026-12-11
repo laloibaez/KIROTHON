@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "incidentId": "sana-2026-12-07",
+      "slug": "sana-2026-12-07",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Saña",
+      "district": "Saña",
+      "province": "Chiclayo",
+      "departamento": "Lambayeque",
+      "locationLabel": "Distrito de Saña, provincia de Chiclayo, Lambayeque",
+      "status": "sin_datos",
+      "backing": "registro_oficial",
+      "summary": "Lluvias intensas registradas en el distrito de Saña el 7 de diciembre de 2026. El reporte COEN-INDECI n.º 1222 documenta el evento con afectaciones en viviendas y vías.",
+      "eventDate": "2026-12-07T11:30:00-05:00",
+      "publishedAt": "2026-12-07T14:00:00-05:00",
+      "retrievedAt": "2026-12-11T08:00:00-05:00",
+      "lat": -6.898,
+      "lng": -79.594,
+      "coordPrecision": "3 decimales (~110 m)",
+      "isDemo": true
+    }
+  ],
+  "count": 1,
+  "nextToken": null
+}

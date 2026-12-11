@@ -6,3 +6,7 @@ node_modules
 # CDK asset staging directory
 .cdk.staging
 cdk.out
+
+# Contexto local de CDK (puede guardar IDs de cuenta)
+cdk.context.json
+

@@ -24,3 +24,11 @@ Thumbs.db
 .vscode/
 *.suo
 *.user
+
+# Cualquier variante de .env (excepto plantillas)
+.env*
+!.env.example
+
+# Salidas de despliegue: contienen IDs de cuenta
+cdk-outputs*.json
+

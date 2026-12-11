@@ -7,25 +7,26 @@
  *   REGION=us-east-2 \
  *   npx tsx scripts/loadSanaIncident.ts
  *
- * Idempotencia: usa PutCommand con ConditionExpression para no sobrescribir
- * si el incidente ya existe. Una segunda ejecución devuelve ConditionalCheckFailed
- * y lo ignora (no crea duplicados).
+ * Idempotencia: upsert versionado (lambda/utils/incidentUpsert.ts). Cargar el mismo
+ * contenido no escribe nada; si la fuente cambia (estado, retrievedAt…) actualiza con
+ * bloqueo optimista por versión y conserva incidentId, slug y el enlace original.
  *
  * Fuente: Reporte Preliminar n.º 1222, COEN-INDECI, 7 dic 2026
  * https://portal.indeci.gob.pe/emergencias/reporte-preliminar-n-1222-7-12-2026-coen-indeci-1130-horas-lluvias-intensas-en-el-distrito-de-sana-lambayeque/
  */
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
+import { upsertIncident } from '../lambda/utils/incidentUpsert';
 
 const TABLE = process.env.INCIDENTS_TABLE_NAME ?? 'trama-incidents';
 const REGION = process.env.REGION ?? 'us-east-2';
-const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }));
+
 
 // ─── Datos del incidente Saña ─────────────────────────────────────────────────
 // ID estable derivado de distrito + fecha del evento (nunca cambia entre cargas)
-const INCIDENT_ID = 'sana-2026-12-07';
+export const INCIDENT_ID = 'sana-2026-12-07';
 
-const incident = {
+export const incident = {
   // ── Claves ──
   incidentId: INCIDENT_ID,
   slug:       INCIDENT_ID,
@@ -93,6 +94,7 @@ const incident = {
       date:        '2026-12-07T13:15:00-05:00',
       text:        'La calle principal estuvo anegada durante la tarde. El agua bajó hacia el mediodía siguiente.',
       isSimulated: true,
+      label:       'Ejemplo',
     },
     {
       id:          'obs-sana-02',
@@ -100,6 +102,7 @@ const incident = {
       date:        '2026-12-08T09:00:00-05:00',
       text:        'Algunos caminos de acceso a la zona agrícola quedaron intransitables por acumulación de barro.',
       isSimulated: true,
+      label:       'Ejemplo',
     },
   ],
 
@@ -114,59 +117,25 @@ const incident = {
   ],
 
   // ── Metadatos de carga ──
-  loadedAt: new Date().toISOString(),
-  loadScript: 'loadSanaIncident.ts v1',
+  loadScript: 'loadSanaIncident.ts v2',
 };
 
-async function load() {
+export { upsertIncident };
+
+async function main() {
+  const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }));
   console.log(`Tabla: ${TABLE} | Región: ${REGION}`);
-  console.log(`Cargando incidente ${INCIDENT_ID}…`);
-
-  try {
-    await client.send(new PutCommand({
-      TableName: TABLE,
-      Item: incident,
-      // No sobrescribe si ya existe (idempotencia)
-      ConditionExpression: 'attribute_not_exists(incidentId)',
-    }));
-    console.log('✅ Incidente cargado correctamente.');
-  } catch (e: unknown) {
-    if (
-      typeof e === 'object' &&
-      e !== null &&
-      'name' in e &&
-      (e as { name: string }).name === 'ConditionalCheckFailedException'
-    ) {
-      console.log('ℹ️  El incidente ya existía. No se creó un duplicado.');
-    } else {
-      throw e;
-    }
+  for (const n of [1, 2]) {
+    const r = await upsertIncident(client, TABLE, incident);
+    console.log(`Carga ${n}: ${r.outcome} (version ${r.version})`);
   }
-
-  // ── Verificar idempotencia: segunda carga ─────────────────────────────────
-  console.log('\nVerificando idempotencia (segunda carga)…');
-  try {
-    await client.send(new PutCommand({
-      TableName: TABLE,
-      Item: incident,
-      ConditionExpression: 'attribute_not_exists(incidentId)',
-    }));
-    console.log('⚠️  Segunda carga insertó un registro — revisar condición.');
-  } catch (e: unknown) {
-    if (
-      typeof e === 'object' &&
-      e !== null &&
-      'name' in e &&
-      (e as { name: string }).name === 'ConditionalCheckFailedException'
-    ) {
-      console.log('✅ Segunda carga bloqueada correctamente. Un solo incidente en la tabla.');
-    } else {
-      throw e;
-    }
-  }
+  const got = (await client.send(new GetCommand({ TableName: TABLE, Key: { incidentId: INCIDENT_ID } }))) as { Item?: Record<string, unknown> };
+  console.log(`Enlace original conservado: ${got.Item?.coenUrl === incident.coenUrl ? 'sí' : 'NO'}`);
 }
 
-load().catch((e) => {
-  console.error('Error en loadSanaIncident:', e);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((e) => {
+    console.error('Error en loadSanaIncident:', e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
+}

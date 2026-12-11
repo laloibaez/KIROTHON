@@ -1,108 +1,41 @@
 /**
  * testSinpad.ts
- * Prueba una consulta pequeña al servicio SINPAD de INDECI
- * para verificar si la capa es accesible antes de programar EventBridge.
+ * Hace UNA consulta pequeña a SINPAD (Lambayeque, máx. 3 registros) y registra
+ * el resultado: código HTTP, tiempo, campos y registros. La respuesta se valida
+ * tipo por tipo (lambda/utils/sinpad.ts); no hay casts a ciegas.
  *
- * Uso:
- *   npx tsx scripts/testSinpad.ts
+ * Uso:   npx tsx scripts/testSinpad.ts
+ * Salida: imprime el resultado y lo guarda en examples/sinpad-probe-local.json
  *
- * La capa SINPAD cubre emergencias activas en Lambayeque.
- * Referencia: Plan_Proyecto_e_Implementacion_Trama.txt §7
- *
- * NOTA: EventBridge Scheduler solo se configura en CDK una vez confirmado
- * que esta consulta responde desde AWS (run this from a Lambda or EC2 first).
+ * Esta prueba corre desde el equipo local. Para comprobar acceso DESDE AWS se
+ * usa la Lambda trama-probeSinpad (ver lib/alertanino-stack.ts); el Scheduler
+ * que la invoca queda creado pero DESACTIVADO.
  */
+import { writeFileSync, mkdirSync } from 'fs';
+import * as path from 'path';
+import { probeSinpad } from '../lambda/utils/sinpad';
 
-const SINPAD_URL =
-  'https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/' +
-  'EMERGENCIAS_SINPAD/MapServer/0/query' +
-  '?where=DEPARTAMENTO%3D%27LAMBAYEQUE%27' +
-  '&outFields=CODIGO_SINPAD,FECHA_OCURRENCIA,DISTRITO,TIPO_EMERGENCIA,' +
-  'DESCRIPCION,TOTAL_AFECTADOS,TOTAL_FALLECIDOS,ESTADO' +
-  '&resultRecordCount=5' +
-  '&orderByFields=FECHA_OCURRENCIA+DESC' +
-  '&f=json';
+async function main() {
+  const r = await probeSinpad();
+  console.log(`URL        : ${r.url}`);
+  console.log(`Inicio     : ${r.startedAt}`);
+  console.log(`HTTP       : ${r.httpStatus ?? 'sin respuesta'}`);
+  console.log(`Tiempo     : ${r.elapsedMs} ms`);
+  console.log(`Resultado  : ${r.outcome} · ${r.message}`);
+  if (r.recordCount !== null) console.log(`Registros  : ${r.recordCount}`);
+  if (r.fieldNames.length) console.log(`Campos     : ${r.fieldNames.join(', ')}`);
 
-interface SinpadFeature {
-  attributes: {
-    CODIGO_SINPAD: string;
-    FECHA_OCURRENCIA: number; // epoch ms
-    DISTRITO: string;
-    TIPO_EMERGENCIA: string;
-    DESCRIPCION: string;
-    TOTAL_AFECTADOS: number;
-    TOTAL_FALLECIDOS: number;
-    ESTADO: string;
-  };
-}
-
-interface SinpadResponse {
-  error?: { message: string };
-  features?: SinpadFeature[];
-  exceededTransferLimit?: boolean;
-}
-
-async function testSinpad() {
-  console.log('Consultando SINPAD para Lambayeque (hasta 5 registros)…');
-  console.log(`URL: ${SINPAD_URL}\n`);
-
-  try {
-    const res = await fetch(SINPAD_URL, {
-      headers: { 'Accept': 'application/json' },
-      signal: AbortSignal.timeout(15_000),
-    });
-
-    console.log(`HTTP status: ${res.status}`);
-
-    if (!res.ok) {
-      console.error(`Error HTTP: ${res.status} ${res.statusText}`);
-      return;
-    }
-
-    const data: SinpadResponse = await res.json();
-
-    if (data.error) {
-      console.error('Error SINPAD:', data.error.message);
-      console.log('\nConclusión: La capa SINPAD no está disponible actualmente.');
-      console.log('→ Usar copia archivada (loadSanaIncident.ts) como respaldo.');
-      return;
-    }
-
-    const features = data.features ?? [];
-    console.log(`Registros recibidos: ${features.length}`);
-    if (data.exceededTransferLimit) console.log('(Límite de transferencia superado)');
-
-    if (features.length === 0) {
-      console.log('Sin emergencias recientes en Lambayeque según SINPAD.');
-      return;
-    }
-
-    for (const f of features) {
-      const a = f.attributes;
-      const fecha = a.FECHA_OCURRENCIA
-        ? new Date(a.FECHA_OCURRENCIA).toLocaleString('es-PE', { timeZone: 'America/Lima' })
-        : 'sin fecha';
-
-      console.log('─'.repeat(60));
-      console.log(`Código SINPAD : ${a.CODIGO_SINPAD}`);
-      console.log(`Fecha        : ${fecha}`);
-      console.log(`Distrito     : ${a.DISTRITO}`);
-      console.log(`Tipo         : ${a.TIPO_EMERGENCIA}`);
-      console.log(`Estado       : ${a.ESTADO}`);
-      console.log(`Afectados    : ${a.TOTAL_AFECTADOS ?? 0}  Fallecidos: ${a.TOTAL_FALLECIDOS ?? 0}`);
-      console.log(`Descripción  : ${a.DESCRIPCION?.slice(0, 120) ?? '—'}`);
-    }
-
-    console.log('\n✅ SINPAD accesible. Campos disponibles verificados.');
-    console.log('→ Cuando se confirme acceso desde AWS Lambda, configurar EventBridge Scheduler.');
-  } catch (e) {
-    if (e instanceof Error && e.name === 'TimeoutError') {
-      console.error('⏱  Timeout al consultar SINPAD (15 s).');
-    } else {
-      console.error('Error de red al consultar SINPAD:', e);
-    }
-    console.log('\nConclusión: La capa no respondió. Mantener copia archivada como respaldo.');
+  if (r.outcome !== 'ok') {
+    console.log('\nLa fuente no respondió como se esperaba.');
+    console.log('→ Se mantiene la copia archivada (scripts/loadSanaIncident.ts, reporte COEN n.º 1222).');
   }
+
+  const out = path.join(__dirname, '..', 'examples');
+  mkdirSync(out, { recursive: true });
+  writeFileSync(path.join(out, 'sinpad-probe-local.json'), JSON.stringify({ origin: 'equipo local (no AWS)', ...r }, null, 2) + '\n');
 }
 
-testSinpad();
+main().catch(e => {
+  console.error('testSinpad falló:', e instanceof Error ? e.message : e);
+  process.exit(1);
+});

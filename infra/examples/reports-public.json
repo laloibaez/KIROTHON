@@ -1,0 +1,30 @@
+{
+  "items": [
+    {
+      "type": "puente_dañado",
+      "urgency": 5,
+      "status": "new",
+      "createdAt": "2026-12-11T17:12:39.467Z",
+      "lat": -6.879,
+      "lng": -79.87
+    },
+    {
+      "type": "persona_en_riesgo",
+      "urgency": 5,
+      "status": "classified",
+      "createdAt": "2026-12-11T16:50:39.467Z",
+      "lat": -6.697,
+      "lng": -79.774
+    },
+    {
+      "type": "corte_vial",
+      "urgency": 5,
+      "status": "classified",
+      "createdAt": "2026-12-11T16:39:39.467Z",
+      "lat": -6.881,
+      "lng": -79.869
+    }
+  ],
+  "count": 3,
+  "nextToken": null
+}

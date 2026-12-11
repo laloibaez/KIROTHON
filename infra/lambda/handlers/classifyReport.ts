@@ -180,15 +180,15 @@ async function checkClusterAlert(): Promise<void> {
   const ids = criticalReports.map(r => String(r.reportId)).slice(0, 10).join(', ');
   await sns.send(new PublishCommand({
     TopicArn: ALERT_TOPIC_ARN,
-    Subject: `🚨 AlertaNiño — ${criticalReports.length} incidentes críticos en Chiclayo`,
+    Subject: `Trama — ${criticalReports.length} incidentes críticos en Chiclayo`,
     Message: [
-      '🚨 ALERTA AlertaNiño — Clúster de incidentes críticos detectado',
+      'ALERTA Trama — Clúster de incidentes críticos detectado',
       '',
       `Se han reportado ${criticalReports.length} incidentes de urgencia alta (4-5) en los últimos 30 minutos en Chiclayo.`,
       `IDs: ${ids}${criticalReports.length > 10 ? ' ...' : ''}`,
       '',
       'Por favor coordinen la respuesta de emergencia inmediatamente.',
-      'Sistema AlertaNiño — Hackathon Kirothon 2026',
+      'Sistema Trama — Hackathon Kirothon 2026',
     ].join('\n'),
   }));
 
@@ -218,10 +218,12 @@ export const handler = async (event: ClassifyEvent): Promise<void> => {
 
   const { description } = getResult.Item as { description: string };
   let classification: Classification;
+  let classifiedBy: 'ai' | 'rules' = 'rules';
 
   if (USE_BEDROCK) {
     try {
       classification = await classifyWithBedrock(description);
+      classifiedBy = 'ai';
       console.log(`Bedrock clasificó: type=${classification.type}, urgency=${classification.urgency}`);
     } catch (err) {
       console.error('Error Bedrock, fallback a reglas:', err);
@@ -235,13 +237,14 @@ export const handler = async (event: ClassifyEvent): Promise<void> => {
   await ddb.send(new UpdateCommand({
     TableName: TABLE_NAME,
     Key: { reportId, createdAt },
-    UpdateExpression: 'SET #s = :s, #t = :t, urgency = :u, summary = :sum, updatedAt = :now',
+    UpdateExpression: 'SET #s = :s, #t = :t, urgency = :u, summary = :sum, classifiedBy = :by, updatedAt = :now',
     ExpressionAttributeNames: { '#s': 'status', '#t': 'type' },
     ExpressionAttributeValues: {
       ':s': 'classified',
       ':t': classification.type,
       ':u': classification.urgency,
       ':sum': classification.summary,
+      ':by': classifiedBy,
       ':now': new Date().toISOString(),
     },
   }));
@@ -256,3 +259,4 @@ export const handler = async (event: ClassifyEvent): Promise<void> => {
     }
   }
 };
+

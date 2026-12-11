@@ -1,81 +1,32 @@
+/**
+ * GET /reports — PÚBLICO (sin token).
+ * Devuelve solo: type, urgency, status, createdAt, lat, lng (3 decimales).
+ * Sin descripción, photoKey, reportId, autor, IP, deviceId ni GPS exacto.
+ * Sin cursor: el LastEvaluatedKey de DynamoDB contiene reportId.
+ *
+ * Query: status, type, urgencyMin (1-5), limit (1-100). Inválido → 400.
+ * Respuesta: { items: PublicReport[], count, nextToken: null }
+ */
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
-import { QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
-import { ddb, TABLE_NAME } from '../utils/dynamo';
 import { ok, error } from '../utils/response';
+import { BadRequest } from '../utils/incidentPublic';
+import { parseReportQuery, toPublicReport, sortReports, PUBLIC_REPORTS_MAX, PUBLIC_REPORT_ATTRS, PUBLIC_REPORT_NAMES } from '../utils/reportPublic';
+import { queryReports } from '../utils/reportQuery';
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
+  let q;
   try {
-    const qs = event.queryStringParameters || {};
-    const { status, type, urgencyMin, limit = '50', lastKey } = qs;
-
-    const parsedLimit = Math.min(parseInt(limit) || 50, 200);
-    const exclusiveStartKey = lastKey
-      ? JSON.parse(Buffer.from(lastKey, 'base64').toString())
-      : undefined;
-
-    let items: Record<string, unknown>[] = [];
-
-    if (status) {
-      // Query por GSI status-createdAt-index — más eficiente
-      const result = await ddb.send(new QueryCommand({
-        TableName: TABLE_NAME,
-        IndexName: 'status-createdAt-index',
-        KeyConditionExpression: '#s = :s',
-        ExpressionAttributeNames: { '#s': 'status' },
-        ExpressionAttributeValues: { ':s': status },
-        ScanIndexForward: false,
-        Limit: parsedLimit,
-        ExclusiveStartKey: exclusiveStartKey,
-      }));
-      items = (result.Items || []) as Record<string, unknown>[];
-
-    } else if (urgencyMin) {
-      // Query por GSI urgency-createdAt-index para cada urgencia >= urgencyMin
-      const minUrgency = Math.max(1, Math.min(5, parseInt(urgencyMin)));
-      const promises: Promise<{ Items?: Record<string, unknown>[] }>[] = [];
-
-      for (let u = minUrgency; u <= 5; u++) {
-        promises.push(
-          ddb.send(new QueryCommand({
-            TableName: TABLE_NAME,
-            IndexName: 'urgency-createdAt-index',
-            KeyConditionExpression: 'urgency = :u',
-            ExpressionAttributeValues: { ':u': u },
-            ScanIndexForward: false,
-            Limit: parsedLimit,
-          })) as Promise<{ Items?: Record<string, unknown>[] }>
-        );
-      }
-
-      const results = await Promise.all(promises);
-      items = results.flatMap(r => (r.Items || []) as Record<string, unknown>[]);
-
-    } else {
-      // Scan general — para MVP con pocos datos es aceptable
-      const result = await ddb.send(new ScanCommand({
-        TableName: TABLE_NAME,
-        Limit: parsedLimit,
-        ExclusiveStartKey: exclusiveStartKey,
-      }));
-      items = (result.Items || []) as Record<string, unknown>[];
-    }
-
-    // Filtro post-query por tipo
-    if (type) {
-      items = items.filter(i => i.type === type);
-    }
-
-    // Ordenar: primero urgencia DESC (null/undefined al final), luego createdAt DESC
-    items.sort((a, b) => {
-      const ua = typeof a.urgency === 'number' ? a.urgency : 0;
-      const ub = typeof b.urgency === 'number' ? b.urgency : 0;
-      if (ub !== ua) return ub - ua;
-      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
-    });
-
-    return ok({ items, count: items.length, lastKey: null });
+    q = parseReportQuery(event.queryStringParameters, PUBLIC_REPORTS_MAX);
+  } catch (e) {
+    if (e instanceof BadRequest) return error(e.message, 400);
+    throw e;
+  }
+  try {
+    const { items } = await queryReports(q, { projection: PUBLIC_REPORT_ATTRS, names: PUBLIC_REPORT_NAMES });
+    const pub = sortReports(items.map(toPublicReport));
+    return ok({ items: pub, count: pub.length, nextToken: null });
   } catch (err) {
-    console.error('listReports error:', err);
+    console.error('listReports error:', err instanceof Error ? err.name : 'unknown');
     return error('Error interno del servidor', 500);
   }
 };

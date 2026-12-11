@@ -173,6 +173,12 @@ export class AlertaNinoStack extends cdk.Stack {
       entry: path.join(__dirname, '../lambda/handlers/updateReport.ts'),
     });
 
+    // Lista PRIVADA para autoridades (detalle completo). Protegida con JWT en la ruta.
+    const authorityListReportsFn = new lambdaNodejs.NodejsFunction(this, 'AuthorityListReports', {
+      ...lambdaDefaults,
+      functionName: 'trama-authorityListReports',
+      entry: path.join(__dirname, '../lambda/handlers/authorityListReports.ts'),
+    });
     const getPresignedUrlFn = new lambdaNodejs.NodejsFunction(this, 'GetPresignedUrl', {
       ...lambdaDefaults,
       functionName: 'alertanino-getPresignedUrl',
@@ -189,6 +195,7 @@ export class AlertaNinoStack extends cdk.Stack {
     // Permisos — reportes
     reportsTable.grantReadWriteData(createReportFn);
     reportsTable.grantReadData(listReportsFn);
+    reportsTable.grantReadData(authorityListReportsFn);
     reportsTable.grantReadWriteData(updateReportFn);
     reportsTable.grantReadWriteData(classifyReportFn);
     photosBucket.grantPut(getPresignedUrlFn);
@@ -291,6 +298,11 @@ export class AlertaNinoStack extends cdk.Stack {
       authorizer: jwtAuthorizer,
     });
     httpApi.addRoutes({
+      path:       '/authority/reports',
+      methods:    [apigateway.HttpMethod.GET],
+      integration: new apigatewayIntegrations.HttpLambdaIntegration('AuthorityListReportsInt', authorityListReportsFn),
+      authorizer: jwtAuthorizer,
+    });    httpApi.addRoutes({
       path:    '/presigned-url',
       methods: [apigateway.HttpMethod.GET],
       integration: new apigatewayIntegrations.HttpLambdaIntegration('PresignedUrlInt', getPresignedUrlFn),

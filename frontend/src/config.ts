@@ -5,6 +5,8 @@
 export const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 export const USER_POOL_ID = import.meta.env.VITE_USER_POOL_ID ?? '';
 export const USER_POOL_CLIENT_ID = import.meta.env.VITE_USER_POOL_CLIENT_ID ?? '';
+/** WebSocket del panel de autoridades (opcional: sin él, el panel consulta cada 15 s). */
+export const WS_URL = (import.meta.env.VITE_WS_URL ?? '').replace(/\/+$/, '');
 
 export function missingCitizenEnv(): string[] {
   return API_URL ? [] : ['VITE_API_URL'];

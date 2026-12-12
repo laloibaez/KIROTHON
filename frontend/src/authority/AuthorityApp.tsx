@@ -2,8 +2,8 @@
  * Panel de autoridades — módulo SEPARADO (carga diferida en /autoridades).
  * No hay enlace desde la app ciudadana. noindex. Login Cognito; sin modo demo.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route, AlertTriangle, Wifi, WifiOff, MapPin } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -19,15 +19,15 @@ import { StatCard } from '../components/StatCard';
 import { FilterChips, Chip } from '../components/FilterChips';
 import { isCurrentYear } from '../lib/season';
 import { missingAuthorityEnv } from '../config';
-import { signIn, readToken, saveToken } from '../lib/auth';
+import { signIn, readToken, saveToken, freshToken, signOut } from '../lib/auth';
 import { request, ApiError, errorText } from '../lib/api';
 import { reportPriority, timeAgo, formatDateTime, distanceMeters } from '../lib/priority';
 import { reportConfidence, evaluationLabel } from '../lib/confidence';
 import { SAMPLE_HELP_POINTS, HelpPoint } from '../lib/sampleData';
 import { navigate, usePath } from '../router';
+import { useReportsFeed, AReport, FeedStatus } from './useReportsFeed';
 import { AuthorityReport, ReportStatus, ReportType, TYPE_LABELS, REPORT_STATUS_LABELS, PHOTO_STATUS_LABELS, PublicReport } from '../types';
 
-type AReport = AuthorityReport & { photoUrl?: string | null };
 
 function useNoIndex() {
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function AuthorityApp() {
   useNoIndex();
   const missing = missingAuthorityEnv();
   const [token, setTokenState] = useState<string | null>(readToken);
-  const setToken = (t: string | null) => { saveToken(t); setTokenState(t); };
+  const setToken = (t: string | null) => { if (t) saveToken(t); else signOut(); setTokenState(t); };
   if (missing.length) return <EnvErrorScreen missing={missing} />;
   if (!token) return <Login onToken={setToken} />;
   return <Panel token={token} onLogout={() => setToken(null)} />;
@@ -91,33 +91,20 @@ const NAV = [
   { id: 'puntos', label: 'Puntos de ayuda', href: '/autoridades/puntos' },
 ];
 
+const STATUS_TEXT: Record<FeedStatus, string> = { live: 'En vivo', connecting: 'Conectando…', reconnecting: 'Reconectando…', polling: 'Actualización cada 15 s' };
+function LiveStatus({ status }: { status: FeedStatus }) {
+  const on = status === 'live';
+  return (
+    <span role="status" className={`inline-flex items-center gap-1 px-2 py-1 rounded-full font-semibold ${on ? 'bg-verified-bg text-verified-fg' : 'bg-amber-bg text-amber-fg'}`}>
+      {on ? <Wifi size={12} aria-hidden="true" /> : <WifiOff size={12} aria-hidden="true" />}{STATUS_TEXT[status]}
+    </span>
+  );
+}
+
 function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const path = usePath();
   const view = path.split('/')[2] || 'reportes';
-  const [items, setItems] = useState<AReport[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const all: AReport[] = [];
-      let next: string | null = null;
-      for (let i = 0; i < 5; i++) {
-        const q = new URLSearchParams({ limit: '200' });
-        if (next) q.set('nextToken', next);
-        const r: { items: AReport[]; nextToken: string | null } = await request(`/authority/reports?${q}`, { token });
-        all.push(...r.items); next = r.nextToken;
-        if (!next) break;
-      }
-      setItems(all); setError(''); setUpdatedAt(new Date());
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) { onLogout(); return; }
-      setError(errorText(e));
-    } finally { setLoading(false); }
-  }, [token, onLogout]);
-  useEffect(() => { void load(); const id = setInterval(load, 30000); return () => clearInterval(id); }, [load]);
+  const { items, setItems, loading, error, updatedAt, status, fresh, clearFresh, refresh } = useReportsFeed(token, onLogout);
 
   return (
     <div className="min-h-[100dvh] flex flex-col">
@@ -125,26 +112,51 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
         actions={<Button variant="ghost" size="sm" onClick={onLogout}><LogOut size={14} aria-hidden="true" />Salir</Button>} />
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 md:px-6 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <p className="text-xs text-text-soft">Última consulta: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {items.length} reportes</p>
-          <Button variant="secondary" size="sm" onClick={load} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-text-soft">
+            <LiveStatus status={status} />
+            <span>Actualizado: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {items.length} reportes</span>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
         </div>
-        {error && <p role="alert" className="text-sm rounded-card p-3 mb-4 bg-high-bg text-high-fg">{error}</p>}
+        {error && (
+          <div role="alert" className="text-sm rounded-card p-3 mb-4 bg-high-bg text-high-fg flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-2"><AlertTriangle size={16} aria-hidden="true" />{error}</span>
+            <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}>Reintentar</Button>
+          </div>
+        )}
         {view === 'estadisticas' ? <Stats items={items} />
           : view === 'historial' ? <History items={items} />
           : view === 'puntos' ? <HelpManage />
-          : <Reports items={items} setItems={setItems} token={token} onLogout={onLogout} />}
+          : <Reports items={items} setItems={setItems} token={token} onLogout={onLogout} fresh={fresh} clearFresh={clearFresh} loadError={error} loading={loading} />}
       </main>
     </div>
   );
 }
 
-function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setItems: (f: (p: AReport[]) => AReport[]) => void; token: string; onLogout: () => void }) {
+const NEW_WINDOW_MS = 10 * 60_000;
+const isNewReport = (r: AReport) => Date.now() - new Date(r.createdAt).getTime() < NEW_WINDOW_MS;
+const zoneLabel = (r: AReport) => (r.zoneDistrito ? `${r.zoneDistrito} · ${r.zoneProvincia}` : 'Sin zona');
+
+function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadError, loading }: {
+  items: AReport[]; setItems: (f: (p: AReport[]) => AReport[]) => void; token: string; onLogout: () => void;
+  fresh: AReport | null; clearFresh: () => void; loadError: string; loading: boolean;
+}) {
   const [selId, setSelId] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; undo?: () => void; label?: string } | null>(null);
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState<'open' | 'all' | ReportStatus>('open');
+  const [order, setOrder] = useState<'recent' | 'urgency'>('recent');
   const current = useMemo(() => items.filter(r => isCurrentYear(r.createdAt)), [items]);
-  const all = useMemo(() => [...current].sort((a, b) => (b.urgency ?? 0) - (a.urgency ?? 0) || b.createdAt.localeCompare(a.createdAt)), [current]);
+  const all = useMemo(() => [...current].sort((a, b) => order === 'urgency'
+    ? (b.urgency ?? 0) - (a.urgency ?? 0) || b.createdAt.localeCompare(a.createdAt)
+    : b.createdAt.localeCompare(a.createdAt)), [current, order]);
+  // Aviso cuando llega un reporte nuevo por WebSocket: «Ver» lo selecciona y lo muestra en el mapa.
+  useEffect(() => {
+    if (!fresh) return;
+    const id = fresh.reportId;
+    setToast({ msg: `Nuevo reporte en ${fresh.zoneDistrito ?? 'zona sin identificar'}`, label: 'Ver', undo: () => { setFilter('open'); setOrder('recent'); setSelId(id); } });
+    clearFresh();
+  }, [fresh, clearFresh]);
   const sorted = useMemo(() => all.filter(r => filter === 'all' ? true : filter === 'open' ? r.status === 'new' || r.status === 'classified' : r.status === filter), [all, filter]);
   const sel = sorted.find(r => r.reportId === selId) ?? null;
   const count = (f: (r: AReport) => boolean) => all.filter(f).length;
@@ -159,7 +171,7 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
   const patch = async (r: AReport, status: 'attended' | 'resolved'): Promise<boolean> => {
     try {
       const updated = await request<AReport>(`/reports/${encodeURIComponent(r.reportId)}`, {
-        method: 'PATCH', token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, createdAt: r.createdAt }),
+        method: 'PATCH', token: (await freshToken(token)) ?? token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, createdAt: r.createdAt }),
       });
       setItems(prev => prev.map(x => (x.reportId === r.reportId ? { ...x, ...updated } : x)));
       setErr('');
@@ -185,15 +197,26 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
         <StatCard tone="primary" icon={<Eye size={22} />} value={count(r => r.status === 'attended')} title="Atendidos" onClick={() => setFilter('attended')} selected={filter === 'attended'} />
         <StatCard tone="verified" icon={<BadgeCheck size={22} />} value={count(r => r.status === 'resolved')} title="Resueltos" onClick={() => setFilter('resolved')} selected={filter === 'resolved'} />
       </div>
-      <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar reportes por estado" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar reportes por estado" />
+        <div className="flex items-center gap-1 text-xs text-text-soft" role="group" aria-label="Orden de la lista">
+          Orden:
+          <button onClick={() => setOrder('recent')} aria-pressed={order === 'recent'} className={`min-h-touch px-3 rounded-full font-semibold ${order === 'recent' ? 'bg-primary text-primary-fg' : 'border border-border bg-card text-text'}`}>Más recientes</button>
+          <button onClick={() => setOrder('urgency')} aria-pressed={order === 'urgency'} className={`min-h-touch px-3 rounded-full font-semibold ${order === 'urgency' ? 'bg-primary text-primary-fg' : 'border border-border bg-card text-text'}`}>Más urgentes</button>
+        </div>
+      </div>
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)]">
       <Card padding="none" className="overflow-hidden h-[32rem]">
         <MapView reports={asPublic} zoom={12}
           flyTo={sel ? [sel.latitude, sel.longitude] : undefined} />
       </Card>
       <div className="grid gap-3 content-start min-w-0">
-        <ul className="grid gap-1 max-h-[18rem] overflow-y-auto min-w-0 stagger" aria-label="Reportes" key={filter}>
-          {sorted.length === 0 && <li className="text-sm text-text-soft p-3">No hay reportes en este estado.</li>}
+        <ul className="grid gap-1 max-h-[26rem] overflow-y-auto min-w-0 stagger" aria-label="Reportes" key={`${filter}-${order}`}>
+          {sorted.length === 0 && (
+            <li className="text-sm text-text-soft p-3">
+              {loading ? 'Cargando reportes…' : loadError ? 'No se pudieron cargar los reportes. Revisa el aviso de arriba y vuelve a intentar.' : 'No hay reportes en este estado.'}
+            </li>
+          )}
           {sorted.map(r => (
             <li key={r.reportId}>
               <Card onClick={() => setSelId(r.reportId)} selected={r.reportId === selId} padding="sm" className="shadow-none">
@@ -202,8 +225,10 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
                     <p className="text-sm font-semibold truncate text-text">{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'}</p>
                     <p className="text-xs truncate text-text-soft">{r.description}</p>
                     <p className="text-xs text-text-soft">{timeAgo(r.createdAt)} · {REPORT_STATUS_LABELS[r.status]}</p>
+                    <p className="text-xs text-text-soft flex items-center gap-1 truncate"><MapPin size={12} aria-hidden="true" />{zoneLabel(r)}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
+                    {isNewReport(r) && <Badge variant="primary">Nuevo</Badge>}
                     <PriorityBadge priority={reportPriority({ urgency: r.urgency ?? null })} />
                     {r.photoCheck && <Badge variant={r.photoCheck.status === 'sin_alertas' ? 'verified' : r.photoCheck.status === 'rechazada' ? 'high' : 'amber'}>{PHOTO_STATUS_LABELS[r.photoCheck.status]}</Badge>}
                   </div>
@@ -215,7 +240,7 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
         {sel && <Detail r={sel} onChange={change} />}
         {err && <p role="alert" className="text-sm text-high-fg">{err}</p>}
       </div>
-      {toast && <Toast message={toast.msg} actionLabel={toast.undo ? 'Deshacer' : undefined} onAction={toast.undo} onDismiss={() => setToast(null)} />}
+      {toast && <Toast message={toast.msg} actionLabel={toast.undo ? (toast.label ?? 'Deshacer') : undefined} onAction={toast.undo} onDismiss={() => setToast(null)} />}
     </div>
     </div>
   );
@@ -240,6 +265,9 @@ function Detail({ r, onChange }: { r: AReport; onChange: (r: AReport, s: 'attend
       </div>
       <p className="text-sm text-text mb-2">{r.description}</p>
       <p className="text-xs text-text-soft">{formatDateTime(r.createdAt)} · Incidente (B): {r.latitude.toFixed(5)}, {r.longitude.toFixed(5)}</p>
+      <p className="text-xs text-text-soft flex items-center gap-1"><MapPin size={12} aria-hidden="true" />
+        {r.zoneDistrito ? `${r.zoneDepartamento} / ${r.zoneProvincia} / ${r.zoneDistrito} (zona estimada por coordenadas)` : 'Sin zona: las coordenadas no caen en ningún distrito'}
+      </p>
       {origin ? (
         <div className="mt-2 grid gap-1">
           <TwoPointMap incident={[r.latitude, r.longitude]} origin={origin} />

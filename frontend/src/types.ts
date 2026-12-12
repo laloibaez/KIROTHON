@@ -96,6 +96,13 @@ export interface AuthorityReport {
   reporterLatitude?: number | null;
   reporterLongitude?: number | null;
   reporterAccuracy?: number | null;
+  /** Zona (distrito) estimada por las coordenadas. `sin_zona` si no cae en ningún distrito. */
+  zoneUbigeo?: string;
+  zoneDepartamento?: string;
+  zoneProvincia?: string;
+  zoneDistrito?: string;
+  zoneStatus?: 'estimada' | 'sin_zona';
+  hasPhoto?: boolean;
 }
 
 export const TYPE_LABELS: Record<ReportType, string> = {

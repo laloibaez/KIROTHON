@@ -28,7 +28,7 @@ export class AlertaNinoStack extends cdk.Stack {
     const alertEmail =
       this.node.tryGetContext('alertEmail') ||
       process.env.ALERT_EMAIL ||
-      'alertanino@example.com';
+      'kirothon2026@gmail.com';
 
     // ═══════════════════════════════════════════════════════════════════════
     // DynamoDB — reportes ciudadanos (tabla existente, sin cambios)

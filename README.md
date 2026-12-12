@@ -51,6 +51,9 @@ Trama reúne en una ficha por incidente los registros oficiales y los aportes de
 | Panel de autoridades | `/autoridades`: no se enlaza desde la app ciudadana y lleva `noindex` |
 | API pública | `https://adu07ah5y1.execute-api.us-east-2.amazonaws.com/api/incidents` |
 
+> [!NOTE]
+> **Acceso de demo al panel de autoridades** (`/autoridades`, también entra a `/admin`): correo `kirothon2026@gmail.com` · contraseña `Kirothon2026!`. Se crea con `.\deploy.ps1 -CrearUsuarioAutoridad`. Cambia la contraseña después de la presentación.
+
 > [!TIP]
 > Si ves una versión anterior, abre una ventana privada o usa <kbd>Ctrl</kbd>+<kbd>F5</kbd>.
 
@@ -352,7 +355,7 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 - **Marcas locales.** "Yo también lo veo" y "Observo descenso" se guardan solo en el dispositivo, porque aún no hay endpoint.
 - **Zona por coordenadas.** Es una estimación (polígonos simplificados a unos 165 m) y puede errar cerca del límite entre dos distritos.
 - **Metadatos manipulables.** Quien sabe editarlos puede falsearlos. La revisión baja la confianza; no prueba que la foto sea auténtica.
-- **Correos sin configurar.** El presupuesto de AWS y la alarma necesitan un correo real. Hoy el tema SNS solo tiene la dirección de relleno `alertanino@example.com`, sin confirmar.
+- **Confirmar el correo de alarmas.** La alarma de errores (SNS) y el presupuesto de 5 USD avisan a `kirothon2026@gmail.com`. AWS envía un mensaje de confirmación a esa bandeja: hay que abrirlo y confirmar la suscripción, o no llega nada.
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
@@ -372,7 +375,7 @@ flowchart LR
   D --> E[5 · Notificaciones<br/>por zona]
 ```
 
-1. Configurar los correos reales del presupuesto (5 USD) y de la alarma.
+1. Confirmar la suscripción de la alarma y del presupuesto en `kirothon2026@gmail.com`.
 2. Una fuente oficial con datos vigentes del piloto (SENAMHI o COEN) y correlación explicable entre registros.
 3. Endpoint de confirmaciones vecinales ("Yo también lo veo") con una confirmación por persona.
 4. Albergues y centros de salud desde una fuente oficial.

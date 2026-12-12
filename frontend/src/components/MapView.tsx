@@ -1,14 +1,20 @@
-import { useEffect, useRef, ReactNode } from 'react';
-import { MapContainer, TileLayer, Marker, Circle, ZoomControl, Tooltip, Popup, useMap } from 'react-leaflet';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
+import { MapContainer, TileLayer, Marker, Circle, ZoomControl, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ExternalLink, ChevronRight, Pencil } from 'lucide-react';
 import { IncidentSummary, PublicReport, LiveAlert, LiveKind, TYPE_LABELS, CATEGORY_LABELS, LIVE_KIND_LABELS, LIVE_SEVERITY_LABELS } from '../types';
 import { incidentPriority, reportPriority, PRIORITY_SYMBOL, PRIORITY_LABEL, Priority, timeAgo } from '../lib/priority';
+import { useTheme } from '../hooks/useTheme';
 
 export const LAMBAYEQUE: [number, number] = [-6.7714, -79.8409];
 export const PERU_VIEW: { center: [number, number]; zoom: number } = { center: [-9.4, -75.3], zoom: 5 };
 export const LAMBAYEQUE_VIEW: { center: [number, number]; zoom: number } = { center: LAMBAYEQUE, zoom: 11 };
+
+/** Tope de pines dibujados a la vez (los de mayor prioridad entran primero). */
+const MAX_PINS = 350;
+/** Un círculo de zona más chico que esto (px) no se dibuja: el pin ya lo representa. */
+const MIN_ZONE_PX = 7;
 
 const GLYPH: Record<LiveKind, string> = {
   sismo: '<polyline points="2 12 6 12 9 5 14 19 17 12 22 12"/>',
@@ -18,29 +24,44 @@ const GLYPH: Record<LiveKind, string> = {
   emergencia: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>',
 };
 
-function icon(p: Priority, label: string, opts: { selected?: boolean; report?: boolean } = {}) {
-  const cls = `trama-marker ${p}${opts.report ? ' is-report' : ''}${opts.selected ? ' selected' : ''}`;
-  return L.divIcon({
-    className: '',
-    html: `<div class="${cls}" role="img" aria-label="${label.replace(/"/g, '')}">${PRIORITY_SYMBOL[p]}</div>`,
-    iconSize: opts.report ? [24, 24] : [32, 32], iconAnchor: opts.report ? [12, 12] : [16, 16],
-  });
-}
-function alertIcon(a: LiveAlert, selected: boolean) {
-  const cls = `trama-marker ${a.severity} is-alert${selected ? ' selected' : ''}${a.edited ? ' edited' : ''}`;
-  const label = `${LIVE_KIND_LABELS[a.kind]}: ${a.title}`.replace(/"/g, '');
-  return L.divIcon({
-    className: '',
-    html: `<div class="${cls}" role="img" aria-label="${label}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[a.kind]}</svg></div>`,
-    iconSize: [28, 28], iconAnchor: [14, 14],
-  });
-}
+// ── Íconos: se crean UNA vez por combinación. Un icono nuevo en cada render obliga a Leaflet a rehacer el DOM del pin. ──
+const iconCache = new Map<string, L.DivIcon>();
+const cached = (key: string, make: () => L.DivIcon) => {
+  let i = iconCache.get(key);
+  if (!i) { i = make(); iconCache.set(key, i); }
+  return i;
+};
+const incidentIcon = (p: Priority, selected: boolean, report: boolean) => cached(`i|${p}|${+selected}|${+report}`, () => L.divIcon({
+  className: '',
+  html: `<div class="trama-marker ${p}${report ? ' is-report' : ''}${selected ? ' selected' : ''}" aria-hidden="true">${PRIORITY_SYMBOL[p]}</div>`,
+  iconSize: report ? [24, 24] : [32, 32], iconAnchor: report ? [12, 12] : [16, 16],
+}));
+const alertIcon = (kind: LiveKind, sev: Priority, edited: boolean, selected: boolean) => cached(`a|${kind}|${sev}|${+edited}|${+selected}`, () => L.divIcon({
+  className: '',
+  html: `<div class="trama-marker ${sev} is-alert${selected ? ' selected' : ''}${edited ? ' edited' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${GLYPH[kind]}</svg></div>`,
+  iconSize: [28, 28], iconAnchor: [14, 14],
+}));
+
 const alertRadius = (a: LiveAlert) =>
   a.kind === 'sismo' ? (a.severity === 'high' ? 40000 : a.severity === 'amber' ? 25000 : 12000) : a.kind === 'lluvia' ? 18000 : a.kind === 'evento' ? 10000 : 6000;
 
+// ── Colores para canvas (canvas no entiende var(--x)): se leen del tema activo ──
+function readColors(): Record<Priority, string> {
+  const s = getComputedStyle(document.documentElement);
+  const g = (n: string, f: string) => s.getPropertyValue(n).trim() || f;
+  return { high: g('--color-high', '#DC2626'), amber: g('--color-amber', '#D97706'), neutral: g('--color-neutral', '#6B7280') };
+}
+const mPerPx = (lat: number, zoom: number) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+
+// ── Mapa base: claro = OSM; oscuro = CARTO dark (sin filtro CSS, que repinta toda la capa en cada frame) ──
+const TILES = {
+  light: { id: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', subdomains: 'abc' },
+  dark: { id: 'carto', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>', subdomains: 'abcd' },
+} as const;
+
 function FlyTo({ target }: { target?: [number, number] }) {
   const map = useMap();
-  useEffect(() => { if (target) map.flyTo(target, Math.max(map.getZoom(), 9), { duration: 0.6 }); }, [target, map]);
+  useEffect(() => { if (target) map.flyTo(target, Math.max(map.getZoom(), 9), { duration: 0.6 }); }, [target?.[0], target?.[1], map]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 function ViewController({ view }: { view?: { center: [number, number]; zoom: number } }) {
@@ -48,18 +69,6 @@ function ViewController({ view }: { view?: { center: [number, number]; zoom: num
   useEffect(() => { if (view) map.flyTo(view.center, view.zoom, { duration: 0.8 }); }, [view?.center[0], view?.center[1], view?.zoom, map]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
-/** Marcador que abre su globo al elegirlo desde la lista. */
-function SelMarker({ selected, children, ...props }: React.ComponentProps<typeof Marker> & { selected?: boolean }) {
-  const ref = useRef<L.Marker>(null);
-  useEffect(() => {
-    if (!selected) return;
-    const t = setTimeout(() => ref.current?.openPopup(), 700);
-    return () => clearTimeout(t);
-  }, [selected]);
-  return <Marker ref={ref} {...props}>{children}</Marker>;
-}
-/** Toque largo en celular (contextmenu) abre el globo igual que el clic. */
-const openOnLongPress = (e: L.LeafletEvent) => { (e.target as L.Layer).openPopup?.(); };
 
 function IncidentPopup({ i, onOpen }: { i: IncidentSummary; onOpen?: (i: IncidentSummary) => void }) {
   return (
@@ -89,7 +98,156 @@ export function AlertPopup({ a, onEdit }: { a: LiveAlert; onEdit?: (a: LiveAlert
     </div>
   );
 }
-const tipOf = (i: IncidentSummary) => `${i.title} · ${CATEGORY_LABELS[i.category]} · ${timeAgo(i.eventDate)}`;
+function ReportPopup({ r }: { r: PublicReport }) {
+  const p = reportPriority(r);
+  return (
+    <div className="grid gap-1 w-52">
+      <p className="text-sm font-semibold">Reporte vecinal</p>
+      <p className="text-xs">{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'} · {timeAgo(r.createdAt)} · {PRIORITY_LABEL[p]}</p>
+      <p className="text-xs opacity-80">Sin corroborar. Ubicación aproximada (~110 m) y sin detalles públicos.</p>
+    </div>
+  );
+}
+
+// ── Entidades: un objeto estable por dato. Los pines solo se redibujan si su entidad o su selección cambia. ──
+type Ent =
+  | { key: string; kind: 'incident'; item: IncidentSummary; lat: number; lng: number; tone: Priority; radius: number; tip: string; title: string; z: number }
+  | { key: string; kind: 'alert'; item: LiveAlert; lat: number; lng: number; tone: Priority; radius: number; tip: string; title: string; z: number }
+  | { key: string; kind: 'report'; item: PublicReport; lat: number; lng: number; tone: Priority; radius: number; tip: string; title: string; z: number };
+
+const num = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
+const RANK: Record<Priority, number> = { high: 0, amber: 1, neutral: 2 };
+
+interface Handlers { activate: (e: Ent, at: [number, number], dy: number) => void; hover: (e: Ent | null) => void }
+interface PinProps extends Handlers { ent: Ent; selected: boolean; interactive: boolean }
+interface ZoneProps extends Handlers { ent: Ent; color: string; interactive: boolean }
+
+const Zone = memo(function Zone({ ent, color, interactive, activate, hover }: ZoneProps) {
+  const opts = useMemo(() => ({ color, fillColor: color, weight: 2, opacity: 0.9, fillOpacity: 0.1, dashArray: '6 6', interactive }), [color, interactive]);
+  const handlers = useMemo(() => ({
+    click: (e: L.LeafletMouseEvent) => activate(ent, [e.latlng.lat, e.latlng.lng], 0),
+    contextmenu: (e: L.LeafletMouseEvent) => activate(ent, [e.latlng.lat, e.latlng.lng], 0), // toque largo en celular
+    mouseover: () => hover(ent), mouseout: () => hover(null),
+  }), [ent, activate, hover]);
+  return <Circle center={[ent.lat, ent.lng]} radius={ent.radius} pathOptions={opts} eventHandlers={handlers} />;
+});
+
+const Pin = memo(function Pin({ ent, selected, interactive, activate, hover }: PinProps) {
+  const icon = ent.kind === 'alert'
+    ? alertIcon(ent.item.kind, ent.tone, !!ent.item.edited, selected)
+    : incidentIcon(ent.tone, selected, ent.kind === 'report');
+  const dy = ent.kind === 'incident' ? -14 : ent.kind === 'alert' ? -12 : -10;
+  const handlers = useMemo(() => ({
+    click: () => activate(ent, [ent.lat, ent.lng], dy),
+    contextmenu: () => activate(ent, [ent.lat, ent.lng], dy),
+    mouseover: () => hover(ent), mouseout: () => hover(null),
+  }), [ent, dy, activate, hover]);
+  return <Marker position={[ent.lat, ent.lng]} icon={icon} title={ent.title} keyboard={interactive} interactive={interactive} zIndexOffset={ent.z + (selected ? 1000 : 0)} eventHandlers={handlers} />;
+});
+
+/** Tooltip único (en vez de uno por pin). Solo con puntero fino; en celular no estorba al tocar. */
+function HoverTip({ ent }: { ent: Ent | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!ent) return;
+    const el = document.createElement('div');
+    el.textContent = ent.tip;
+    const tip = L.tooltip({ direction: 'top', offset: [0, ent.kind === 'incident' ? -14 : -12], opacity: 1 }).setLatLng([ent.lat, ent.lng]).setContent(el);
+    tip.addTo(map);
+    return () => { tip.remove(); };
+  }, [ent, map]);
+  return null;
+}
+
+const snap = (m: L.Map) => ({ bounds: m.getBounds().pad(0.3), zoom: m.getZoom() });
+function useViewport() {
+  const map = useMap();
+  const [vp, setVp] = useState(() => snap(map));
+  useMapEvents({ moveend: () => setVp(snap(map)), resize: () => setVp(snap(map)) });
+  return vp;
+}
+
+interface LayersProps {
+  incidents: IncidentSummary[]; reports: PublicReport[]; alerts: LiveAlert[];
+  selectedId?: string | null; selectedAlertId?: string | null; interactive: boolean;
+  onSelect?: (i: IncidentSummary) => void; onSelectReport?: (r: PublicReport) => void; onSelectAlert?: (a: LiveAlert) => void;
+  onOpenIncident?: (i: IncidentSummary) => void; onEditAlert?: (a: LiveAlert) => void;
+}
+
+function Layers({ incidents, reports, alerts, selectedId, selectedAlertId, interactive, onSelect, onSelectReport, onSelectAlert, onOpenIncident, onEditAlert }: LayersProps) {
+  const vp = useViewport();
+  const { resolvedTheme } = useTheme();
+  const colors = useMemo(readColors, [resolvedTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [active, setActive] = useState<{ nonce: number; ent: Ent; at: [number, number]; dy: number } | null>(null);
+  const [hovered, setHovered] = useState<Ent | null>(null);
+  const finePointer = useMemo(() => window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false, []);
+
+  // callbacks siempre al día sin romper la identidad de los handlers
+  const cb = useRef({ onSelect, onSelectReport, onSelectAlert });
+  cb.current = { onSelect, onSelectReport, onSelectAlert };
+
+  const ents = useMemo<Ent[]>(() => {
+    const out: Ent[] = [];
+    for (const a of alerts) if (num(a.lat) && num(a.lng)) out.push({ key: `a:${a.id}`, kind: 'alert', item: a, lat: a.lat, lng: a.lng, tone: a.severity, radius: alertRadius(a), tip: `${LIVE_KIND_LABELS[a.kind]}: ${a.title}${a.metric ? ` · ${a.metric}` : ''}`, title: `${LIVE_KIND_LABELS[a.kind]}: ${a.title}`, z: 100 });
+    for (const i of incidents) if (num(i.lat) && num(i.lng)) {
+      const p = incidentPriority(i);
+      const tip = `${i.title} · ${CATEGORY_LABELS[i.category]} · ${timeAgo(i.eventDate)}`;
+      out.push({ key: `i:${i.incidentId}`, kind: 'incident', item: i, lat: i.lat, lng: i.lng, tone: p, radius: p === 'high' ? 900 : 600, tip, title: tip, z: 200 });
+    }
+    reports.forEach((r, n) => {
+      if (!num(r.lat) || !num(r.lng)) return;
+      const t = `Reporte vecinal: ${r.type ? TYPE_LABELS[r.type] : 'sin clasificar'} · ${timeAgo(r.createdAt)}`;
+      out.push({ key: `r:${n}:${r.createdAt}`, kind: 'report', item: r, lat: r.lat, lng: r.lng, tone: reportPriority(r), radius: 0, tip: t, title: t, z: 0 });
+    });
+    return out;
+  }, [alerts, incidents, reports]);
+
+  const selKey = selectedId ? `i:${selectedId}` : selectedAlertId ? `a:${selectedAlertId}` : null;
+
+  // Solo lo que cae en pantalla (+30 % de margen); si son demasiados, primero lo más grave.
+  const visible = useMemo(() => {
+    const inside = ents.filter(e => e.key === selKey || vp.bounds.contains([e.lat, e.lng]));
+    if (inside.length <= MAX_PINS) return inside;
+    return [...inside].sort((a, b) => RANK[a.tone] - RANK[b.tone]).slice(0, MAX_PINS);
+  }, [ents, vp, selKey]);
+
+  const activate = useCallback((e: Ent, at: [number, number], dy: number) => {
+    if (e.kind === 'incident') cb.current.onSelect?.(e.item);
+    else if (e.kind === 'alert') cb.current.onSelectAlert?.(e.item);
+    else cb.current.onSelectReport?.(e.item);
+    setHovered(null);
+    setActive(prev => ({ nonce: (prev?.nonce ?? 0) + 1, ent: e, at, dy }));
+  }, []);
+  const hover = useCallback((e: Ent | null) => { if (finePointer) setHovered(e); }, [finePointer]);
+
+  // elegir desde la lista abre el globo después del vuelo del mapa
+  useEffect(() => {
+    if (!selKey) return;
+    const e = ents.find(x => x.key === selKey);
+    if (!e) return;
+    const t = setTimeout(() => setActive(prev => ({ nonce: (prev?.nonce ?? 0) + 1, ent: e, at: [e.lat, e.lng], dy: e.kind === 'alert' ? -12 : e.kind === 'report' ? -10 : -14 })), 700);
+    return () => clearTimeout(t);
+  }, [selKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handlers: Handlers = { activate, hover };
+  return (
+    <>
+      {vp.zoom >= 6 && visible.map(e => {
+        if (!e.radius || mPerPx(e.lat, vp.zoom) * MIN_ZONE_PX > e.radius) return null;
+        return <Zone key={`z${e.key}`} ent={e} color={colors[e.tone]} interactive={interactive} {...handlers} />;
+      })}
+      {visible.map(e => <Pin key={e.key} ent={e} selected={e.key === selKey} interactive={interactive} {...handlers} />)}
+      {interactive && <HoverTip ent={hovered} />}
+      {interactive && active && (
+        <Popup key={active.nonce} position={active.at} offset={[0, active.dy]} maxWidth={280}>
+          {active.ent.kind === 'incident' ? <IncidentPopup i={active.ent.item} onOpen={onOpenIncident} />
+            : active.ent.kind === 'alert' ? <AlertPopup a={active.ent.item} onEdit={onEditAlert} />
+            : <ReportPopup r={active.ent.item} />}
+        </Popup>
+      )}
+    </>
+  );
+}
 
 interface MapViewProps {
   incidents?: IncidentSummary[];
@@ -111,69 +269,24 @@ interface MapViewProps {
   children?: ReactNode;
 }
 
-/** Leaflet + OSM. Círculos y marcadores muestran info al pasar el cursor, tocar o mantener pulsado. */
+/**
+ * Leaflet + mapa base según tema. Rendimiento:
+ *  · Canvas (`preferCanvas`) en vez de un <path> SVG por zona.
+ *  · Solo se dibuja lo visible; zonas diminutas a zoom lejano se omiten.
+ *  · Íconos cacheados, pines memoizados, UN popup y UN tooltip compartidos.
+ */
 export function MapView({ incidents = [], reports = [], alerts = [], selectedId, selectedAlertId, onSelect, onSelectReport, onSelectAlert, onOpenIncident, onEditAlert, center = LAMBAYEQUE, zoom = 11, view, interactive = true, flyTo, children }: MapViewProps) {
-  const located = incidents.filter((i): i is IncidentSummary & { lat: number; lng: number } => typeof i.lat === 'number' && typeof i.lng === 'number');
-  const rep = reports.filter((r): r is PublicReport & { lat: number; lng: number } => typeof r.lat === 'number' && typeof r.lng === 'number');
-  const live = alerts.filter((a): a is LiveAlert & { lat: number; lng: number } => typeof a.lat === 'number' && typeof a.lng === 'number');
+  const { resolvedTheme } = useTheme();
+  const tile = TILES[resolvedTheme];
   return (
-    <MapContainer center={center} zoom={zoom} zoomControl={false} dragging={interactive} scrollWheelZoom={interactive}
+    <MapContainer center={center} zoom={zoom} zoomControl={false} preferCanvas maxZoom={18} dragging={interactive} scrollWheelZoom={interactive}
       doubleClickZoom={interactive} touchZoom={interactive} keyboard={interactive} style={{ height: '100%', width: '100%' }}>
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
+      <TileLayer key={tile.id} url={tile.url} attribution={tile.attribution} subdomains={tile.subdomains} maxZoom={18} keepBuffer={4} />
       {interactive && <ZoomControl position="bottomright" />}
       <ViewController view={view} />
       <FlyTo target={flyTo} />
-
-      {live.map(a => (
-        <Circle key={`az-${a.id}`} center={[a.lat, a.lng]} radius={alertRadius(a)} className={`trama-zone ${a.severity}`} interactive={interactive}
-          eventHandlers={{ click: () => onSelectAlert?.(a), contextmenu: openOnLongPress }}>
-          <Tooltip sticky direction="top">{a.title} · {LIVE_SEVERITY_LABELS[a.severity]}</Tooltip>
-          <Popup maxWidth={280}><AlertPopup a={a} onEdit={onEditAlert} /></Popup>
-        </Circle>
-      ))}
-      {located.map(i => (
-        <Circle key={`z-${i.incidentId}`} center={[i.lat, i.lng]} radius={incidentPriority(i) === 'high' ? 900 : 600}
-          className={`trama-zone ${incidentPriority(i)}`} interactive={interactive}
-          eventHandlers={{ click: () => onSelect?.(i), contextmenu: openOnLongPress }}>
-          <Tooltip sticky direction="top">{tipOf(i)}</Tooltip>
-          <Popup maxWidth={280}><IncidentPopup i={i} onOpen={onOpenIncident} /></Popup>
-        </Circle>
-      ))}
-      {rep.map((r, n) => {
-        const p = reportPriority(r);
-        return (
-          <Marker key={`r-${n}`} position={[r.lat, r.lng]} keyboard={interactive}
-            icon={icon(p, `Reporte ciudadano: ${r.type ? TYPE_LABELS[r.type] : 'sin clasificar'}, ${PRIORITY_LABEL[p]}`, { report: true })}
-            eventHandlers={{ click: () => onSelectReport?.(r), contextmenu: openOnLongPress }}>
-            <Tooltip direction="top" offset={[0, -10]}>Reporte vecinal: {r.type ? TYPE_LABELS[r.type] : 'sin clasificar'} · {timeAgo(r.createdAt)}</Tooltip>
-            <Popup maxWidth={260}>
-              <div className="grid gap-1 w-52">
-                <p className="text-sm font-semibold">Reporte vecinal</p>
-                <p className="text-xs">{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'} · {timeAgo(r.createdAt)} · {PRIORITY_LABEL[p]}</p>
-                <p className="text-xs opacity-80">Sin corroborar. Ubicación aproximada (~110 m) y sin detalles públicos.</p>
-              </div>
-            </Popup>
-          </Marker>
-        );
-      })}
-      {live.map(a => (
-        <SelMarker key={`a-${a.id}`} selected={a.id === selectedAlertId} position={[a.lat, a.lng]} keyboard={interactive} icon={alertIcon(a, a.id === selectedAlertId)}
-          eventHandlers={{ click: () => onSelectAlert?.(a), contextmenu: openOnLongPress }}>
-          <Tooltip direction="top" offset={[0, -12]}>{LIVE_KIND_LABELS[a.kind]}: {a.title}{a.metric ? ` · ${a.metric}` : ''}</Tooltip>
-          <Popup maxWidth={280}><AlertPopup a={a} onEdit={onEditAlert} /></Popup>
-        </SelMarker>
-      ))}
-      {located.map(i => {
-        const p = incidentPriority(i);
-        return (
-          <SelMarker key={i.incidentId} selected={i.incidentId === selectedId} position={[i.lat, i.lng]} keyboard={interactive}
-            icon={icon(p, `${i.title}: ${CATEGORY_LABELS[i.category]}`, { selected: i.incidentId === selectedId })}
-            eventHandlers={{ click: () => onSelect?.(i), contextmenu: openOnLongPress }}>
-            <Tooltip direction="top" offset={[0, -14]}>{tipOf(i)}</Tooltip>
-            <Popup maxWidth={280}><IncidentPopup i={i} onOpen={onOpenIncident} /></Popup>
-          </SelMarker>
-        );
-      })}
+      <Layers incidents={incidents} reports={reports} alerts={alerts} selectedId={selectedId} selectedAlertId={selectedAlertId} interactive={interactive}
+        onSelect={onSelect} onSelectReport={onSelectReport} onSelectAlert={onSelectAlert} onOpenIncident={onOpenIncident} onEditAlert={onEditAlert} />
       {children}
     </MapContainer>
   );

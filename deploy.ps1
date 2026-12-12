@@ -5,15 +5,17 @@
 #   .\deploy.ps1 -SoloVerificar            # pruebas, synth, diff y build; NO despliega
 #   .\deploy.ps1                           # pide confirmación después del diff
 #   .\deploy.ps1 -Si                       # sin confirmación (CI)
-#   .\deploy.ps1 -AlertEmail a@b.pe -BudgetEmail a@b.pe
+#   .\deploy.ps1 -AlertEmail a@b.pe -BudgetEmail a@b.pe   # por defecto: kirothon2026@gmail.com
 #   .\deploy.ps1 -CargarSana -CrearUsuarioAutoridad
 #
 # No guarda secretos: los outputs van a infra/cdk-outputs.json y
 # frontend/.env.production, ambos en .gitignore.
 # ============================================================
 param(
-    [string]$AlertEmail,
-    [string]$BudgetEmail,
+    [string]$AlertEmail = 'kirothon2026@gmail.com',
+    [string]$BudgetEmail = 'kirothon2026@gmail.com',
+    [string]$AutoridadEmail = 'kirothon2026@gmail.com',
+    [string]$AutoridadPassword = 'Kirothon2026!',
     [switch]$SoloVerificar,
     [switch]$Si,
     [switch]$CargarSana,
@@ -130,12 +132,17 @@ if ($CargarSana) {
 
 if ($CrearUsuarioAutoridad) {
     Paso 'Usuario de autoridades'
-    $email = Read-Host '  Correo'
-    $sec = Read-Host '  Contraseña (mín. 8, con número)' -AsSecureString
-    $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+    $email = $AutoridadEmail
+    $plain = $AutoridadPassword
     $temp = 'T' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '9!'
-    Run aws @('cognito-idp', 'admin-create-user', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--user-attributes', "Name=email,Value=$email", 'Name=email_verified,Value=true', '--temporary-password', $temp, '--message-action', 'SUPPRESS', '--output', 'text')
+    $existe = aws cognito-idp admin-get-user --region $Region --user-pool-id $o.UserPoolId --username $email 2>$null
+    if (-not $existe) {
+        Run aws @('cognito-idp', 'admin-create-user', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--user-attributes', "Name=email,Value=$email", 'Name=email_verified,Value=true', '--temporary-password', $temp, '--message-action', 'SUPPRESS', '--output', 'text')
+    }
     Run aws @('cognito-idp', 'admin-set-user-password', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--password', $plain, '--permanent')
+    foreach ($g in 'trama-autoridad', 'trama-admin') {
+        Run aws @('cognito-idp', 'admin-add-user-to-group', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--group-name', $g)
+    }
     $plain = $null
     Ok "Usuario creado: $email"
 }

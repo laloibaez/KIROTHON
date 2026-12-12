@@ -4,7 +4,7 @@
 
 **Emergencias e inundaciones en un solo mapa, con su fuente a la vista.**
 
-![Estado](https://img.shields.io/badge/estado-listo%20para%20presentar-007D71?style=for-the-badge) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E?style=for-the-badge&logo=amazonaws) ![Pruebas](https://img.shields.io/badge/pruebas-174%20pasan-007D71?style=for-the-badge) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F?style=for-the-badge)
+![Estado](https://img.shields.io/badge/estado-listo%20para%20presentar-007D71?style=for-the-badge) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E?style=for-the-badge&logo=amazonaws) ![Pruebas](https://img.shields.io/badge/pruebas-127%20pasan-007D71?style=for-the-badge) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F?style=for-the-badge)
 
 ![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=white) ![CDK](https://img.shields.io/badge/AWS_CDK-TypeScript-FF9900?logo=amazonaws&logoColor=white) ![Lambda](https://img.shields.io/badge/Lambda-Node.js_22-FF9900?logo=awslambda&logoColor=white) ![DynamoDB](https://img.shields.io/badge/DynamoDB-4053D6?logo=amazondynamodb&logoColor=white) ![Cognito](https://img.shields.io/badge/Cognito-DD344C?logo=amazonaws&logoColor=white)
 
@@ -19,7 +19,8 @@ Piloto en Lambayeque, Perú · Hackathon Kirothon · AWS User Group Chiclayo
 
 <br>
 
-<div align="center"><img src="./readme-assets/carousel.svg" width="100%" alt="Funciones de Trama"></div>
+<div align="center"><img src="./readme-assets/carousel.svg" width="100%" alt="Funciones de Trama: mapa, reporte con foto, panel de autoridades, alertas en vivo, búsqueda de lugares y guía Qué hacer"></div>
+
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
 ## 🌊 1. El problema
@@ -32,8 +33,11 @@ Durante El Niño costero, las lluvias intensas inundan calles y cortan vías en 
 
 Trama reúne en una ficha por incidente los registros oficiales y los aportes de vecinos, y conserva el enlace a cada original.
 
-- **Ciudadanos:** consultan el mapa y las fichas sin cuenta y envían reportes con foto y ubicación. La foto se revisa en el servidor.
-- **Autoridades:** entran a un panel aparte, en `/autoridades` y con Cognito, para ver el detalle completo de los reportes y marcarlos como atendidos o resueltos.
+| Para quién | Qué hace |
+|---|---|
+| **Ciudadanos** | Consultan el mapa, las fichas y las alertas sin cuenta, y envían reportes con foto y ubicación. La foto se revisa en el servidor. |
+| **Autoridades** | Entran a un panel aparte, en `/autoridades` y con Cognito, para ver el detalle completo de los reportes y marcarlos como atendidos o resueltos. |
+| **Administración** | En `/admin` (grupo `trama-admin`) corrige incidentes y alertas en vivo, y consulta los usuarios registrados. |
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
@@ -54,17 +58,23 @@ Ejemplos reales de respuesta en [`infra/examples/`](infra/examples/). Guion de 3
 
 ### Novedades de esta versión
 
-- **Solo año en curso:** el cliente descarta registros de años anteriores y la ingesta cubre desde el 1 de septiembre del año actual (mínimo 90 días). `TRAMA_SINPAD_DAYS` la fija a mano.
-- **Clima:** panel con temperatura, 5 días y lectura de lluvia (Open-Meteo, pronóstico de modelo) con enlace al aviso oficial de SENAMHI. En Monitor y en Alertas.
-- **Reporte con dos puntos:** B = lugar del incidente (editable en el minimapa) y A = punto aproximado (~110 m) desde donde se envió. A se redondea en el dispositivo, solo lo ve la autoridad y nunca sale en la API pública.
-- **Más fuentes:** registro `FUENTES` en `infra/lambda/ingest/config.ts` y franja «Fuentes consultadas» en el Monitor.
-- **Rediseño:** Monitor, Alertas, reportes vecinales, Administración y panel de autoridades con tarjetas, filtros, contadores y transiciones.
+| Función | Detalle |
+|---|---|
+| **Alertas en vivo de todo el Perú** | Sismos, lluvia pronosticada, eventos naturales, reportes COEN y prensa en `GET /api/live-alerts`. Alcance «Todo el Perú» o «Chiclayo y Lambayeque». La administración puede corregir o retirar una alerta (`PUT`/`DELETE /api/admin/live-alerts/{id}`). |
+| **Búsqueda de lugares** | En el mapa, el monitor y Alertas: escribe un distrito o ciudad y el mapa va hasta ahí y muestra lo que está a menos de 25 km. |
+| **Usuarios registrados** | Pestaña «Usuarios» en `/admin`: lista las cuentas del User Pool con correo, estado, fecha de alta y rol (`GET /api/admin/users`, solo `trama-admin`). |
+| **Foto de perfil** | Se guarda solo en el dispositivo (`localStorage`), reducida a 256 px. No se sube al servidor. |
+| **Solo año en curso** | El cliente descarta registros de años anteriores y la ingesta cubre desde el 1 de septiembre del año actual (mínimo 90 días). `TRAMA_SINPAD_DAYS` la fija a mano. |
+| **Clima** | Panel con temperatura, 5 días y lectura de lluvia (Open-Meteo, pronóstico de modelo) con enlace al aviso oficial de SENAMHI. En Monitor y en Alertas. |
+| **Reporte con dos puntos** | B = lugar del incidente (editable en el minimapa) y A = punto aproximado (~110 m) desde donde se envió. A se redondea en el dispositivo, solo lo ve la autoridad y nunca sale en la API pública. |
+| **Más fuentes** | Registro `FUENTES` en `infra/lambda/ingest/config.ts` y franja «Fuentes consultadas» en el Monitor. |
+| **Guía «Qué hacer»** | `/prevencion`: antes, durante y después de inundación, huaico, lluvias y sismo, con teléfonos y mochila de emergencia. |
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
 ## 🏗️ 4. Arquitectura
 
-<div align="center"><img src="./readme-assets/flow.svg" width="100%" alt="Fuentes, ingesta, ficha, mapa y alerta"></div>
+<div align="center"><img src="./readme-assets/flow.svg" width="100%" alt="Fuentes, ingesta, ficha, mapa y autoridad"></div>
 
 ```mermaid
 flowchart LR
@@ -76,14 +86,19 @@ flowchart LR
 
   API -->|GET /api/incidents · /api/incidents/id| LI[Lambda listIncidents / getIncident]
   API -->|GET /api/sources/status| SS[Lambda getSourceStatus]
+  API -->|GET /api/live-alerts| LV[Lambda liveAlerts]
   API -->|GET /reports público · POST /reports · /presigned-url| LR[Lambdas de reportes]
   API -->|GET /authority/reports · PATCH /reports/id<br/>JWT| LA[Lambdas privadas]
+  API -->|/api/admin/*<br/>JWT + trama-admin| AD[Lambdas de administración]
   LI --> DI[(DynamoDB trama-incidents)]
   SS --> DS[(DynamoDB trama-source-status)]
+  LV --> DO[(DynamoDB trama-live-overrides)]
   LR --> DR[(DynamoDB alertanino-reports)]
   LR -->|revisión de foto| S3P[(S3 fotos: photos/ privado · public/ sin metadatos)]
   LR --> DH[(DynamoDB trama-photo-hashes)]
   LA --> DR
+  AD --> DO
+  AD --> COG
   LR -->|async| CL[Lambda classifyReport<br/>reglas · Bedrock opcional]
 
   EB[EventBridge Scheduler<br/>cada 30 min] --> PS[Lambda trama-probeSinpad<br/>ingesta]
@@ -100,6 +115,8 @@ flowchart LR
 | listIncidents / getIncident | Lista paginada y ficha pública, con validación de la entrada y lista blanca de campos. |
 | Reportes | `POST /reports` revisa la foto y guarda el reporte. `GET /reports` público solo da tipo, urgencia, estado, fecha y coordenadas aproximadas. |
 | Panel de autoridades | `GET /authority/reports` devuelve el detalle completo. `PATCH /reports/{id}` cambia el estado. |
+| liveAlerts / adminLiveAlert | Lee las fuentes en vivo (caché de 5 min por contenedor) y aplica las correcciones de la administración guardadas en `trama-live-overrides`. |
+| adminUsers | Lista los usuarios del User Pool con su rol. Exige el grupo `trama-admin`. |
 | classifyReport | Asigna tipo y urgencia por reglas (por defecto) o con Bedrock si se activa. Guarda `classifiedBy`. |
 | Ingesta SINPAD | Cada 30 min consulta SINPAD, normaliza y hace upsert sin duplicados. Guarda el estado de la fuente. |
 | Alarma | `trama-sinpad-ingest-errors` avisa por SNS si la ingesta falla. |
@@ -115,19 +132,21 @@ flowchart LR
 .
 ├── frontend/
 │   ├── src/styles/tokens.css   # ÚNICA fuente de colores, radios, sombras, tipografía, espacios
-│   ├── src/components/         # Card, Badge, Button, BottomNav, TopBar, MapView, Modal, Toast…
-│   ├── src/pages/              # App ciudadana (mapa, monitor, ficha, reporte, alertas, ayuda, perfil)
+│   ├── src/components/         # Card, Badge, Button, BottomNav, TopBar, MapView, PlaceSearch, Modal, Toast…
+│   ├── src/pages/              # App ciudadana (mapa, monitor, ficha, reporte, alertas, ayuda, perfil, admin)
 │   ├── src/authority/          # Panel de autoridades (bundle aparte, carga diferida)
-│   ├── src/lib/                # API, cola offline, fotos (exifr), confianza, prioridad
+│   ├── src/lib/                # API, cola offline, fotos (exifr), confianza, prioridad, lugares, avatar
 │   └── scripts/contrast.cjs    # Verifica contraste 4.5:1 leyendo tokens.css
 ├── infra/
 │   ├── lib/alertanino-stack.ts # Todo lo desplegado (CDK)
 │   ├── lambda/handlers/        # Una Lambda por ruta o tarea
+│   ├── lambda/live/            # Alertas en vivo, correcciones y usuarios registrados
 │   ├── lambda/utils/           # Contrato público, upsert, revisión de fotos, SINPAD
 │   ├── scripts/                # loadSanaIncident, testSinpad, e2ePhotos, writeExamples, seed
-│   ├── test/                   # Jest (174 pruebas)
+│   ├── test/                   # Jest (127 pruebas)
 │   └── examples/               # Respuestas reales de la API
 ├── docs/guion-demo.md
+├── readme-assets/              # SVG de este README
 ├── deploy.ps1                  # Despliegue completo (con -SoloVerificar)
 └── backend/                    # Copia antigua de handlers; el CDK empaqueta infra/lambda
 ```
@@ -138,10 +157,13 @@ flowchart LR
 
 ## 📋 6. Requisitos
 
-- Node.js 22 o superior. Las Lambdas corren en `nodejs22.x`.
-- AWS CLI v2 con credenciales de la cuenta del proyecto.
-- AWS CDK v2: se instala con `npm ci` en `infra/` y se usa con `npx cdk`.
-- CDK bootstrap hecho en `us-east-2`. `deploy.ps1` lo hace si falta.
+| Herramienta | Versión y nota |
+|---|---|
+| Node.js | 22 o superior. Las Lambdas corren en `nodejs22.x`. |
+| AWS CLI | v2, con credenciales de la cuenta del proyecto. |
+| AWS CDK | v2: se instala con `npm ci` en `infra/` y se usa con `npx cdk`. |
+| CDK bootstrap | Hecho en `us-east-2`. `deploy.ps1` lo hace si falta. |
+| PowerShell | 7 (`pwsh`) para `deploy.ps1`. |
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
@@ -155,7 +177,7 @@ flowchart LR
 | `VITE_API_URL` | frontend (build) | URL de la API. Si falta, la app muestra un error y no arranca. |
 | `VITE_USER_POOL_ID` | frontend (build) | User Pool de Cognito del panel de autoridades. Si falta, el panel no deja entrar. |
 | `VITE_USER_POOL_CLIENT_ID` | frontend (build) | App client de Cognito. |
-| `VITE_WS_URL` | frontend (build) | WebSocket (`wss://…/prod`) para reportes y alertas en tiempo real. Sin ella, el panel consulta cada 15 s. |
+| `VITE_ADMIN_GROUP` | frontend (build, opcional) | Grupo de administración (por defecto `trama-admin`). |
 | `INCIDENTS_TABLE_NAME`, `REGION` | scripts | Tabla y región de `loadSanaIncident`. |
 
 Contexto de CDK (`-c clave=valor` o `infra/cdk.json`): `sinpadSchedule` (`ENABLED` / `DISABLED`), `useBedrock` (`true` / `false`), `alertEmail` y `budgetEmail`. Sin `budgetEmail` no se crea el presupuesto.
@@ -167,12 +189,14 @@ Contexto de CDK (`-c clave=valor` o `infra/cdk.json`): `sinpadSchedule` (`ENABLE
 <div align="center"><img src="./readme-assets/terminal.svg" width="700" alt="Comandos de despliegue"></div>
 
 ```powershell
-.\deploy.ps1 -SoloVerificar      # pruebas, synth, diff y build; no despliega
-.\deploy.ps1                     # muestra el diff y pide confirmación
-.\deploy.ps1 -BudgetEmail <correo> -AlertEmail <correo> -CargarSana
+pwsh .\deploy.ps1 -SoloVerificar      # pruebas, synth, diff y build; no despliega
+pwsh .\deploy.ps1                     # muestra el diff y pide confirmación
+pwsh .\deploy.ps1 -BudgetEmail <correo> -AlertEmail <correo> -CargarSana
 ```
 
-`deploy.ps1` sigue estos pasos:
+<details>
+<summary><b>Qué hace <code>deploy.ps1</code>, paso a paso</b></summary>
+
 1. Corre `npm ci`, el typecheck, las pruebas y `cdk synth`.
 2. Hace el bootstrap si falta.
 3. Corre `cdk diff` y **se detiene** si reemplaza o borra tablas DynamoDB, el User Pool, buckets o la distribución de CloudFront.
@@ -180,6 +204,8 @@ Contexto de CDK (`-c clave=valor` o `infra/cdk.json`): `sinpadSchedule` (`ENABLE
 5. Escribe `frontend/.env.production` y hace el build.
 6. Sube a S3: los archivos con hash con caché de un año e `index.html` sin caché. Borra del bucket lo que ya no está en el build.
 7. Invalida CloudFront y espera a que termine.
+
+</details>
 
 > [!NOTE]
 > **Scheduler de SINPAD:** está encendido (`sinpadSchedule: ENABLED` en `cdk.json`) desde que `trama-probeSinpad` respondió `outcome: "ok"` desde AWS. Para apagarlo, pon `DISABLED` y vuelve a desplegar.
@@ -216,10 +242,13 @@ Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, 
 | Ruta | Acceso | Devuelve |
 |---|---|---|
 | `GET /api/sources/status` | público | última consulta, última consulta correcta y resultado de cada fuente |
+| `GET /api/live-alerts` | público | alertas en vivo, estado de cada fuente y correcciones vigentes |
 | `GET /reports` | público | solo `type`, `urgency`, `status`, `createdAt`, `lat`, `lng` (3 decimales) |
 | `POST /reports` | público | `{ reportId, status, createdAt, photo: { status, reasons, message } }` |
 | `GET /authority/reports` | JWT | detalle completo, con URL firmada de 5 min a la copia limpia de la foto |
 | `PATCH /reports/{id}` | JWT | reporte actualizado (`attended` / `resolved`) |
+| `PUT` · `DELETE /api/admin/live-alerts/{id}` | JWT + `trama-admin` | corrige o retira una alerta en vivo |
+| `GET /api/admin/users` | JWT + `trama-admin` | usuarios del User Pool con correo, estado, fecha de alta y rol |
 
 ### Errores
 
@@ -227,37 +256,47 @@ Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, 
 |---|---|---|
 | `400` | filtro, `limit`, cursor, id o cuerpo inválido | `{"error":"category inválida: usa una de emergencia, aviso, pendiente."}` |
 | `401` | ruta privada sin token o con token inválido | `{"message":"Unauthorized"}` |
+| `403` | la cuenta no tiene el grupo que pide la ruta | `{"error":"Tu cuenta no tiene permisos de administración."}` |
 | `404` | el incidente no existe | `{"error":"Incidente no encontrado"}` |
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
-## 🛠️ 9b. Altas, retiros y administración (rama trama-frontend-api)
+## 🛠️ 9b. Altas, retiros y administración
 
-- **Ciudadanía con cuenta:** «Agregar incidente» (Perfil o barra superior) y «Solicitar retiro» (ficha). La foto se toma dentro de Trama, se sube a S3 con URL firmada y una IA de visión (Bedrock, `us.amazon.nova-lite-v1:0`) decide. Resultado en «Mis solicitudes» (`/mis-solicitudes`). Contrato completo en [`infra/examples/README.md`](infra/examples/README.md).
-- **Administración** (`/admin`, grupo Cognito `trama-admin`): editar título y estado, retirar y restaurar, con historial y auditoría. No usa foto ni IA.
-- **Autoridades** (`/autoridades`): ahora exige el grupo `trama-autoridad` (o `trama-admin`) además del JWT, porque el User Pool admite registro ciudadano.
-- Un incidente retirado responde **410** con motivo e historial; la app muestra «Incidente retirado».
-- Dar permisos: `aws cognito-idp admin-add-user-to-group --user-pool-id <id> --username <correo> --group-name trama-admin` (o `trama-autoridad`).
-- Variables de build opcionales: `VITE_ADMIN_GROUP` (por defecto `trama-admin`). Sin `VITE_USER_POOL_ID` y `VITE_USER_POOL_CLIENT_ID` las cuentas quedan desactivadas y la app lo avisa.
-- Sin probar en AWS real: URL firmada y CORS de S3, claims reales de grupos y acceso al modelo en Bedrock.
+| Función | Detalle |
+|---|---|
+| **Ciudadanía con cuenta** | «Solicitar retiro» desde la ficha. La foto se toma dentro de Trama, se sube a S3 con URL firmada y una IA de visión (Bedrock, `us.amazon.nova-lite-v1:0`) decide. Resultado en «Mis solicitudes» (`/mis-solicitudes`). Contrato completo en [`infra/examples/README.md`](infra/examples/README.md). |
+| **Administración** (`/admin`, grupo `trama-admin`) | Pestañas «Incidentes oficiales» (editar título y estado, retirar y restaurar, con historial y auditoría), «Alertas en vivo» (corregir o retirar) y «Usuarios». No usa foto ni IA. |
+| **Autoridades** (`/autoridades`) | Exige el grupo `trama-autoridad` (o `trama-admin`) además del JWT, porque el User Pool admite registro ciudadano. |
+| **Incidente retirado** | Responde **410** con motivo e historial; la app muestra «Incidente retirado». |
+
+Dar permisos:
+
+```powershell
+aws cognito-idp admin-add-user-to-group --user-pool-id <id> --username <correo> --group-name trama-admin   # o trama-autoridad
+```
+
+Sin `VITE_USER_POOL_ID` y `VITE_USER_POOL_CLIENT_ID` las cuentas quedan desactivadas y la app lo avisa.
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
 ## 🎨 10. Diseño
 
-- **Tokens:** todos están en `frontend/src/styles/tokens.css` (colores de los dos temas, radios, sombras, Inter, espacios, capas, movimiento). Tailwind solo lee esas variables. Ningún componente escribe colores a mano.
-- **Temas:** Claro, Oscuro y Sistema (por defecto), guardados en `localStorage` y aplicados antes del primer render para evitar el parpadeo. En oscuro, el filtro del mapa se aplica solo a las teselas.
-- **Contraste:** `node scripts/contrast.cjs` revisa 32 parejas de colores contra 4,5:1 y todas pasan.
-- **Celular (menos de 768 px):** barra inferior con Mapa, Alertas, Reportar, Ayuda y Perfil.
-- **PC:** barra superior, monitor con mapa y lista, y ficha con línea de tiempo y botón Compartir.
-- **Rutas:** `/`, `/mapa`, `/incidentes/:id`, `/reportar`, `/alertas`, `/ayuda`, `/perfil`, `/pendientes` y `/autoridades` (con `/estadisticas`, `/historial` y `/puntos`).
+| Tema | Detalle |
+|---|---|
+| **Tokens** | Todos están en `frontend/src/styles/tokens.css` (colores de los dos temas, radios, sombras, Inter, espacios, capas, movimiento). Tailwind solo lee esas variables. Ningún componente escribe colores a mano. |
+| **Temas** | Claro, Oscuro y Sistema (por defecto), guardados en `localStorage` y aplicados antes del primer render para evitar el parpadeo. En oscuro, el filtro del mapa se aplica solo a las teselas. |
+| **Contraste** | `node scripts/contrast.cjs` revisa las parejas de colores contra 4,5:1 y todas pasan. |
+| **Celular (menos de 768 px)** | Barra inferior con Mapa, Alertas, Reportar, Ayuda y Perfil. |
+| **PC** | Barra superior, monitor con mapa y lista, y ficha con línea de tiempo y botón Compartir. |
+| **Rutas** | `/`, `/mapa`, `/incidentes/:id`, `/reportar`, `/alertas`, `/prevencion`, `/ayuda`, `/perfil`, `/pendientes`, `/mis-solicitudes`, `/admin` y `/autoridades` (con `/estadisticas`, `/historial` y `/puntos`). |
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
 ## 🧪 11. Pruebas
 
 ```bash
-cd infra && npx jest                     # 174 pruebas: contrato, privacidad, fotos, upsert, SINPAD, CDK
+cd infra && npx jest                     # 127 pruebas: contrato, privacidad, fotos, upsert, SINPAD, alertas en vivo, usuarios, CDK
 cd frontend && node scripts/contrast.cjs # contraste de los tokens
 API_URL=... npx tsx infra/scripts/e2ePhotos.ts  # fotos ok / vieja / sin metadatos / editada contra la API real
 ```
@@ -268,14 +307,13 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 
 ## 🔒 12. Seguridad y privacidad
 
-- **Público:** el mapa, las fichas (`/api/incidents`) y la versión reducida de `/reports`. Coordenadas a 3 decimales (unos 110 m). Sin descripción libre, autor, IP, identificador de dispositivo, clave de foto ni GPS exacto.
-- **Privado (Cognito):** solo el panel de autoridades. `GET /authority/reports` y `PATCH /reports/{id}` responden 401 sin token. Esto está probado en AWS real.
-- **Fotos:**
-  - El navegador lee los metadatos de la foto original con `exifr` antes de comprimir.
-  - Comprime con `preserveExif`. Sin esa opción, la compresión borra el EXIF; lo comprobé en Chrome.
-  - El servidor revisa la fecha de toma, el software de edición, la diferencia entre fecha de modificación y de toma, la distancia del GPS al reporte y el hash.
-  - La copia en `public/` sale sin EXIF ni GPS. El original queda en `photos/`, privado.
-- **CORS:** la API y el bucket de fotos solo aceptan el dominio de CloudFront y `localhost`.
+| Tema | Detalle |
+|---|---|
+| **Público** | El mapa, las fichas (`/api/incidents`), las alertas en vivo y la versión reducida de `/reports`. Coordenadas a 3 decimales (unos 110 m). Sin descripción libre, autor, IP, identificador de dispositivo, clave de foto ni GPS exacto. |
+| **Privado (Cognito)** | El panel de autoridades y la administración. `GET /authority/reports`, `PATCH /reports/{id}` y `/api/admin/*` responden 401 sin token y 403 sin el grupo. |
+| **Fotos** | El navegador lee los metadatos de la foto original con `exifr` antes de comprimir, y comprime con `preserveExif` (sin esa opción la compresión borra el EXIF). El servidor revisa la fecha de toma, el software de edición, la diferencia entre fecha de modificación y de toma, la distancia del GPS al reporte y el hash. La copia en `public/` sale sin EXIF ni GPS; el original queda en `photos/`, privado. |
+| **Foto de perfil** | No sale del dispositivo. |
+| **CORS** | La API y el bucket de fotos solo aceptan el dominio de CloudFront y `localhost`. |
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
@@ -288,14 +326,24 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 - **SINPAD está desactualizado para Lambayeque.** La capa pública responde desde AWS (HTTP 200, unos 0,8 a 1,5 s), pero su registro más reciente de Lambayeque es del **20 de enero de 2024** y está `CERRADO`. Trama lo muestra como "Expediente cerrado en SINPAD", en gris. Un expediente cerrado no prueba que el riesgo terminó. Desde el equipo local la consulta se cortó a los 10,7 s.
 - **Saña sale de una copia archivada.** Su ficha viene del reporte COEN n.º 1222, que no figura en la capa de SINPAD. Sus dos observaciones ciudadanas son simuladas y llevan la etiqueta "Ejemplo".
 - **Las zonas del mapa son estimaciones.** Son círculos alrededor de cada incidente y no reemplazan los avisos de SENAMHI ni de INDECI.
+- **Alertas en vivo de prensa y COEN.** Se ubican por el nombre del lugar que mencionan, en el centro de la ciudad: la ubicación es aproximada y la interfaz lo dice.
 - **Puntos de ayuda de ejemplo.** No hay una fuente oficial de albergues conectada. La gestión de puntos se guarda solo en el navegador.
 - **Marcas locales.** "Yo también lo veo" y "Observo descenso" se guardan solo en el dispositivo, porque aún no hay endpoint.
+- **Foto de perfil local.** Se pierde al cambiar de navegador o borrar los datos del sitio.
 - **Metadatos manipulables.** Quien sabe editarlos puede falsearlos. La revisión baja la confianza; no prueba que la foto sea auténtica.
 - **Correos sin configurar.** El presupuesto de AWS y la alarma necesitan un correo real. Hoy el tema SNS solo tiene la dirección de relleno `alertanino@example.com`, sin confirmar.
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
 ## 🗺️ 14. Hoja de ruta
+
+```mermaid
+flowchart LR
+  A[1 · Correos reales<br/>presupuesto y alarma] --> B[2 · Fuente oficial vigente<br/>SENAMHI o COEN]
+  B --> C[3 · Confirmaciones vecinales<br/>una por persona]
+  C --> D[4 · Albergues y salud<br/>desde fuente oficial]
+  D --> E[5 · Notificaciones<br/>por zona]
+```
 
 1. Configurar los correos reales del presupuesto (5 USD) y de la alarma.
 2. Una fuente oficial con datos vigentes del piloto (SENAMHI o COEN) y correlación explicable entre registros.
@@ -305,33 +353,18 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
-## 👤 Cuentas, zonas y alertas
-
-| Qué | Cómo funciona |
-|---|---|
-| **Reportar incidente** | Un solo flujo (foto de cámara o galería, tipo, descripción y lugar en el mapa). Sin cuenta es anónimo; con sesión usa `POST /api/reports` y guarda la cuenta solo como `authorId` interno (nunca sale en la API pública ni en el panel). Todo reporte llega al panel de autoridades en tiempo real. |
-| **Zonas** | Departamento → provincia → distrito (ubigeo INEI, 1.873 distritos). La misma lista se usa al reportar, al filtrar el mapa, el monitor y las alertas, en el perfil y en la administración. Cada reporte guarda su distrito, estimado por coordenadas. |
-| **Alertas en tarjetas** | Nivel (color, ícono y texto), título, zona, fecha, descripción e imagen. Se muestran las de las autoridades, las de fuentes en vivo, avisos, eventos y reportes vecinales. |
-| **Perfil** | Nombre, zona, foto (JPG, PNG o WebP; se valida el formato real en el servidor; máximo 2 MB guardados) y cierre de sesión. Los datos viven en la tabla `trama-profiles`, no en el User Pool. |
-| **Eliminar cuenta** | Pide escribir `CONFIRMAR`. `DELETE /api/me` borra la cuenta del token (nunca otra), el perfil y la foto, y quita `authorId` de sus reportes, que se conservan sin autor. |
-| **Enviar alertas** (`/admin`, grupo `trama-admin`) | Título, mensaje, nivel, zonas destino (o todo el Perú), imagen opcional y vista previa. Llega por WebSocket a quien tenga esa zona en su perfil; sin sesión se ve al abrir o recargar la página (consulta cada minuto). |
-| **Usuarios registrados** (`/admin`) | Total, lista, búsqueda por nombre o correo y filtro por zona. Se valida el grupo en el backend en cada ruta `/api/admin/*`. |
-
-Rutas nuevas: `GET/PUT/DELETE /api/me`, `POST /api/me/photo-upload`, `POST /api/reports` (JWT), `GET /api/alerts?zone=` (público), `GET/POST /api/admin/alerts`, `DELETE /api/admin/alerts/{id}`, `POST /api/admin/alerts/upload-url` y `GET /api/admin/users` (solo `trama-admin`).
-
-> [!NOTE]
-> La zona de una alerta o de un perfil se compara por prefijo: quien eligió «Lambayeque» recibe los avisos de cualquiera de sus distritos, y un aviso dirigido al distrito de Chiclayo llega a quien eligió ese distrito, su provincia o su departamento.
-
-<img src="./readme-assets/divider.svg" width="100%" alt="">
-
-## 🗺️ Créditos de datos
-
-- **Zonas (departamento → provincia → distrito):** «Peru - Subnational Administrative Boundaries» (COD-AB), publicado por [OCHA en HDX](https://data.humdata.org/dataset/cod-ab-per) con datos del **Instituto Geográfico Nacional (IGN)**. Licencia [CC BY-IGO](http://creativecommons.org/licenses/by/3.0/igo/legalcode). Trama simplifica los polígonos (tolerancia de unos 165 m) y corrige tildes de algunos nombres. El resultado está en `infra/lambda/zones/` y se regenera con `infra/scripts/buildZones.ts`. La zona de un reporte es una **estimación por coordenadas** y puede errar cerca del límite entre dos distritos.
-- **Mapa base:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), con [Leaflet](https://leafletjs.com).
-
-<img src="./readme-assets/divider.svg" width="100%" alt="">
-
 ## 👥 15. Equipo y licencia
 
-- **Equipo:** por completar.
-- **Licencia:** [MIT](LICENSE).
+| | |
+|---|---|
+| **Equipo** | [TODO: nombres del equipo] |
+| **Licencia** | [MIT](LICENSE) |
+| **Mapa base** | © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), con [Leaflet](https://leafletjs.com) |
+
+<div align="center">
+
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+Hecho para el **Kirothon 2026** · AWS User Group Chiclayo
+
+</div>

@@ -1,16 +1,33 @@
-# Trama — Spec del producto (versión inicial del hackathon)
+<div align="center">
+
+<img src="readme-assets/banner.svg" width="100%" alt="Trama">
+
+### Trama — Spec del producto (versión inicial del hackathon)
+
+Especificación inicial del hackathon (requisitos EARS). Se conserva como registro; el estado actual está en el README.
+
+![Documento](https://img.shields.io/badge/documento-spec%20inicial-12303F) ![Formato](https://img.shields.io/badge/requisitos-EARS-007D71)
+
+[README principal](README.md) · [Tareas](TASKS.md)
+
+</div>
+
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
 > Hackathon Kirothon · AWS User Group Chiclayo · Fenómeno El Niño Perú
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
-## 1. Visión
+> [!NOTE]
+> Este documento es la versión inicial del hackathon. Algunas decisiones cambiaron después (por ejemplo, la clasificación usa reglas por defecto y Bedrock es opcional). El [README](README.md) describe lo que está desplegado.
+
+## 🎯 1. Visión
 
 Plataforma serverless en AWS que permite a ciudadanos reportar incidentes de inundación (texto + foto + ubicación GPS) desde el celular, clasifica cada reporte automáticamente con IA (Amazon Bedrock), y muestra un mapa en vivo a las autoridades con alertas automáticas por SMS/email cuando se acumula un clúster de incidentes críticos.
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
-## 2. Requisitos — Formato EARS
+## 📋 2. Requisitos — Formato EARS
 
 ### 2.1 Reporte ciudadano
 
@@ -60,7 +77,7 @@ Plataforma serverless en AWS que permite a ciudadanos reportar incidentes de inu
 | NF04 | Sin secretos en código fuente; credenciales solo vía IAM roles y variables de entorno. |
 | NF05 | Toda la infraestructura reproducible con `cdk deploy`. |
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
 ## 3. Arquitectura
 
@@ -109,7 +126,7 @@ Plataforma serverless en AWS que permite a ciudadanos reportar incidentes de inu
 | Fotos | S3 presigned PUT URL generada por Lambda | Cliente sube directo a S3; Lambda no procesa binarios |
 | Compresión fotos | browser-image-compression en cliente | Sin costo; funciona offline-first |
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
 ## 4. Contrato de API (OpenAPI simplificado)
 
@@ -173,7 +190,7 @@ Plataforma serverless en AWS que permite a ciudadanos reportar incidentes de inu
 }
 ```
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
 ## 5. Modelo de datos — DynamoDB
 
@@ -196,7 +213,7 @@ Plataforma serverless en AWS que permite a ciudadanos reportar incidentes de inu
 **GSI 1:** `status-createdAt-index` (PK: status, SK: createdAt) — listar por estado
 **GSI 2:** `urgency-createdAt-index` (PK: urgency, SK: createdAt) — alertas por urgencia
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
 ## 6. Lista de tareas (bloques paralelos)
 
@@ -237,7 +254,7 @@ Plataforma serverless en AWS que permite a ciudadanos reportar incidentes de inu
 - [ ] E3: README con arquitectura y pasos
 - [ ] E4: Guion demo 3 minutos
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
 ## 7. Prioridad MVP
 
@@ -247,7 +264,7 @@ Plataforma serverless en AWS que permite a ciudadanos reportar incidentes de inu
 4. **SNS alert** → email cuando hay clúster crítico ✅
 5. Auth Cognito, fotos, filtros — post-MVP pero incluidos
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
 ## 8. Supuestos documentados
 
@@ -260,3 +277,11 @@ Plataforma serverless en AWS que permite a ciudadanos reportar incidentes de inu
 | 5 | Clúster de alerta: consulta simple en DynamoDB por urgency ≥ 4 y createdAt en últimos 30 min; sin cálculo geoespacial real (suficiente para MVP) |
 | 6 | Un solo stage de deploy (`prod`); sin ambientes separados |
 | 7 | CloudFront usa OAC (Origin Access Control) para acceder al bucket S3 del frontend |
+
+<div align="center">
+
+<img src="readme-assets/divider.svg" width="100%" alt="">
+
+[Volver al README principal](README.md)
+
+</div>

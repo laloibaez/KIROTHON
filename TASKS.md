@@ -1,19 +1,36 @@
-# Trama — Tareas de rediseño
+<div align="center">
+
+<img src="readme-assets/banner.svg" width="100%" alt="Trama">
+
+### Trama — Tareas de rediseño
+
+Lista de tareas del rediseño por fases. Se conserva como registro del plan.
+
+![Documento](https://img.shields.io/badge/documento-plan%20de%20tareas-12303F)
+
+[README principal](README.md) · [Spec inicial](SPEC.md)
+
+</div>
+
+<img src="readme-assets/divider.svg" width="100%" alt="">
+
+> [!NOTE]
+> Las casillas reflejan el plan original y no se actualizaron tarea por tarea. El [README](README.md) describe lo que está desplegado.
 
 > Estado: [ ] pendiente · [~] en curso · [x] hecho
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
-## FASE A — Seguridad
+## 🔒 FASE A — Seguridad
 
 - [ ] A1: Eliminar modo demo en `AuthorityPanel.tsx`: si `!USER_POOL_ID || !USER_POOL_CLIENT_ID` mostrar `<EnvErrorScreen>` en lugar de entrar con `demo-token`.
 - [ ] A2: Crear componente `EnvErrorScreen` que liste las variables faltantes y diga cómo configurarlas.
 - [ ] A3: Configurar las 3 variables en Amplify (`aws amplifygen3 var set`) y redesplegar.
 - [ ] A4: Verificar que `PATCH /reports/{id}` sin `Authorization` header devuelve 401 (curl sin token).
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
-## FASE B — Sistema de diseño
+## 🎨 FASE B — Sistema de diseño
 
 - [ ] B1: Instalar `lucide-react` y `@fontsource/inter`. Eliminar emojis de UI (mantener en datos/logs).
 - [ ] B2: Reescribir `index.css`: variables CSS de tokens (claro y oscuro), `font-family: Inter`, reset base, clase `.dark` en `<html>`.
@@ -30,9 +47,9 @@
   - `Logo.tsx` — SVG inline del logo `>C Trama`
 - [ ] B6: Crear `src/hooks/useTheme.ts` — expone `theme`, `setTheme`, `resolvedTheme`.
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
-## FASE C — Móvil (< 768 px)
+## 📱 FASE C — Móvil (< 768 px)
 
 ### C1 — Pantalla Bienvenida (`/`)
 - [ ] C1a: Layout: logo Trama centrado, lema "Tu comunidad, mejor informada.", mini mapa de fondo (estático, sin interacción).
@@ -95,9 +112,9 @@
 - [ ] C7g: Enlace "Reportar otro incidente".
 - [ ] C7h: **Sin mostrar reportId al usuario.**
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
-## FASE D — PC (≥ 1024 px)
+## 🖥️ FASE D — PC (≥ 1024 px)
 
 ### D1 — Monitor de incidentes (`/monitor`)
 - [ ] D1a: `TopBar` con logo, "Lambayeque, Perú", "Modo demo", selector de tema.
@@ -124,9 +141,9 @@
 - [ ] D3c: Lógica de Deshacer: guardar estado anterior, llamar PATCH de vuelta si el usuario presiona "Deshacer" antes del timeout.
 - [ ] D3d: Login: si `!USER_POOL_ID || !USER_POOL_CLIENT_ID` → `<EnvErrorScreen>` (Fase A).
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
-## FASE E — Resto
+## 🧩 FASE E — Resto
 
 - [ ] E1: Pantalla Alertas (`/alerts`) móvil: lista de alertas de zonas suscritas, tabs Todas / Activas / Resueltas, preferencias de zona.
 - [ ] E2: Pantalla Ayuda (`/help`) móvil: mapa con marcadores de puntos de ayuda (albergues, centros de salud), lista "Cerca de tu ubicación", ficha con "Cómo llegar" (abre Google Maps).
@@ -137,7 +154,7 @@
 - [ ] E7: Configurar variables de entorno en Amplify y redesplegar (Fase A3 completa).
 - [ ] E8: Pruebas de contraste: script que comprueba ratios 4.5:1 en combinaciones texto/fondo.
 
----
+<img src="readme-assets/divider.svg" width="100%" alt="">
 
 ## Notas transversales
 
@@ -145,3 +162,11 @@
 - Tipos compartidos siguen en `src/types.ts`.
 - Al terminar cada Fase: `npm run build` local → `aws amplifygen3 deploy` → revisar en 390 px y 1440 px en claro y oscuro.
 - Nunca hardcodear colores en JSX/TSX. Usar clases Tailwind que mapean a tokens o `style={{ color: 'var(--color-*)' }}`.
+
+<div align="center">
+
+<img src="readme-assets/divider.svg" width="100%" alt="">
+
+[Volver al README principal](README.md)
+
+</div>

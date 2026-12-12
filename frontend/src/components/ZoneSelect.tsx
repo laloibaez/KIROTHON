@@ -88,7 +88,7 @@ export function ZoneFilter({ className = '' }: { className?: string }) {
   const zones = useZones();
   const value = useZoneFilter();
   return (
-    <details className={`rounded-card border border-border bg-card ${className}`} open={Boolean(value)}>
+    <details className={`rounded-card border border-border bg-card ${className}`}>
       <summary className="flex items-center gap-2 px-4 min-h-touch cursor-pointer text-sm font-semibold text-text list-none">
         <MapPin size={16} className="text-primary" aria-hidden="true" />
         <span className="flex-1">Zona: {value ? zoneName(zones, value) : 'todo el país'}</span>

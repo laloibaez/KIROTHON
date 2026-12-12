@@ -67,7 +67,7 @@ export function AlertsPage({ feed, incidents, reports, onOpen, onLogin }: { feed
   const liveLevel = (a: LiveAlert): CardLevel => a.severity;
 
   return (
-    <Page title="Tus alertas" sub="Novedades de las zonas que sigues" icon={<Bell size={26} />}>
+    <Page wide title="Tus alertas" sub="Novedades de las zonas que sigues" icon={<Bell size={26} />}>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <StatCard tone="high" icon={<ShieldAlert size={20} />} value={feed.items.length} title="De autoridades" />
         <StatCard tone="amber" icon={<Megaphone size={20} />} value={avisos.length} title="Avisos" />

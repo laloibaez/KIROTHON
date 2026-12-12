@@ -272,6 +272,39 @@ describe('usuarios registrados', () => {
   });
 });
 
+describe('anonimizador (DynamoDB)', () => {
+  /** Palabras reservadas de DynamoDB que usamos como atributos: deben ir siempre por ExpressionAttributeNames. */
+  const RESERVED = /(^|[^#:\w])(sub|role|status|type|name|zone|owner)\s*(=|<|>)/i;
+  it('quita authorId, ownerSub y las conexiones de esa cuenta con expresiones válidas', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { DynamoAnonymizer } = require('../lambda/accounts/aws') as typeof import('../lambda/accounts/aws');
+    const sent: { name: string; input: Record<string, unknown> }[] = [];
+    const doc = {
+      send: async (c: { constructor: { name: string }; input: Record<string, unknown> }) => {
+        sent.push({ name: c.constructor.name, input: c.input });
+        if (c.constructor.name === 'QueryCommand') return { Items: [{ reportId: 'r1', createdAt: 'c1', requestId: 'q1' }] };
+        if (c.constructor.name === 'ScanCommand') return { Items: [{ connectionId: 'x=' }] };
+        return {};
+      },
+    };
+    const an = new DynamoAnonymizer(doc as never, { reports: 'rep', requests: 'req', connections: 'con' });
+    expect(await an.reports(U1)).toBe(1);
+    expect(await an.requests(U1)).toBe(1);
+    expect(await an.connections(U1)).toBe(1);
+    const q = sent.filter(s => s.name === 'QueryCommand');
+    expect(q.map(s => s.input.IndexName)).toEqual(['author-createdAt-index', 'owner-createdAt-index']);
+    expect(sent.find(s => s.name === 'UpdateCommand' && s.input.TableName === 'rep')!.input).toMatchObject({ UpdateExpression: 'REMOVE authorId' });
+    expect(sent.find(s => s.name === 'UpdateCommand' && s.input.TableName === 'req')!.input.UpdateExpression).toBe('REMOVE ownerSub SET ownerName = :n');
+    const scan = sent.find(s => s.name === 'ScanCommand')!.input;
+    expect(scan.FilterExpression).toBe('#sub = :a');
+    expect(scan.ExpressionAttributeNames).toEqual({ '#sub': 'sub' });
+    for (const s of sent) for (const k of ['FilterExpression', 'KeyConditionExpression', 'UpdateExpression', 'ProjectionExpression'] as const) {
+      const expr = s.input[k];
+      if (typeof expr === 'string' && k !== 'UpdateExpression') expect(expr).not.toMatch(RESERVED);
+    }
+  });
+});
+
 describe('stack: cuentas', () => {
   const t = Template.fromStack(new AlertaNinoStack(new cdk.App(), 'T2'));
   const routes = Object.values(t.findResources('AWS::ApiGatewayV2::Route')).map(r => r.Properties as { RouteKey: string; AuthorizationType: string });

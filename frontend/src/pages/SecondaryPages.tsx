@@ -30,8 +30,8 @@ import { useSession } from '../lib/session';
 import { ACCOUNTS_ENABLED } from '../config';
 import { navigate } from '../router';
 
-export const Page = ({ title, sub, icon, children }: { title: string; sub?: string; icon?: ReactNode; children: ReactNode }) => (
-  <div className="max-w-lg md:max-w-3xl mx-auto w-full px-4 pt-5 pb-28 md:pb-8">
+export const Page = ({ title, sub, icon, children, wide = false }: { title: string; sub?: string; icon?: ReactNode; children: ReactNode; wide?: boolean }) => (
+  <div className={`max-w-lg ${wide ? 'md:max-w-4xl lg:max-w-6xl' : 'md:max-w-3xl'} mx-auto w-full px-4 pt-5 pb-28 md:pb-8`}>
     <PageHeader title={title} sub={sub} icon={icon} />
     <div className="grid gap-3 mt-4 stagger">{children}</div>
   </div>

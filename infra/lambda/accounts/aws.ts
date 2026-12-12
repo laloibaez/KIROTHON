@@ -132,7 +132,7 @@ export class DynamoAnonymizer implements Anonymizer {
     let n = 0; let key: Record<string, unknown> | undefined;
     do {
       const r = await this.doc.send(new ScanCommand({
-        TableName: this.t.connections, FilterExpression: 'sub = :a', ExpressionAttributeValues: { ':a': userId }, ProjectionExpression: 'connectionId', ExclusiveStartKey: key,
+        TableName: this.t.connections, FilterExpression: '#sub = :a', ExpressionAttributeNames: { '#sub': 'sub' }, ExpressionAttributeValues: { ':a': userId }, ProjectionExpression: 'connectionId', ExclusiveStartKey: key,
       }));
       for (const it of r.Items ?? []) { await this.doc.send(new DeleteCommand({ TableName: this.t.connections, Key: { connectionId: it.connectionId } })); n++; }
       key = r.LastEvaluatedKey;

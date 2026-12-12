@@ -1,0 +1,45 @@
+{
+  "builtAt": "2026-12-12T00:50:43.233Z",
+  "links": [
+    {
+      "institution": "SENAMHI",
+      "title": "Avisos meteorológicos vigentes — Lambayeque",
+      "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=aviso-meteorologico-vigente",
+      "kind": "aviso_preventivo",
+      "label": "Aviso preventivo",
+      "check": "HTTP 200 desde script."
+    },
+    {
+      "institution": "SENAMHI",
+      "title": "Estaciones de Lambayeque (lluvia y nivel de río)",
+      "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=estaciones",
+      "kind": "contexto",
+      "label": "Contexto",
+      "check": "Lista pública con 27 estaciones; las tablas de datos exigen un desafío Cloudflare Turnstile y no se leen desde un script. Hidrológicas publicadas: PUCHACA (DIFERIDO), PUENTE LA LECHE (DIFERIDO)."
+    },
+    {
+      "institution": "ENFEN",
+      "title": "Comunicados oficiales del ENFEN (El Niño costero)",
+      "url": "https://www.gob.pe/enfen",
+      "kind": "comunicado",
+      "label": "Contexto",
+      "check": "enfen.imarpe.gob.pe respondió 403 a scripts; se enlaza la página institucional."
+    },
+    {
+      "institution": "CENEPRED · SIGRID",
+      "title": "Cartografía de peligros (susceptibilidad a inundaciones por El Niño)",
+      "url": "https://sigrid.cenepred.gob.pe/sigridv3/",
+      "kind": "riesgo",
+      "label": "Riesgo, no evento ocurrido",
+      "check": "El servicio sigrid/Cartografia_Peligros/MapServer exige token (error 499); la ruta indicada sin carpeta no existe (error 500). No se puede pintar sobre Leaflet sin credenciales. Solo enlace."
+    },
+    {
+      "institution": "SUTRAN",
+      "title": "Mapa interactivo de alertas viales",
+      "url": "https://alertasviales.sutran.gob.pe/",
+      "kind": "incidencia_vial",
+      "label": "Contexto",
+      "check": "La API del mapa (api.sigea.sutran.gob.pe/public/alerts) respondió 403 a una consulta directa. Solo enlace."
+    }
+  ]
+}

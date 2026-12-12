@@ -1,0 +1,43 @@
+{
+  "_nota": "Complemento verificado por Trama a partir del PDF adjunto del reporte COEN-INDECI. Cada línea cita lo que el documento afirma; nada se infiere. Se lee solo para mostrar la ficha y se reemplaza cuando la ingesta del backend entregue estos campos. Clave = ID original de la fuente.",
+  "RC-17204": {
+    "reportLabel": "Reporte complementario N.° 17204 · 10/12/2026 · 13:00 h (Reporte N.º 1)",
+    "institution": "INDECI · COEN",
+    "eventLocal": "2026-12-07T02:30:00-05:00",
+    "scope": "distrito",
+    "damages": [
+      "Vía vecinal afectada: 50 m (infraestructura de transporte). Fuente citada en el reporte: Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de Saña."
+    ],
+    "context": [
+      "No se reportan daños a la vida y salud de las personas.",
+      "El tránsito se encuentra restablecido.",
+      "Emergencia sin registro SINPAD."
+    ],
+    "closure": "COEN-INDECI: «La emergencia fue atendida, se procede al cierre del presente reporte, teniendo que la autoridad local no realizó el registro de la información en el Sistema de Información Nacional para la Respuesta y Rehabilitación (SINPAD).»",
+    "provinceBySource": [
+      { "source": "COEN-INDECI", "province": "Lambayeque", "where": "texto de «Hechos»: «…distrito de Saña, provincia de Lambayeque»" },
+      { "source": "COEN-INDECI", "province": "Chiclayo", "where": "cuadro «Ubicación» del mismo reporte (PDF)" },
+      { "source": "SINPAD", "province": "Chiclayo", "where": "campo PROVINCIA de los registros del distrito SAÑA (UBIGEO 140115)" }
+    ],
+    "originals": [
+      {
+        "kind": "pdf",
+        "label": "PDF adjunto del reporte complementario N.° 17204",
+        "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17204-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE-1.pdf",
+        "copy": "/data/originals/coen-reporte-complementario-17204.pdf",
+        "capturedAt": "2026-12-11T23:29:02Z",
+        "sha256": "050c28b895e69221484b833b9f979354c84fa8cc943bb4cfad4e5db2d9a61867",
+        "bytes": 402730
+      },
+      {
+        "kind": "html",
+        "label": "Página del reporte en el portal de INDECI",
+        "url": "https://portal.indeci.gob.pe/emergencias/reporte-preliminar-n-1222-7-12-2026-coen-indeci-1130-horas-lluvias-intensas-en-el-distrito-de-sana-lambayeque/",
+        "capturedAt": "2026-12-11T23:33:09Z",
+        "sha256": "0a0af99549a352eb42c61d5d0df922e3ccd78a1d34bfddd2b09a52fd37d85d1c",
+        "bytes": 63137
+      }
+    ],
+    "note": "El reporte no trae coordenadas: el punto del mapa es una referencia del distrito, no una dirección."
+  }
+}

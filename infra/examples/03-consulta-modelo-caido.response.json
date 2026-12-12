@@ -1,0 +1,11 @@
+{
+  "_estado": 200,
+  "requestId": "req-20a66970cc07dacfcef1d3c5",
+  "type": "retiro",
+  "status": "error",
+  "errorCode": "MODEL_UNAVAILABLE",
+  "resultMessage": "No se pudo verificar la foto en este momento. No se aplicó ningún cambio; inténtalo de nuevo más tarde.",
+  "retiro": { "incidentId": "sana-2026-12-07", "reason": "El agua ya bajó y la vía está despejada." },
+  "createdAt": "2026-12-11T17:30:00.000Z",
+  "updatedAt": "2026-12-11T17:30:25.400Z"
+}

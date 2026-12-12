@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-12-11T23:32:17.307Z",
+  "url": "https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/EMERGENCIAS_SINPAD/MapServer/0/query?where=DEPARTAMENTO%3D%27LAMBAYEQUE%27+AND+DISTRITO+IN+%28%27SA%C3%91A%27%2C%27ZA%C3%91A%27%29&f=json&outFields=IDE_SINPAD%2CFECHA%2CCOD_UBIGEO%2CPROVINCIA%2CDISTRITO%2CFENOMENO%2CNUM_POSX%2CNUM_POSY&returnGeometry=false&orderByFields=FECHA+DESC&resultRecordCount=5",
+  "httpStatus": 200,
+  "elapsedMs": 373,
+  "bytes": 1830,
+  "features": 5,
+  "origin": "equipo local (no AWS)",
+  "note": "Registros del distrito de Saña/Zaña para obtener UBIGEO y provincia según SINPAD."
+}

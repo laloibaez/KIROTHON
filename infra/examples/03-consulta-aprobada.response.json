@@ -1,0 +1,20 @@
+{
+  "_ruta": "GET /api/incident-requests/req-3a3d06d827508f54119bf166",
+  "_estado": 200,
+  "_sondeo": "Consultar cada 2–3 s mientras status sea pending o verifying.",
+  "requestId": "req-3a3d06d827508f54119bf166",
+  "clientRequestId": "6f1c2e7a-3b44-4c1e-9a0d-2f5b8e9c1a10",
+  "type": "alta",
+  "status": "approved",
+  "resultMessage": "Tu aporte fue verificado y se publicó en el mapa.",
+  "result": { "incidentId": "ciudadano-monsefu-2026-12-11-3a3d06d8", "action": "created" },
+  "assessment": {
+    "modelId": "us.amazon.nova-lite-v1:0",
+    "at": "2026-12-11T17:20:06.120Z",
+    "verdict": "approve",
+    "confidence": 0.88,
+    "reasons": ["Se ve agua acumulada que cubre la calzada.", "La escena es compatible con una inundación urbana."]
+  },
+  "createdAt": "2026-12-11T17:20:00.000Z",
+  "updatedAt": "2026-12-11T17:20:06.300Z"
+}

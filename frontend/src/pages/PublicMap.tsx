@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -11,7 +11,16 @@ import {
   BACKING_LABEL,
   formatDate,
 } from '../data/demoData';
-import { useIncidents, IncidentApiError } from '../data/incidentsApi';
+import { useIncidents, IncidentApiError, API_CONFIGURED } from '../data/incidentsApi';
+import { DEV_DEMO, demoCoveredDepartments } from '../data/devDemo';
+import { getSession } from '../data/session';
+import { WRITES_AVAILABLE } from '../data/contributions';
+import SessionModal from '../components/SessionModal';
+import ReportFlow from '../components/ReportFlow';
+import SimulatedBadge from '../components/SimulatedBadge';
+import ProvenanceBadge from '../components/ProvenanceBadge';
+import ProvenanceToggles from '../components/ProvenanceToggles';
+import ContextPanel from '../components/ContextPanel';
 
 // ─── Colores de marca ─────────────────────────────────────────────────────────
 const C = {
@@ -39,7 +48,8 @@ const DEPARTMENTS = [
   'La Libertad','Lambayeque','Lima','Loreto','Madre de Dios',
   'Moquegua','Pasco','Piura','Puno','San Martín','Tacna','Tumbes','Ucayali',
 ];
-const COVERED_DEPTS = new Set(['Lambayeque']);
+// Solo para rotular el selector en modo demo; con API la cobertura sale de la respuesta.
+const DEMO_COVERED_DEPTS = new Set(['Lambayeque']);
 
 // Vuela a coordenadas al seleccionar departamento
 function FlyTo({ lat, lng, zoom }: { lat: number; lng: number; zoom: number }) {
@@ -92,15 +102,40 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
   const [selectedDept, setSelectedDept] = useState('');
   const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
   const [selected, setSelected] = useState<Incident | null>(null);
+  // Flujo de alta: 'session' pide sesión; 'report' abre la cámara y el formulario.
+  const [flow, setFlow] = useState<null | 'profile' | 'session' | 'report'>(null);
 
-  // ── Carga de datos (API → fallback demo) ──
-  const { incidents, loading, error: loadError, source } = useIncidents();
+  function startReport() {
+    setFlow(WRITES_AVAILABLE && getSession() ? 'report' : 'session');
+  }
 
-  // Si el departamento elegido no tiene cobertura y no hay incidentes allí
-  const noDataForDept = selectedDept !== '' && !COVERED_DEPTS.has(selectedDept);
+  // Alta aprobada: se selecciona cuando aparece en la lista recargada
+  const [pendingSelect, setPendingSelect] = useState<string | null>(null);
+  function onIncidentApproved(incidentId: string) {
+    setFlow(null);
+    setSelectedDept('');
+    setFilter('all');
+    setSearch('');
+    setPendingSelect(incidentId);
+  }
+
+  // ── Carga de datos: una sola capa (API si hay VITE_API_URL; si no, demo) ──
+  const { incidents, loading, error: loadError, source, reload } = useIncidents(selectedDept || undefined);
+
+  // Zona sin cobertura: la consulta por departamento terminó sin error y no trae registros.
+  const hasError = loadError !== IncidentApiError.NONE;
+
+  useEffect(() => {
+    if (!pendingSelect) return;
+    const inc = incidents.find((i) => i.id === pendingSelect);
+    if (!inc) return;
+    setPendingSelect(null);
+    setSelected(inc);
+    if (Number.isFinite(inc.lat) && Number.isFinite(inc.lng)) setFlyTarget({ lat: inc.lat, lng: inc.lng, zoom: 11 });
+  }, [incidents, pendingSelect]);
+  const noDataForDept = selectedDept !== '' && !loading && !hasError && incidents.length === 0;
 
   const filtered = useMemo(() => {
-    if (noDataForDept) return [];
     return incidents.filter((inc) => {
       if (filter !== 'all' && inc.category !== filter) return false;
       if (search) {
@@ -113,7 +148,7 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
       }
       return true;
     });
-  }, [incidents, filter, search, noDataForDept]);
+  }, [incidents, filter, search]);
 
   function handleDeptChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const dept = e.target.value;
@@ -142,13 +177,15 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
         </span>
 
         <div className="ml-auto flex items-center gap-2">
+          <ProvenanceToggles />
+          <ContextPanel />
           {/* Badge fuente de datos */}
           {source === 'api' && (
             <span
               className="hidden sm:inline text-[11px] font-medium px-2 py-0.5 rounded-full border"
               style={{ background: C.greenLight, color: C.green, borderColor: C.greenBorder }}
             >
-              En vivo
+              Datos de la API
             </span>
           )}
           {source === 'demo' && (
@@ -171,6 +208,16 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
             </svg>
             Alertas
           </button>
+          <button
+            onClick={() => setFlow('profile')}
+            className="flex items-center gap-1.5 text-xs font-semibold rounded-full px-3 py-1.5 border transition-colors focus:outline-none focus:ring-2"
+            style={{ background: '#fff', color: C.ink, borderColor: C.border }}
+          >
+            <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            Perfil
+          </button>
         </div>
       </header>
 
@@ -189,7 +236,7 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
         >
           <option value="">Todo el Perú</option>
           {DEPARTMENTS.map((d) => (
-            <option key={d} value={d}>{d}{!COVERED_DEPTS.has(d) ? ' (sin datos)' : ''}</option>
+            <option key={d} value={d}>{d}{!API_CONFIGURED && !(DEV_DEMO ? demoCoveredDepartments() : DEMO_COVERED_DEPTS).has(d) ? ' (sin datos)' : ''}</option>
           ))}
         </select>
 
@@ -230,7 +277,7 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
       </div>
 
       {/* ── Error de API ── */}
-      {loadError && (
+      {hasError && (
         <div
           className="flex-shrink-0 px-4 py-2 flex items-center gap-2 text-xs"
           style={{ background: '#FEF2F2', borderBottom: '1px solid #FECACA', color: '#991B1B' }}
@@ -238,11 +285,12 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
           <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
-          <span>
+          <span role="alert">
             {loadError === IncidentApiError.NETWORK
-              ? 'No se pudo conectar con la API. Mostrando datos de demostración.'
-              : 'Error al cargar incidentes. Mostrando datos de demostración.'}
+              ? 'No se pudo conectar con el servicio de datos.'
+              : 'El servicio de datos respondió con un error.'}
           </span>
+          <button onClick={reload} className="ml-2 font-semibold underline">Reintentar</button>
         </div>
       )}
 
@@ -262,7 +310,8 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
             {flyTarget && <FlyTo lat={flyTarget.lat} lng={flyTarget.lng} zoom={flyTarget.zoom} />}
 
             {/* Marcadores siempre renderizados — visibles al hacer zoom */}
-            {!noDataForDept && filtered.map((inc) => (
+            {/* Sin coordenadas (aviso, nombre de lugar) no hay marcador: se ve en la lista. */}
+            {!noDataForDept && filtered.filter((inc) => Number.isFinite(inc.lat) && Number.isFinite(inc.lng)).map((inc) => (
               <CircleMarker
                 key={inc.id}
                 center={[inc.lat, inc.lng]}
@@ -348,6 +397,20 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
             </div>
           )}
 
+          {/* Agregar incidente */}
+          <button
+            onClick={startReport}
+            className="absolute bottom-6 right-4 z-[500] flex items-center gap-2 text-white text-sm font-semibold px-4 py-3 rounded-2xl shadow-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
+            style={{ background: C.green }}
+            onMouseOver={(e) => { e.currentTarget.style.background = C.greenHover; }}
+            onMouseOut={(e) => { e.currentTarget.style.background = C.green; }}
+          >
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Agregar incidente
+          </button>
+
           {/* Leyenda flotante */}
           <div
             className="absolute bottom-4 left-4 rounded-xl border shadow-md p-3 z-[500] text-xs space-y-1.5"
@@ -414,6 +477,8 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
                         <span className="text-[10px] leading-none" style={{ color: C.muted }}>
                           {BACKING_LABEL[inc.backing]}
                         </span>
+                        {inc.simulatedVerification && <SimulatedBadge small />}
+                  <ProvenanceBadge incident={inc} small />
                       </div>
                     </div>
                   </div>
@@ -426,6 +491,17 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
           )}
         </div>
       </div>
+
+      {/* Perfil y sesión */}
+      {flow === 'profile' && <SessionModal onClose={() => setFlow(null)} />}
+      {flow === 'session' && (
+        <SessionModal
+          purpose="Para agregar un incidente inicia sesión. Tomarás una foto desde Trama."
+          onClose={() => setFlow(null)}
+          onSignedIn={() => setFlow('report')}
+        />
+      )}
+      {flow === 'report' && <ReportFlow onClose={() => setFlow(null)} onApproved={onIncidentApproved} />}
 
       {/* Bottom-sheet móvil */}
       {selected && (
@@ -488,6 +564,8 @@ function IncidentCard({ incident, onViewDetail, onClose }: {
         <span className="text-[11px] px-2 py-0.5 rounded-full leading-none bg-gray-100 text-gray-600">
           {BACKING_LABEL[incident.backing]}
         </span>
+        {incident.simulatedVerification && <SimulatedBadge />}
+                <ProvenanceBadge incident={incident} />
       </div>
       <p className="text-xs mb-4 leading-relaxed line-clamp-3" style={{ color: C.muted }}>{incident.summary}</p>
       <button

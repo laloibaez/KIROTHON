@@ -1,0 +1,68 @@
+{
+  "olmos": {
+    "httpStatus": 200,
+    "contentType": "application/json; charset=UTF-8",
+    "capturedAt": "2026-12-12T00:18:26.506Z",
+    "found": [
+      "2026-12-09T16:14:13 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17161-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-4.pdf"
+    ]
+  },
+  "pimentel": {
+    "httpStatus": 200,
+    "contentType": "application/json; charset=UTF-8",
+    "capturedAt": "2026-12-12T00:18:28.775Z",
+    "found": [
+      "2026-12-09T16:02:42 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17157-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-2.pdf",
+      "2026-12-08T01:07:23 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17097-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-1.pdf",
+      "2026-12-07T17:56:00 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17068-7DIC2026-INCENDIO-URBANO-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-1.pdf"
+    ]
+  },
+  "informe-emergencia": {
+    "httpStatus": 200,
+    "contentType": "application/json; charset=UTF-8",
+    "capturedAt": "2026-12-12T00:18:30.867Z",
+    "found": [
+      "2026-12-11T19:09:12 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2684-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MONTERO-PIURA-2.pdf",
+      "2026-12-11T19:06:07 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2683-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHULUCANAS-PIURA-6.pdf",
+      "2026-12-11T07:35:14 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2682-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SAN-PEDRO-DE-CHANA-ANCASH-1.pdf",
+      "2026-12-11T00:39:26 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2681-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-ANTABAMBA-APURIMAC-1.pdf",
+      "2026-12-11T00:33:55 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2680-10DIC2026-INCENDIO-FORESTAL-EN-EL-DISTRITO-DE-SAN-MIGUEL-DE-CHACCRAMPA-APURIMAC-1.pdf",
+      "2026-12-10T18:32:03 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2679-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHULUCANAS-PIURA-5.pdf",
+      "2026-12-10T17:38:14 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2678-10DIC2026-INUNDACION-POR-DESBORDE-DE-CANALES-EN-ELDISTRITO-DE-PALCAZU-PASCO-1.pdf",
+      "2026-12-10T13:07:24 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2677-10DIC2026-DESLIZAMIENTO-EN-EL-DISTRITO-DE-TAPUC-PASCO-1.pdf",
+      "2026-12-09T22:56:36 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2676-9DIC2026-INCENDIO-FORESTAL-EN-EL-DISTRITO-DE-COLQUEMARCA-CUSCO-1.pdf",
+      "2026-12-09T20:39:19 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2675-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-NAMBALLE-CAJAMARCA-1.pdf",
+      "2026-12-09T20:36:07 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2674-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-EL-TALLAN-PIURA-1.pdf",
+      "2026-12-09T20:32:41 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2673-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHULUCANAS-PIURA-4.pdf",
+      "2026-12-09T15:49:50 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2672-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SAN-MIGUEL-DE-EL-FAIQUE-PIURA-2.pdf",
+      "2026-12-08T19:44:47 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2671-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LA-COIPA-CAJAMARCA-1.pdf",
+      "2026-12-08T14:50:55 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2670-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHULUCANAS-PIURA-3.pdf",
+      "2026-12-08T14:47:40 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2669-8DIC2026-HUAICO-EN-EL-DISTRITO-DE-HUAYNACOTAS-AREQUIPA-1.pdf",
+      "2026-12-08T12:01:32 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2668-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-EL-CARMEN-DE-LA-FRONTERA-PIURA-2.pdf",
+      "2026-12-07T23:47:18 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2667-7DIC2026-VIENTOS-FUERTES-EN-EL-DISTRITO-DE-ANTABAMBA-APURIMAC-1.pdf",
+      "2026-12-07T20:27:10 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2666-7DIC2026-INCENDIO-URBANO-EN-EL-DISTRITO-DE-TAMBOBAMBA-APURIMAC-1.pdf",
+      "2026-12-06T20:24:59 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2665-6DIC2026-VIENTOS-FUERTES-EN-EL-DISTRITO-DE-NAMBALLE-CAJAMARCA-1.pdf",
+      "2026-12-06T19:13:02 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2664-6DIC2026-DERRUMBE-DE-ROCAS-EN-EL-DISTRITO-DE-PALCAZU-PASCO-2.pdf",
+      "2026-12-06T19:07:47 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2663-6DIC2026-INCENDIO-URBANO-EN-EL-DISTRITO-DE-SAN-MARTIN-SAN-MARTIN-1.pdf",
+      "2026-12-06T15:51:20 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2662-6DIC2026-HUAICO-EN-EL-DISTRITO-DE-SANTA-ROSA-ANCASH-1.pdf",
+      "2026-12-06T07:37:30 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2661-6DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHULUCANAS-PIURA-2.pdf",
+      "2026-12-05T17:58:42 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2660-5DIC2026-GRANIZADA-EN-EL-DISTRITO-DE-JOSE-MANUEL-QUIROZ-CAJAMARCA-3.pdf",
+      "2026-12-05T15:39:04 https://portal.indeci.gob.pe/wp-content/uploads/2026/12/INFORME-DE-EMERGENCIA-N.o-2659-5DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MAGDALENA-CAJAMARCA-1.pdf"
+    ]
+  },
+  "uploads-2026-03": {
+    "httpStatus": 403,
+    "error": "HTTP 403",
+    "contentType": "text/html; charset=iso-8859-1",
+    "capturedAt": "2026-12-12T00:18:32.981Z",
+    "found": null
+  },
+  "buscador-informe-lambayeque": {
+    "httpStatus": 200,
+    "contentType": "text/html; charset=utf-8",
+    "capturedAt": "2026-12-12T00:18:34.542Z",
+    "found": [
+      "/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NDgyMDc1LCJwdXIiOiJibG9iX2lkIn19--e3a3bbad2f45c8754c50bfcc444239e1aebd839d/ORGANIGRAMA%20INDECI%202025.pdf"
+    ]
+  }
+}

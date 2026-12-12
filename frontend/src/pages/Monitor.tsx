@@ -13,6 +13,8 @@ import {
   formatDate,
 } from '../data/demoData';
 import { useIncidents, IncidentApiError } from '../data/incidentsApi';
+import SimulatedBadge from '../components/SimulatedBadge';
+import ProvenanceBadge from '../components/ProvenanceBadge';
 
 // ─── Colores de marca ─────────────────────────────────────────────────────────
 const C = {
@@ -36,7 +38,6 @@ const LAMBAYEQUE_CENTER: [number, number] = [-6.7, -79.85];
 const PERU_CENTER: [number, number] = [-9.19, -75.0];
 const LAST_QUERY = 'Ejemplo';
 
-const COVERED_DEPTS = new Set(['Lambayeque']);
 const DEPARTMENTS = [
   'Amazonas','Áncash','Apurímac','Arequipa','Ayacucho','Cajamarca',
   'Callao','Cusco','Huancavelica','Huánuco','Ica','Junín',
@@ -121,11 +122,13 @@ export default function Monitor({ onViewSheet, onBack, initialFilter }: Props) {
   const [filter, setFilter] = useState<IncidentCategory | 'all'>(initialFilter ?? 'all');
   const [selectedDept, setSelectedDept] = useState('Lambayeque');
 
-  const { incidents, loading, error: loadError, source } = useIncidents(
+  const { incidents, loading, error: loadError, source, reload } = useIncidents(
     selectedDept !== '' ? selectedDept : undefined
   );
 
-  const noData = selectedDept !== '' && !COVERED_DEPTS.has(selectedDept);
+  const hasError = loadError !== IncidentApiError.NONE;
+  // Zona sin cobertura: la consulta terminó sin error y no trae registros.
+  const noData = selectedDept !== '' && !loading && !hasError && incidents.length === 0;
 
   const emergencias = incidents.filter(i => i.category === 'emergencia');
   const avisos      = incidents.filter(i => i.category === 'aviso');
@@ -218,19 +221,23 @@ export default function Monitor({ onViewSheet, onBack, initialFilter }: Props) {
         className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5"
       >
         {/* Error de API */}
-        {loadError !== IncidentApiError.NONE && (
+        {hasError && (
           <div
+            role="alert"
             className="rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs"
             style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B' }}
           >
             <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
-            No se pudo conectar con la API. Mostrando datos de demostración.
+            {loadError === IncidentApiError.NETWORK
+              ? 'No se pudo conectar con el servicio de datos.'
+              : 'El servicio de datos respondió con un error.'}
+            <button onClick={reload} className="ml-2 font-semibold underline">Reintentar</button>
           </div>
         )}
         {/* Etiqueta de demo */}
-        {selectedDept === 'Lambayeque' && (
+        {selectedDept === 'Lambayeque' && source === 'demo' && !hasError && (
           <div className="flex items-center gap-2">
             <span
               className="text-xs font-medium px-2.5 py-1 rounded-full border"
@@ -327,7 +334,7 @@ export default function Monitor({ onViewSheet, onBack, initialFilter }: Props) {
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                   />
-                  {displayed.map((inc) => (
+                  {displayed.filter((inc) => Number.isFinite(inc.lat) && Number.isFinite(inc.lng)).map((inc) => (
                     <CircleMarker
                       key={inc.id}
                       center={[inc.lat, inc.lng]}
@@ -391,6 +398,8 @@ export default function Monitor({ onViewSheet, onBack, initialFilter }: Props) {
                     <p className="text-[11px] mb-3" style={{ color: C.muted }}>
                       {BACKING_LABEL[inc.backing]}
                     </p>
+                    {inc.simulatedVerification && <div className="-mt-2 mb-3"><SimulatedBadge small /></div>}
+              <div className="-mt-2 mb-3"><ProvenanceBadge incident={inc} small /></div>
                     <button
                       onClick={() => onViewSheet(inc.id)}
                       className="w-full text-xs font-semibold rounded-xl py-2 transition-colors focus:outline-none focus:ring-2 border"
@@ -450,8 +459,8 @@ export default function Monitor({ onViewSheet, onBack, initialFilter }: Props) {
           </>
         )}
 
-        {/* ── Nota de demo ── */}
-        <div
+        {/* ── Nota de demo (solo en modo demo local) ── */}
+        {source === 'demo' && <div
           className="rounded-2xl px-4 py-3 text-xs flex gap-2 border"
           style={{ background: '#FFFBEB', borderColor: '#FDE68A', color: '#92400e' }}
         >
@@ -463,7 +472,7 @@ export default function Monitor({ onViewSheet, onBack, initialFilter }: Props) {
             Fuera de Lambayeque: <em>sin datos disponibles para esta zona</em>.
             Última consulta a fuente oficial: <strong>{LAST_QUERY}</strong>.
           </p>
-        </div>
+        </div>}
 
       </main>
     </div>

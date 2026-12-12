@@ -9,6 +9,13 @@ import {
   formatDate,
   formatDateTime,
 } from '../data/demoData';
+import { getSession } from '../data/session';
+import { WRITES_AVAILABLE } from '../data/contributions';
+import SessionModal from '../components/SessionModal';
+import RemovalFlow from '../components/RemovalFlow';
+import SimulatedBadge from '../components/SimulatedBadge';
+import ProvenanceBadge from '../components/ProvenanceBadge';
+import OfficialDetails from '../components/OfficialDetails';
 
 interface Props {
   incident: Incident;
@@ -16,7 +23,7 @@ interface Props {
 }
 
 function ShareModal({ incident, onClose }: { incident: Incident; onClose: () => void }) {
-  const url = `${window.location.origin}${window.location.pathname}#/incidentes/${incident.slug}`;
+  const url = `${window.location.origin}${window.location.pathname}#/incidentes/${encodeURIComponent(incident.id)}`;
   const [copied, setCopied] = useState(false);
 
   function handleCopy() {
@@ -95,10 +102,25 @@ function ShareModal({ incident, onClose }: { incident: Incident; onClose: () => 
 
 export default function IncidentSheet({ incident, onBack }: Props) {
   const [showShare, setShowShare] = useState(false);
+  const [removal, setRemoval] = useState<null | 'session' | 'form'>(null);
+
+  function startRemoval() {
+    setRemoval(WRITES_AVAILABLE && getSession() ? 'form' : 'session');
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 pb-12" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
       {showShare && <ShareModal incident={incident} onClose={() => setShowShare(false)} />}
+      {removal === 'session' && (
+        <SessionModal
+          purpose="Para solicitar el retiro inicia sesión. Tomarás una foto nueva desde Trama."
+          onClose={() => setRemoval(null)}
+          onSignedIn={() => setRemoval('form')}
+        />
+      )}
+      {removal === 'form' && (
+        <RemovalFlow incidentId={incident.id} incidentTitle={incident.title} onClose={() => setRemoval(null)} />
+      )}
 
       {/* Header */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
@@ -154,6 +176,8 @@ export default function IncidentSheet({ incident, onBack }: Props) {
                     ⚠ Incluye datos simulados
                   </span>
                 )}
+                {incident.simulatedVerification && <SimulatedBadge />}
+                <ProvenanceBadge incident={incident} />
               </div>
               <h2 className="text-xl font-bold text-gray-900 mb-1">{incident.title}</h2>
               <p className="text-sm text-gray-500 mb-4">{incident.locationLabel}</p>
@@ -187,11 +211,16 @@ export default function IncidentSheet({ incident, onBack }: Props) {
               <p className="text-sm text-gray-700 leading-relaxed">{incident.whatIsHappening}</p>
             </div>
 
+            <OfficialDetails incident={incident} />
+
             {/* Fuentes oficiales */}
             <div className="bg-white rounded-2xl border border-gray-200 p-5">
               <h3 className="text-sm font-semibold text-gray-900 mb-3">
-                Fuentes oficiales
-                <span className="ml-2 text-xs font-normal text-gray-400">({incident.sources.length})</span>
+                Fuentes
+                <span className="ml-2 text-xs font-normal text-gray-400">
+                  ({incident.sources.filter((s) => s.recordType !== 'prensa').length} oficiales
+                  {incident.sources.some((s) => s.recordType === 'prensa') ? ` · ${incident.sources.filter((s) => s.recordType === 'prensa').length} de prensa` : ''})
+                </span>
               </h3>
               {incident.sources.length === 0 ? (
                 <p className="text-sm text-gray-400">Sin fuentes oficiales registradas.</p>
@@ -207,6 +236,11 @@ export default function IncidentSheet({ incident, onBack }: Props) {
                         {src.isSimulated && (
                           <span className="flex-shrink-0 text-[10px] bg-amber-50 text-amber-600 border border-amber-200 px-1.5 py-0.5 rounded-full">
                             Simulado
+                          </span>
+                        )}
+                        {src.recordType === 'prensa' && (
+                          <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border" style={{ background: '#FFF7ED', color: '#9A3412', borderColor: '#FED7AA' }}>
+                            Prensa · no oficial
                           </span>
                         )}
                       </div>
@@ -268,6 +302,9 @@ export default function IncidentSheet({ incident, onBack }: Props) {
                           )}
                         </div>
                         <p className="text-sm text-gray-700 leading-relaxed">{obs.text}</p>
+                        {obs.photo && (
+                          <img src={obs.photo} alt="Foto tomada en Trama" className="mt-2 rounded-xl max-h-48 border border-gray-200" />
+                        )}
                       </div>
                     </div>
                   ))}
@@ -308,8 +345,14 @@ export default function IncidentSheet({ incident, onBack }: Props) {
                 </div>
                 <div>
                   <p className="text-xs text-gray-400 mb-1">Fuentes oficiales</p>
-                  <p className="text-sm font-medium text-gray-800">{incident.sources.length}</p>
+                  <p className="text-sm font-medium text-gray-800">{incident.sources.filter((s) => s.recordType !== 'prensa').length}</p>
                 </div>
+                {incident.sources.some((s) => s.recordType === 'prensa') && (
+                  <div>
+                    <p className="text-xs text-gray-400 mb-1">Prensa (no oficial)</p>
+                    <p className="text-sm font-medium text-gray-800">{incident.sources.filter((s) => s.recordType === 'prensa').length}</p>
+                  </div>
+                )}
                 <div>
                   <p className="text-xs text-gray-400 mb-1">Observaciones ciudadanas</p>
                   <p className="text-sm font-medium text-gray-800">{incident.citizenObservations.length}</p>
@@ -362,6 +405,17 @@ export default function IncidentSheet({ incident, onBack }: Props) {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
               </svg>
               Compartir ficha
+            </button>
+
+            {/* Solicitar retiro */}
+            <button
+              onClick={startRemoval}
+              className="w-full flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 font-semibold py-3 rounded-2xl transition-all text-sm focus:outline-none focus:ring-2 focus:ring-gray-300"
+            >
+              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Solicitar retiro
             </button>
           </div>
         </div>

@@ -19,7 +19,12 @@ export type BackingLevel =
   | 'corroboracion_ciudadana'
   | 'sin_corroboracion';
 
+import type { ProvenanceFields } from './provenance';
+
 export interface SourceRecord {
+  originalId?: string;            // ID original en la institución (p. ej. IDE_SINPAD, n.º de reporte COEN)
+  lastSuccessAt?: string | null;  // última consulta exitosa a esa fuente
+  recordType?: string;
   id: string;
   institution: string;
   title: string;
@@ -37,15 +42,17 @@ export interface CitizenObservation {
   date: string; // ISO
   text: string;
   isSimulated: boolean;
+  photo?: string;   // data URL de la foto tomada en Trama (solo demo de desarrollo)
 }
 
-export interface Incident {
+export interface Incident extends ProvenanceFields {
   id: string;             // ID estable para URL compartible
   slug: string;           // para rutas, ej. sana-2026-12-07
   category: IncidentCategory;
   title: string;
   district: string;
   province: string;
+  departamento?: string;  // departamento (ej. Lambayeque)
   lat: number;
   lng: number;
   locationLabel: string;  // descripción de ubicación
@@ -62,6 +69,7 @@ export interface Incident {
   history: HistoryEntry[];
   coenUrl?: string;
   coenRef?: string;       // ej. "Reporte COEN-INDECI n.º 1222"
+  simulatedVerification?: boolean; // alta aprobada por la verificación simulada de la demo
   illustrationLabel?: string;
 }
 
@@ -93,6 +101,7 @@ const SANA: Incident = {
   title: 'Lluvias intensas — Saña',
   district: 'Saña',
   province: 'Chiclayo',
+  departamento: 'Lambayeque',
   lat: -6.8977,
   lng: -79.5945,
   locationLabel: 'Distrito de Saña, provincia de Chiclayo, Lambayeque',
@@ -168,6 +177,7 @@ const PIMENTEL: Incident = {
   title: 'Aviso preventivo de oleaje — Pimentel',
   district: 'Pimentel',
   province: 'Chiclayo',
+  departamento: 'Lambayeque',
   lat: -6.8367,
   lng: -79.9344,
   locationLabel: 'Distrito de Pimentel, provincia de Chiclayo, Lambayeque',
@@ -199,6 +209,7 @@ const JAYANCA: Incident = {
   title: 'Aporte ciudadano pendiente — Jayanca',
   district: 'Jayanca',
   province: 'Lambayeque',
+  departamento: 'Lambayeque',
   lat: -6.4047,
   lng: -79.8033,
   locationLabel: 'Distrito de Jayanca, provincia de Lambayeque, Lambayeque',
@@ -252,7 +263,8 @@ export async function fetchIncidentById(id: string): Promise<Incident | undefine
   return Promise.resolve(getIncidentById(id));
 }
 
-export function formatDate(iso: string): string {
+export function formatDate(iso?: string | null): string {
+  if (!iso || Number.isNaN(Date.parse(iso))) return 'No informada';
   return new Date(iso).toLocaleDateString('es-PE', {
     day: '2-digit',
     month: 'long',
@@ -261,7 +273,8 @@ export function formatDate(iso: string): string {
   });
 }
 
-export function formatDateTime(iso: string): string {
+export function formatDateTime(iso?: string | null): string {
+  if (!iso || Number.isNaN(Date.parse(iso))) return 'No informada';
   return new Date(iso).toLocaleString('es-PE', {
     day: '2-digit',
     month: 'long',

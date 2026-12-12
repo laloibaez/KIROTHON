@@ -1,0 +1,6 @@
+{
+  "_ruta": "POST /api/uploads",
+  "_headers": { "Authorization": "Bearer <access token de Cognito>", "Content-Type": "application/json" },
+  "clientRequestId": "6f1c2e7a-3b44-4c1e-9a0d-2f5b8e9c1a10",
+  "contentType": "image/jpeg"
+}

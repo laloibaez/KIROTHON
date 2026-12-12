@@ -1,0 +1,363 @@
+diff --git a/a/frontend/package.json b/b/frontend/package.json
+index 18de3ae..4cefbde 100644
+--- a/a/frontend/package.json
++++ b/b/frontend/package.json
+@@ -4,7 +4,8 @@
+   "private": true,
+   "type": "module",
+   "scripts": {
+-    "dev": "vite",
++    "dev": "vite",
++    "dev:real": "vite --mode real",
+     "build": "tsc && vite build",
+     "preview": "vite preview"
+   },
+diff --git a/a/frontend/src/data/demoData.ts b/b/frontend/src/data/demoData.ts
+index beee753..5f0dea6 100644
+--- a/a/frontend/src/data/demoData.ts
++++ b/b/frontend/src/data/demoData.ts
+@@ -19,7 +19,12 @@ export type BackingLevel =
+   | 'corroboracion_ciudadana'
+   | 'sin_corroboracion';
+ 
++import type { ProvenanceFields } from './provenance';
++
+ export interface SourceRecord {
++  originalId?: string;            // ID original en la institución (p. ej. IDE_SINPAD, n.º de reporte COEN)
++  lastSuccessAt?: string | null;  // última consulta exitosa a esa fuente
++  recordType?: string;
+   id: string;
+   institution: string;
+   title: string;
+@@ -40,7 +45,7 @@ export interface CitizenObservation {
+   photo?: string;   // data URL de la foto tomada en Trama (solo demo de desarrollo)
+ }
+ 
+-export interface Incident {
++export interface Incident extends ProvenanceFields {
+   id: string;             // ID estable para URL compartible
+   slug: string;           // para rutas, ej. sana-2026-12-07
+   category: IncidentCategory;
+@@ -258,7 +263,8 @@ export async function fetchIncidentById(id: string): Promise<Incident | undefine
+   return Promise.resolve(getIncidentById(id));
+ }
+ 
+-export function formatDate(iso: string): string {
++export function formatDate(iso?: string | null): string {
++  if (!iso || Number.isNaN(Date.parse(iso))) return 'No informada';
+   return new Date(iso).toLocaleDateString('es-PE', {
+     day: '2-digit',
+     month: 'long',
+@@ -267,7 +273,8 @@ export function formatDate(iso: string): string {
+   });
+ }
+ 
+-export function formatDateTime(iso: string): string {
++export function formatDateTime(iso?: string | null): string {
++  if (!iso || Number.isNaN(Date.parse(iso))) return 'No informada';
+   return new Date(iso).toLocaleString('es-PE', {
+     day: '2-digit',
+     month: 'long',
+diff --git a/a/frontend/src/data/incidentsApi.ts b/b/frontend/src/data/incidentsApi.ts
+index b4b31bd..d6fe04b 100644
+--- a/a/frontend/src/data/incidentsApi.ts
++++ b/b/frontend/src/data/incidentsApi.ts
+@@ -20,7 +20,9 @@
+  * evidencias ni historial). La ficha se pide aparte con useIncident.
+  */
+ 
+-import { useState, useEffect, useRef } from 'react';
++import { useState, useEffect, useRef, useMemo } from 'react';
++import { isShown, useProvenanceToggles } from './provenance';
++import { withExtras } from './officialExtras';
+ import { applyToList, applyToIncident, useDemoRevision, Retirement } from './devDemo';
+ import { useDataRevision } from './dataEvents';
+ import {
+@@ -64,9 +66,23 @@ export interface ApiIncidentSummary {
+   eventDate:     string;
+   publishedAt:   string;
+   retrievedAt:   string;
++  // Trazabilidad que añade la ingesta oficial (infra/lambda/ingest/publicView.ts)
++  procedencia?:  string;
++  isDemo?:       boolean;
++  hazard?:       string;
++  scope?:        string;
++  precision?:    string;
++  ubigeo?:       string;
++  statusOriginal?: string | null;
++  sourceInstitution?: string | null;
++  sourceOriginalId?:  string | null;
++  coordEstimated?:    boolean;
+ }
+ 
+ export interface ApiIncidentDetail extends ApiIncidentSummary {
++  contextLinks?:       Incident['contextLinks'];
++  correlation?:        Incident['correlation'];
++  extras?:             Incident['extras'];
+   whatIsHappening?:    string;
+   coenRef?:            string;
+   coenUrl?:            string;
+@@ -107,9 +123,21 @@ export function fromApiSummary(raw: ApiIncidentSummary): Incident {
+     citizenObservations: [],
+     relatedIncidentIds: [],
+     history: [],
++    procedencia: raw.procedencia ?? (raw.isDemo ? 'demo' : undefined),
++    hazard: raw.hazard,
++    scope: raw.scope,
++    precision: raw.precision,
++    ubigeo: raw.ubigeo,
++    statusOriginal: raw.statusOriginal,
++    sourceInstitution: raw.sourceInstitution,
++    sourceOriginalId: raw.sourceOriginalId,
++    coordEstimated: raw.coordEstimated,
+   };
+ }
+ 
++/** Los datos de la demo local se etiquetan «demo»; lo creado por la persona (verificación simulada) no. */
++const tagDemo = (i: Incident): Incident => (i.simulatedVerification ? i : { ...i, procedencia: i.procedencia ?? 'demo' });
++
+ export function fromApiDetail(raw: ApiIncidentDetail): Incident {
+   return {
+     ...fromApiSummary(raw),
+@@ -121,6 +149,9 @@ export function fromApiDetail(raw: ApiIncidentDetail): Incident {
+     citizenObservations: raw.citizenObservations ?? [],
+     relatedIncidentIds:  raw.relatedIncidentIds ?? [],
+     history:             raw.history ?? [],
++    contextLinks:        raw.contextLinks,
++    correlation:         raw.correlation,
++    extras:              raw.extras,
+   };
+ }
+ 
+@@ -143,7 +174,7 @@ function classify(e: unknown): IncidentApiError {
+ export async function loadIncidentList(params: ListParams = {}, base = API_BASE): Promise<ListResult> {
+   if (!base) {
+     // En la demo de desarrollo se aplican altas, retiros y ediciones guardadas localmente.
+-    const items = applyToList(ALL_INCIDENTS).filter(
++    const items = applyToList(ALL_INCIDENTS).map(tagDemo).filter(
+       (i) =>
+         (!params.dept || i.departamento === params.dept) &&
+         (!params.category || i.category === params.category)
+@@ -161,6 +192,7 @@ export async function loadIncidentList(params: ListParams = {}, base = API_BASE)
+       const res = await fetch(`${base}/api/incidents?${qs.toString()}`);
+       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+       const data = (await res.json()) as ListResponse;
++      // Los registros sin coordenadas (aviso, nombre de lugar) se listan pero no se dibujan.
+       out.push(...(data.items ?? []).map(fromApiSummary));
+       nextToken = data.nextToken ?? null;
+       if (!nextToken) break;
+@@ -196,8 +228,8 @@ export async function loadIncident(id: string, base = API_BASE): Promise<Inciden
+     const r = applyToIncident(id, getDemoById(id));
+     if (!r) return { status: 'notFound', source: 'demo' };
+     return r.kind === 'retired'
+-      ? { status: 'retired', incident: r.incident, retirement: r.retirement, source: 'demo' }
+-      : { status: 'found', incident: r.incident, source: 'demo' };
++      ? { status: 'retired', incident: tagDemo(r.incident), retirement: r.retirement, source: 'demo' }
++      : { status: 'found', incident: tagDemo(r.incident), source: 'demo' };
+   }
+   try {
+     const res = await fetch(`${base}/api/incidents/${encodeURIComponent(id)}`);
+@@ -209,7 +241,7 @@ export async function loadIncident(id: string, base = API_BASE): Promise<Inciden
+     }
+     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+     const data = (await res.json()) as ApiIncidentDetail;
+-    return { status: 'found', incident: fromApiDetail(data), source: 'api' };
++    return { status: 'found', incident: await withExtras(fromApiDetail(data)), source: 'api' };
+   } catch (e) {
+     return { status: 'error', error: classify(e) };
+   }
+@@ -244,7 +276,10 @@ export function useIncidents(dept?: string) {
+     return () => { cancelled = true; };
+   }, [dept, reloadKey, demoRevision, dataRevision]);
+ 
+-  return { incidents, loading, error, source, reload: () => setReloadKey((k) => k + 1) };
++  // Demostración e históricos quedan ocultos salvo que se activen los interruptores.
++  const toggles = useProvenanceToggles();
++  const visible = useMemo(() => incidents.filter((i) => isShown(i, toggles)), [incidents, toggles]);
++  return { incidents: visible, loading, error, source, reload: () => setReloadKey((k) => k + 1) };
+ }
+ 
+ export function useIncident(id: string, retryKey = 0): IncidentLoadState {
+diff --git a/a/frontend/src/pages/IncidentDetail.tsx b/b/frontend/src/pages/IncidentDetail.tsx
+index 23600bf..458498d 100644
+--- a/a/frontend/src/pages/IncidentDetail.tsx
++++ b/b/frontend/src/pages/IncidentDetail.tsx
+@@ -13,6 +13,7 @@ import { WRITES_AVAILABLE } from '../data/contributions';
+ import SessionModal from '../components/SessionModal';
+ import ReportFlow from '../components/ReportFlow';
+ import SimulatedBadge from '../components/SimulatedBadge';
++import ProvenanceBadge from '../components/ProvenanceBadge';
+ 
+ const C = {
+   bg: '#F5F7F3', ink: '#102F42', green: '#00685F', greenHover: '#00534C',
+@@ -163,6 +164,7 @@ export default function IncidentDetail({ incident, onBack, onViewSheet }: Props)
+               {STATUS_LABEL[incident.status]}
+             </span>
+             {incident.simulatedVerification && <SimulatedBadge />}
++              <ProvenanceBadge incident={incident} />
+           </div>
+ 
+           {/* Ubicación */}
+diff --git a/a/frontend/src/pages/IncidentSheet.tsx b/b/frontend/src/pages/IncidentSheet.tsx
+index 76c3148..a053506 100644
+--- a/a/frontend/src/pages/IncidentSheet.tsx
++++ b/b/frontend/src/pages/IncidentSheet.tsx
+@@ -14,6 +14,8 @@ import { WRITES_AVAILABLE } from '../data/contributions';
+ import SessionModal from '../components/SessionModal';
+ import RemovalFlow from '../components/RemovalFlow';
+ import SimulatedBadge from '../components/SimulatedBadge';
++import ProvenanceBadge from '../components/ProvenanceBadge';
++import OfficialDetails from '../components/OfficialDetails';
+ 
+ interface Props {
+   incident: Incident;
+@@ -175,6 +177,7 @@ export default function IncidentSheet({ incident, onBack }: Props) {
+                   </span>
+                 )}
+                 {incident.simulatedVerification && <SimulatedBadge />}
++                <ProvenanceBadge incident={incident} />
+               </div>
+               <h2 className="text-xl font-bold text-gray-900 mb-1">{incident.title}</h2>
+               <p className="text-sm text-gray-500 mb-4">{incident.locationLabel}</p>
+@@ -208,11 +211,16 @@ export default function IncidentSheet({ incident, onBack }: Props) {
+               <p className="text-sm text-gray-700 leading-relaxed">{incident.whatIsHappening}</p>
+             </div>
+ 
++            <OfficialDetails incident={incident} />
++
+             {/* Fuentes oficiales */}
+             <div className="bg-white rounded-2xl border border-gray-200 p-5">
+               <h3 className="text-sm font-semibold text-gray-900 mb-3">
+-                Fuentes oficiales
+-                <span className="ml-2 text-xs font-normal text-gray-400">({incident.sources.length})</span>
++                Fuentes
++                <span className="ml-2 text-xs font-normal text-gray-400">
++                  ({incident.sources.filter((s) => s.recordType !== 'prensa').length} oficiales
++                  {incident.sources.some((s) => s.recordType === 'prensa') ? ` · ${incident.sources.filter((s) => s.recordType === 'prensa').length} de prensa` : ''})
++                </span>
+               </h3>
+               {incident.sources.length === 0 ? (
+                 <p className="text-sm text-gray-400">Sin fuentes oficiales registradas.</p>
+@@ -230,6 +238,11 @@ export default function IncidentSheet({ incident, onBack }: Props) {
+                             Simulado
+                           </span>
+                         )}
++                        {src.recordType === 'prensa' && (
++                          <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border" style={{ background: '#FFF7ED', color: '#9A3412', borderColor: '#FED7AA' }}>
++                            Prensa · no oficial
++                          </span>
++                        )}
+                       </div>
+                       <p className="text-xs text-gray-600 mb-3 leading-relaxed">{src.description}</p>
+                       <div className="grid grid-cols-3 gap-2 text-[11px] text-gray-500 mb-3">
+@@ -332,8 +345,14 @@ export default function IncidentSheet({ incident, onBack }: Props) {
+                 </div>
+                 <div>
+                   <p className="text-xs text-gray-400 mb-1">Fuentes oficiales</p>
+-                  <p className="text-sm font-medium text-gray-800">{incident.sources.length}</p>
++                  <p className="text-sm font-medium text-gray-800">{incident.sources.filter((s) => s.recordType !== 'prensa').length}</p>
+                 </div>
++                {incident.sources.some((s) => s.recordType === 'prensa') && (
++                  <div>
++                    <p className="text-xs text-gray-400 mb-1">Prensa (no oficial)</p>
++                    <p className="text-sm font-medium text-gray-800">{incident.sources.filter((s) => s.recordType === 'prensa').length}</p>
++                  </div>
++                )}
+                 <div>
+                   <p className="text-xs text-gray-400 mb-1">Observaciones ciudadanas</p>
+                   <p className="text-sm font-medium text-gray-800">{incident.citizenObservations.length}</p>
+diff --git a/a/frontend/src/pages/Monitor.tsx b/b/frontend/src/pages/Monitor.tsx
+index 6728599..7354fee 100644
+--- a/a/frontend/src/pages/Monitor.tsx
++++ b/b/frontend/src/pages/Monitor.tsx
+@@ -14,6 +14,7 @@ import {
+ } from '../data/demoData';
+ import { useIncidents, IncidentApiError } from '../data/incidentsApi';
+ import SimulatedBadge from '../components/SimulatedBadge';
++import ProvenanceBadge from '../components/ProvenanceBadge';
+ 
+ // ─── Colores de marca ─────────────────────────────────────────────────────────
+ const C = {
+@@ -333,7 +334,7 @@ export default function Monitor({ onViewSheet, onBack, initialFilter }: Props) {
+                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                   />
+-                  {displayed.map((inc) => (
++                  {displayed.filter((inc) => Number.isFinite(inc.lat) && Number.isFinite(inc.lng)).map((inc) => (
+                     <CircleMarker
+                       key={inc.id}
+                       center={[inc.lat, inc.lng]}
+@@ -398,6 +399,7 @@ export default function Monitor({ onViewSheet, onBack, initialFilter }: Props) {
+                       {BACKING_LABEL[inc.backing]}
+                     </p>
+                     {inc.simulatedVerification && <div className="-mt-2 mb-3"><SimulatedBadge small /></div>}
++              <div className="-mt-2 mb-3"><ProvenanceBadge incident={inc} small /></div>
+                     <button
+                       onClick={() => onViewSheet(inc.id)}
+                       className="w-full text-xs font-semibold rounded-xl py-2 transition-colors focus:outline-none focus:ring-2 border"
+diff --git a/a/frontend/src/pages/PublicMap.tsx b/b/frontend/src/pages/PublicMap.tsx
+index 024c96c..c476544 100644
+--- a/a/frontend/src/pages/PublicMap.tsx
++++ b/b/frontend/src/pages/PublicMap.tsx
+@@ -18,6 +18,9 @@ import { WRITES_AVAILABLE } from '../data/contributions';
+ import SessionModal from '../components/SessionModal';
+ import ReportFlow from '../components/ReportFlow';
+ import SimulatedBadge from '../components/SimulatedBadge';
++import ProvenanceBadge from '../components/ProvenanceBadge';
++import ProvenanceToggles from '../components/ProvenanceToggles';
++import ContextPanel from '../components/ContextPanel';
+ 
+ // ─── Colores de marca ─────────────────────────────────────────────────────────
+ const C = {
+@@ -128,7 +131,7 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
+     if (!inc) return;
+     setPendingSelect(null);
+     setSelected(inc);
+-    setFlyTarget({ lat: inc.lat, lng: inc.lng, zoom: 11 });
++    if (Number.isFinite(inc.lat) && Number.isFinite(inc.lng)) setFlyTarget({ lat: inc.lat, lng: inc.lng, zoom: 11 });
+   }, [incidents, pendingSelect]);
+   const noDataForDept = selectedDept !== '' && !loading && !hasError && incidents.length === 0;
+ 
+@@ -174,13 +177,15 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
+         </span>
+ 
+         <div className="ml-auto flex items-center gap-2">
++          <ProvenanceToggles />
++          <ContextPanel />
+           {/* Badge fuente de datos */}
+           {source === 'api' && (
+             <span
+               className="hidden sm:inline text-[11px] font-medium px-2 py-0.5 rounded-full border"
+               style={{ background: C.greenLight, color: C.green, borderColor: C.greenBorder }}
+             >
+-              En vivo
++              Datos de la API
+             </span>
+           )}
+           {source === 'demo' && (
+@@ -305,7 +310,8 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
+             {flyTarget && <FlyTo lat={flyTarget.lat} lng={flyTarget.lng} zoom={flyTarget.zoom} />}
+ 
+             {/* Marcadores siempre renderizados — visibles al hacer zoom */}
+-            {!noDataForDept && filtered.map((inc) => (
++            {/* Sin coordenadas (aviso, nombre de lugar) no hay marcador: se ve en la lista. */}
++            {!noDataForDept && filtered.filter((inc) => Number.isFinite(inc.lat) && Number.isFinite(inc.lng)).map((inc) => (
+               <CircleMarker
+                 key={inc.id}
+                 center={[inc.lat, inc.lng]}
+@@ -472,6 +478,7 @@ export default function PublicMap({ onSelectIncident, onOpenMonitor, initialFilt
+                           {BACKING_LABEL[inc.backing]}
+                         </span>
+                         {inc.simulatedVerification && <SimulatedBadge small />}
++                  <ProvenanceBadge incident={inc} small />
+                       </div>
+                     </div>
+                   </div>
+@@ -558,6 +565,7 @@ function IncidentCard({ incident, onViewDetail, onClose }: {
+           {BACKING_LABEL[incident.backing]}
+         </span>
+         {incident.simulatedVerification && <SimulatedBadge />}
++                <ProvenanceBadge incident={incident} />
+       </div>
+       <p className="text-xs mb-4 leading-relaxed line-clamp-3" style={{ color: C.muted }}>{incident.summary}</p>
+       <button

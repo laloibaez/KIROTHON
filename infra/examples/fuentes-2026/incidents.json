@@ -1,0 +1,2578 @@
+{
+  "builtAt": "2026-12-12T00:50:43.233Z",
+  "count": 20,
+  "items": [
+    {
+      "incidentId": "prensa-oyotun-baden-nanchoc-2026-12-10",
+      "slug": "prensa-oyotun-baden-nanchoc-2026-12-10",
+      "category": "emergencia",
+      "title": "Badén Nanchóc intransitable para una ambulancia — Oyotún",
+      "district": "Oyotún",
+      "province": "Chiclayo",
+      "departamento": "Lambayeque",
+      "ubigeo": "140110",
+      "lat": -6.8442,
+      "lng": -79.2984,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 18 registros SINPAD (2003–2024) del distrito Oyotun (UBIGEO 140110). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "badén Nanchóc · distrito de Oyotún (punto estimado del distrito)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "sin_corroboracion",
+      "procedencia": "prensa",
+      "hazard": "desborde",
+      "summary": "Una ambulancia no pudo cruzar el fuerte caudal del badén Nanchóc (distrito de Oyotún, provincia de Chiclayo); la paciente cruzó en un cargador frontal municipal. El alcalde de Oyotún pidió al MTC un puente modular sobre el badén.",
+      "whatIsHappening": "Información de prensa, no oficial. La nota indica alrededor de las 0:30 del jueves 10 de diciembre.",
+      "eventDate": "2026-12-10T00:30:00-05:00",
+      "publishedAt": "2026-12-12T00:27:51.999Z",
+      "retrievedAt": "2026-12-12T00:27:51.999Z",
+      "sources": [
+        {
+          "id": "prensa#lr-2026-12-10-669940",
+          "institution": "La República (prensa, no oficial)",
+          "title": "La República · 2026-12-10",
+          "url": "https://larepublica.pe/sociedad/2026/12/10/lluvias-por-el-nino-continuan-golpeando-varias-regiones-puentes-destruidos-inundaciones-y-millones-de-personas-en-riesgo-669940",
+          "originalId": "lr-2026-12-10-669940",
+          "date": "2026-12-10T00:30:00-05:00",
+          "publishedAt": "2026-12-10T12:35:55-05:00",
+          "retrievedAt": "2026-12-12T00:27:51.999Z",
+          "lastSuccessAt": "2026-12-12T00:27:51.999Z",
+          "description": "Una ambulancia no pudo cruzar el fuerte caudal del badén Nanchóc (distrito de Oyotún, provincia de Chiclayo); la paciente cruzó en un cargador frontal municipal. El alcalde de Oyotún pidió al MTC un puente modular sobre el badén.",
+          "recordType": "prensa",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-10T12:35:55-05:00",
+          "event": "La República publica la nota (prensa, no oficial)."
+        }
+      ],
+      "correlation": {
+        "rule": "Prensa ↔ oficial: mismo distrito, misma familia de peligro y ±1 día.",
+        "reasons": [
+          "Sin reporte COEN compatible en Oyotún (±1 día): queda separado."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Prensa: La República",
+        "institution": "Prensa (no oficial)",
+        "eventLocal": "2026-12-10T00:30:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "context": [],
+        "provinceBySource": [],
+        "originals": [
+          {
+            "kind": "html",
+            "label": "La República (HTML)",
+            "url": "https://larepublica.pe/sociedad/2026/12/10/lluvias-por-el-nino-continuan-golpeando-varias-regiones-puentes-destruidos-inundaciones-y-millones-de-personas-en-riesgo-669940",
+            "capturedAt": "2026-12-12T00:27:51.999Z",
+            "sha256": "2de9c1bbb91cb380d6122f412e11032947c42f9ced1777920770756624cbbb21"
+          }
+        ],
+        "press": [
+          {
+            "medio": "La República",
+            "url": "https://larepublica.pe/sociedad/2026/12/10/lluvias-por-el-nino-continuan-golpeando-varias-regiones-puentes-destruidos-inundaciones-y-millones-de-personas-en-riesgo-669940",
+            "publishedAt": "2026-12-10T12:35:55-05:00",
+            "capturedAt": "2026-12-12T00:27:51.999Z",
+            "sha256": "2de9c1bbb91cb380d6122f412e11032947c42f9ced1777920770756624cbbb21",
+            "hechos": [
+              "Una ambulancia no pudo cruzar el fuerte caudal del badén Nanchóc (distrito de Oyotún, provincia de Chiclayo); la paciente cruzó en un cargador frontal municipal.",
+              "El alcalde de Oyotún pidió al MTC un puente modular sobre el badén."
+            ]
+          }
+        ],
+        "note": "La nota indica alrededor de las 0:30 del jueves 10 de diciembre."
+      }
+    },
+    {
+      "incidentId": "senamhi-aviso-506-2026",
+      "slug": "senamhi-aviso-506-2026",
+      "category": "aviso",
+      "title": "Aviso meteorológico N.° 506 — Precipitaciones En La Costa Norte Y Sierra",
+      "district": "",
+      "province": "",
+      "departamento": "Lambayeque",
+      "ubigeo": null,
+      "lat": null,
+      "lng": null,
+      "scope": "departamento",
+      "precision": "Ámbito: departamentos de posible afectación (Lambayeque incluido los tres días). El nivel por zona está en la capa cartográfica del aviso.",
+      "locationLabel": "Costa norte y sierra · Lambayeque entre los departamentos de posible afectación",
+      "status": "activo",
+      "statusOriginal": "Nivel máximo del aviso: ROJO",
+      "backing": "registro_oficial",
+      "procedencia": "aviso",
+      "hazard": "lluvias",
+      "summary": "SENAMHI emitió el aviso N.° 506 (nivel máximo rojo) el lunes, 07 de diciembre de 2026. Vigencia: miércoles, 09 de diciembre de 2026 a las 00:00 horas – viernes, 11 de diciembre de 2026 a las 23:59 horas.",
+      "whatIsHappening": "Aviso preventivo: pronóstico, no un evento ocurrido. En la costa norte,se esperan lluvias de moderada a extrema intensidad, principalmente en Tumbes y en sectores de la costa interior de Piura.",
+      "eventDate": "2026-12-09T00:00:00-05:00",
+      "publishedAt": "2026-12-12T00:33:20.340Z",
+      "retrievedAt": "2026-12-12T00:33:20.340Z",
+      "sources": [
+        {
+          "id": "senamhi#aviso-506-2026",
+          "institution": "SENAMHI",
+          "title": "Aviso meteorológico N.° 506",
+          "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=aviso-meteorologico-detalle&a=2026&b=506&c=022&d=SENA",
+          "originalId": "AV-506-2026",
+          "date": "2026-12-09T00:00:00-05:00",
+          "publishedAt": "2026-12-07",
+          "retrievedAt": "2026-12-12T00:33:20.340Z",
+          "lastSuccessAt": "2026-12-12T00:33:20.340Z",
+          "description": "Aviso preventivo con ámbito y vigencia.",
+          "recordType": "aviso",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T00:00:00-05:00",
+          "event": "SENAMHI emite el aviso N.° 506."
+        }
+      ],
+      "correlation": null,
+      "extras": {
+        "reportLabel": "Aviso N.° 506 · nivel máximo ROJO · 72 horas",
+        "institution": "SENAMHI",
+        "eventLocal": "2026-12-09T00:00:00-05:00",
+        "scope": "distrito",
+        "vigencia": "miércoles, 09 de diciembre de 2026 a las 00:00 horas → viernes, 11 de diciembre de 2026 a las 23:59 horas",
+        "damages": [],
+        "context": [
+          "Nivel máximo del aviso. El nivel que aplica a cada zona de Lambayeque está en la capa cartográfica (shape) y no se interpreta aquí."
+        ],
+        "provinceBySource": [],
+        "originals": [
+          {
+            "kind": "html",
+            "label": "Página del aviso N.° 506",
+            "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=aviso-meteorologico-detalle&a=2026&b=506&c=022&d=SENA",
+            "capturedAt": "2026-12-12T00:33:20.340Z",
+            "sha256": "c4b1f875e54500c3b855eea936a0d11d8aa89708f80fba0307258f7d5245e802",
+            "bytes": 403451
+          },
+          {
+            "kind": "zip",
+            "label": "Capa cartográfica del día 1 (shape)",
+            "url": "https://idesep.senamhi.gob.pe/geoserver/g_aviso/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=g_aviso:view_aviso&outputFormat=SHAPE-ZIP&viewparams=qry:506_1_2026&cql_filter=cod_even%3C%3E13&format_options=filename:shp_aviso_506_1_2026.zip",
+            "capturedAt": "2026-12-12T00:33:20.340Z",
+            "sha256": "",
+            "bytes": 0
+          },
+          {
+            "kind": "zip",
+            "label": "Capa cartográfica del día 2 (shape)",
+            "url": "https://idesep.senamhi.gob.pe/geoserver/g_aviso/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=g_aviso:view_aviso&outputFormat=SHAPE-ZIP&viewparams=qry:506_2_2026&cql_filter=cod_even%3C%3E13&format_options=filename:shp_aviso_506_2_2026.zip",
+            "capturedAt": "2026-12-12T00:33:20.340Z",
+            "sha256": "",
+            "bytes": 0
+          },
+          {
+            "kind": "zip",
+            "label": "Capa cartográfica del día 3 (shape)",
+            "url": "https://idesep.senamhi.gob.pe/geoserver/g_aviso/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=g_aviso:view_aviso&outputFormat=SHAPE-ZIP&viewparams=qry:506_3_2026&cql_filter=cod_even%3C%3E13&format_options=filename:shp_aviso_506_3_2026.zip",
+            "capturedAt": "2026-12-12T00:33:20.340Z",
+            "sha256": "",
+            "bytes": 0
+          }
+        ],
+        "note": "Un aviso es preventivo: no cuenta como emergencia ocurrida."
+      }
+    },
+    {
+      "incidentId": "coen-lambayeque-2026-12-07",
+      "slug": "coen-lambayeque-2026-12-07",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Lambayeque",
+      "district": "Lambayeque",
+      "province": "Lambayeque",
+      "departamento": "Lambayeque",
+      "ubigeo": "140301",
+      "lat": -6.7027,
+      "lng": -79.91,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 58 registros SINPAD (2003–2024) del distrito Lambayeque (UBIGEO 140301). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Lambayeque, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": "Reporte cerrado por COEN",
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17200 del COEN-INDECI. Hecho: 7/12/2026 09:00 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que causaron daños materiales (infraestructura de transporte) en diversos sectores del centro poblado de Mocce, distrito y provincia de Lambayeque.",
+      "eventDate": "2026-12-07T09:00:00-05:00",
+      "publishedAt": "2026-12-12T00:20:12.938Z",
+      "retrievedAt": "2026-12-12T00:19:46.308Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17200",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17200-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE1.pdf",
+      "sources": [
+        {
+          "id": "coen#preliminar-1225",
+          "institution": "INDECI · COEN",
+          "title": "Reporte preliminar N.° 1225",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1225-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE.pdf",
+          "originalId": "RP-1225",
+          "date": "2026-12-07T09:00:00-05:00",
+          "publishedAt": "2026-12-07T19:55:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:12.938Z",
+          "lastSuccessAt": "2026-12-12T00:20:12.938Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE LAMBAYEQUE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17200",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17200 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17200-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE1.pdf",
+          "originalId": "RC-17200",
+          "date": "2026-12-07T09:00:00-05:00",
+          "publishedAt": "2026-12-10T11:25:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:46.308Z",
+          "lastSuccessAt": "2026-12-12T00:19:46.308Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE LAMBAYEQUE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T19:55:00-05:00",
+          "event": "COEN-INDECI emite el reporte preliminar N.° 1225."
+        },
+        {
+          "date": "2026-12-10T11:25:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17200."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": [
+          "2 reportes COEN del mismo hecho: distrito Lambayeque, ocurrencia 7/12/2026 09:00 horas."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17200 (N.º 1) · 10/12/2026 11:25 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-07T09:00:00-05:00",
+        "scope": "distrito",
+        "damages": [
+          "Vías urbanas afectadas (sin cifras en el reporte) — reporte preliminar N.° 1225",
+          "Vía vecinal afectada (m): 100 — reporte complementario N.° 17200"
+        ],
+        "damagesNotes": [],
+        "context": [
+          "No se reportan daños a la vida y salud de las personas.",
+          "El tránsito vehicular se encuentra restablecido.",
+          "La emergencia sin registro SINPAD."
+        ],
+        "closure": "La emergencia ha sido atendida, se solicita el cierre del presente reporte.",
+        "sinpad": "El reporte indica «Emergencia sin registro SINPAD».",
+        "places": [
+          "Centro Poblado: Mocce"
+        ],
+        "decree": null,
+        "discrepancies": [],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (reporte complementario N.° 17200)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17200)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Lambayeque",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140301)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte preliminar N.° 1225 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1225-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE.pdf",
+            "capturedAt": "2026-12-12T00:20:12.938Z",
+            "sha256": "85946d88cb13f5a4d68a4527342f044643046b49f711e3d267d9ccec1e4ef9c3",
+            "bytes": 458675
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17200 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17200-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE1.pdf",
+            "capturedAt": "2026-12-12T00:19:46.308Z",
+            "sha256": "985529e7efc490ae325380afc7636e6b3dd3f43ed3f096c522cc1a1bc9f2e8c9",
+            "bytes": 663639
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-chiclayo-2026-12-07",
+      "slug": "coen-chiclayo-2026-12-07",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Chiclayo",
+      "district": "Chiclayo",
+      "province": "Chiclayo",
+      "departamento": "Lambayeque",
+      "ubigeo": "140101",
+      "lat": -6.773,
+      "lng": -79.8371,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 118 registros SINPAD (2003–2024) del distrito Chiclayo (UBIGEO 140101). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Chiclayo, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17169 del COEN-INDECI. Hecho: 7/12/2026 04:20 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que ocasionaron daños materiales (infraestructura de transporte, infraestructura de educación y local público) en diferentes calles del distrito y provincia de Chiclayo.",
+      "eventDate": "2026-12-07T04:20:00-05:00",
+      "publishedAt": "2026-12-12T00:20:16.561Z",
+      "retrievedAt": "2026-12-12T00:19:53.959Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17169",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17169-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-3.pdf",
+      "sources": [
+        {
+          "id": "coen#preliminar-1224",
+          "institution": "INDECI · COEN",
+          "title": "Reporte preliminar N.° 1224",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1224-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE.pdf",
+          "originalId": "RP-1224",
+          "date": "2026-12-07T04:20:00-05:00",
+          "publishedAt": "2026-12-07T16:40:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:16.561Z",
+          "lastSuccessAt": "2026-12-12T00:20:16.561Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHICLAYO - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17070",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17070 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17070-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-1.pdf",
+          "originalId": "RC-17070",
+          "date": "2026-12-07T04:20:00-05:00",
+          "publishedAt": "2026-12-07T17:20:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:14.715Z",
+          "lastSuccessAt": "2026-12-12T00:20:14.715Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHICLAYO - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17104",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17104 (N.º 2)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17104-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-2.pdf",
+          "originalId": "RC-17104",
+          "date": "2026-12-07T04:20:00-05:00",
+          "publishedAt": "2026-12-08T06:00:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:09.068Z",
+          "lastSuccessAt": "2026-12-12T00:20:09.068Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHICLAYO - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17169",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17169 (N.º 3)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17169-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-3.pdf",
+          "originalId": "RC-17169",
+          "date": "2026-12-07T04:20:00-05:00",
+          "publishedAt": "2026-12-09T16:55:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:53.959Z",
+          "lastSuccessAt": "2026-12-12T00:19:53.959Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHICLAYO - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T16:40:00-05:00",
+          "event": "COEN-INDECI emite el reporte preliminar N.° 1224."
+        },
+        {
+          "date": "2026-12-07T17:20:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17070."
+        },
+        {
+          "date": "2026-12-08T06:00:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17104."
+        },
+        {
+          "date": "2026-12-09T16:55:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17169."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": [
+          "4 reportes COEN del mismo hecho: distrito Chiclayo, ocurrencia 7/12/2026 04:20 horas."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17169 (N.º 3) · 09/12/2026 16:55 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-07T04:20:00-05:00",
+        "scope": "distrito",
+        "damages": [
+          "Vías urbanas afectadas (sin cifras en el reporte) — reporte preliminar N.° 1224",
+          "Local público afectado (sin cifras en el reporte) — reporte preliminar N.° 1224",
+          "Vías urbanas afectadas (sin cifras en el reporte) — reporte complementario N.° 17070",
+          "Local público afectado (sin cifras en el reporte) — reporte complementario N.° 17070",
+          "Vías urbanas afectadas (sin cifras en el reporte) — reporte complementario N.° 17104",
+          "Local público afectado (sin cifras en el reporte) — reporte complementario N.° 17104",
+          "2 instituciones educativas afectadas — reporte complementario N.° 17104",
+          "Vías urbanas afectadas (sin cifras en el reporte) — reporte complementario N.° 17169",
+          "Local público afectado (sin cifras en el reporte) — reporte complementario N.° 17169",
+          "2 instituciones educativas afectadas — reporte complementario N.° 17169"
+        ],
+        "damagesNotes": [],
+        "context": [
+          "El IEI. N.° 015 Santa María de los Niños: filtraciones de agua y humedad en los techos de las aulas",
+          "IEI. N.° 120 Niños de Jesús: Acumulación de agua de lluvia y barro en las vías de acceso y en el patio del local educativo.",
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "El tránsito se encuentra restringido.",
+          "Emergencia sin registro SINPAD."
+        ],
+        "closure": null,
+        "sinpad": "El reporte indica «Emergencia sin registro SINPAD».",
+        "places": [],
+        "decree": null,
+        "discrepancies": [],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "texto de «Hechos» (reporte complementario N.° 17169)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17169)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Chiclayo",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140101)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte preliminar N.° 1224 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1224-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE.pdf",
+            "capturedAt": "2026-12-12T00:20:16.561Z",
+            "sha256": "90ca3c89b8384f253cee482e877bf37203f9372ce1306e641721cfc337e98986",
+            "bytes": 459600
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17070 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17070-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-1.pdf",
+            "capturedAt": "2026-12-12T00:20:14.715Z",
+            "sha256": "4f0b93b749fe6ed5bb60eaf87034a9fed0b4bffb7feda8894db10030e86ab968",
+            "bytes": 503650
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17104 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17104-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-2.pdf",
+            "capturedAt": "2026-12-12T00:20:09.068Z",
+            "sha256": "c0cc33ce4f5949d4b617b7999e3b4232ffdbcc53a1a7ee5eacc3e5bd31c18c66",
+            "bytes": 848615
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17169 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17169-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-3.pdf",
+            "capturedAt": "2026-12-12T00:19:53.959Z",
+            "sha256": "2af5bef3bda8b885d57fd9ee6e5fa2fb306872565d4f82434151ed0dc55150cb",
+            "bytes": 877795
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-sana-2026-12-07",
+      "slug": "coen-sana-2026-12-07",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Saña",
+      "district": "Saña",
+      "province": "Chiclayo",
+      "departamento": "Lambayeque",
+      "ubigeo": "140115",
+      "lat": -6.9279,
+      "lng": -79.5887,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 41 registros SINPAD (2003–2024) del distrito Saña (UBIGEO 140115). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Saña, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": "Reporte cerrado por COEN",
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17204 del COEN-INDECI. Hecho: 07/12/2026 02:30 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que incrementaron el caudal del río Zaña, generando una erosión fluvial e inundación por desborde de río que causó daños materiales (vivienda e infraestructura de transporte) en diferentes caseríos del distrito de Saña, provincia de Lambayeque.",
+      "eventDate": "2026-12-07T02:30:00-05:00",
+      "publishedAt": "2026-12-12T00:20:23.926Z",
+      "retrievedAt": "2026-12-12T00:19:44.485Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17204",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17204-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE-1.pdf",
+      "sources": [
+        {
+          "id": "coen#preliminar-1222",
+          "institution": "INDECI · COEN",
+          "title": "Reporte preliminar N.° 1222",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1222-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE.pdf",
+          "originalId": "RP-1222",
+          "date": "2026-12-07T02:30:00-05:00",
+          "publishedAt": "2026-12-07T11:30:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:23.926Z",
+          "lastSuccessAt": "2026-12-12T00:20:23.926Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE SAÑA - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17204",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17204 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17204-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE-1.pdf",
+          "originalId": "RC-17204",
+          "date": "2026-12-07T02:30:00-05:00",
+          "publishedAt": "2026-12-10T13:00:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:44.485Z",
+          "lastSuccessAt": "2026-12-12T00:19:44.485Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE SAÑA - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T11:30:00-05:00",
+          "event": "COEN-INDECI emite el reporte preliminar N.° 1222."
+        },
+        {
+          "date": "2026-12-10T13:00:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17204."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": [
+          "2 reportes COEN del mismo hecho: distrito Saña, ocurrencia 07/12/2026 02:30 horas."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17204 (N.º 1) · 10/12/2026 13:00 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-07T02:30:00-05:00",
+        "scope": "distrito",
+        "damages": [
+          "Vivienda (sin cifras en el reporte) — reporte preliminar N.° 1222",
+          "Vía vecinal (sin cifras en el reporte) — reporte preliminar N.° 1222",
+          "Puente artesanal (sin cifras en el reporte) — reporte preliminar N.° 1222",
+          "Vía vecinal afectada (m): 50 — reporte complementario N.° 17204"
+        ],
+        "damagesNotes": [],
+        "context": [
+          "No se reportan daños a la vida y salud de las personas.",
+          "El tránsito se encuentra restablecido.",
+          "Emergencia sin registro SINPAD."
+        ],
+        "closure": "La emergencia ha sido atendida, se solicita el cierre del presente reporte.",
+        "sinpad": "El reporte indica «Emergencia sin registro SINPAD».",
+        "places": [],
+        "decree": "declarado en Estado de Emergencia mediante Decreto Supremo N° 149-2026-PCM, por peligro inminente ante intensas precipitaciones pluviales asociadas al Fenómeno El Niño 2026-2027, vigente del 3 de noviembre al 1 de enero 2027.",
+        "discrepancies": [],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (reporte complementario N.° 17204)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17204)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Chiclayo",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140115)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte preliminar N.° 1222 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1222-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE.pdf",
+            "capturedAt": "2026-12-12T00:20:23.926Z",
+            "sha256": "551af578dfb669afeae047b2834d1d2ef701f40513bafd177285d8a0afe3ecaa",
+            "bytes": 496895
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17204 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17204-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE-1.pdf",
+            "capturedAt": "2026-12-12T00:19:44.485Z",
+            "sha256": "050c28b895e69221484b833b9f979354c84fa8cc943bb4cfad4e5db2d9a61867",
+            "bytes": 402730
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "prensa-caserios-la-leche-motupe-2026-12-07",
+      "slug": "prensa-caserios-la-leche-motupe-2026-12-07",
+      "category": "emergencia",
+      "title": "Caseríos incomunicados por la crecida de los ríos La Leche y Motupe",
+      "district": "",
+      "province": "",
+      "departamento": "Lambayeque",
+      "ubigeo": null,
+      "lat": null,
+      "lng": null,
+      "scope": "lugar",
+      "precision": "Solo nombre de lugar; la fuente no indica distrito ni coordenadas. No se dibuja en el mapa.",
+      "coordEstimated": false,
+      "locationLabel": "caseríos San Luis, Huaca Bandera, Félix Gil Mayanga, San Pablo, Los Siesquenes y Santa Isabel · sin distrito en la fuente",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "sin_corroboracion",
+      "procedencia": "prensa",
+      "hazard": "desborde",
+      "summary": "Varios caseríos permanecían incomunicados por el aumento del caudal de los ríos La Leche y Motupe: San Luis, Huaca Bandera, Félix Gil Mayanga, San Pablo, Los Siesquenes y Santa Isabel. La nota no indica el distrito.",
+      "whatIsHappening": "Información de prensa, no oficial. La nota dice «actualmente» en su publicación del 7 de diciembre. Se usa esa fecha.",
+      "eventDate": "2026-12-07T00:00:00-05:00",
+      "publishedAt": "2026-12-12T00:27:49.777Z",
+      "retrievedAt": "2026-12-12T00:27:49.777Z",
+      "sources": [
+        {
+          "id": "prensa#lr-2026-12-07-356440",
+          "institution": "La República (prensa, no oficial)",
+          "title": "La República · 2026-12-07",
+          "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+          "originalId": "lr-2026-12-07-356440",
+          "date": "2026-12-07T00:00:00-05:00",
+          "publishedAt": "2026-12-07T09:16:49-05:00",
+          "retrievedAt": "2026-12-12T00:27:49.777Z",
+          "lastSuccessAt": "2026-12-12T00:27:49.777Z",
+          "description": "Varios caseríos permanecían incomunicados por el aumento del caudal de los ríos La Leche y Motupe: San Luis, Huaca Bandera, Félix Gil Mayanga, San Pablo, Los Siesquenes y Santa Isabel. La nota no indica el distrito.",
+          "recordType": "prensa",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T09:16:49-05:00",
+          "event": "La República publica la nota (prensa, no oficial)."
+        }
+      ],
+      "correlation": {
+        "rule": "Prensa ↔ oficial: mismo distrito, misma familia de peligro y ±1 día.",
+        "reasons": [
+          "La fuente no indica distrito: no se puede correlacionar y queda separado."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Prensa: La República",
+        "institution": "Prensa (no oficial)",
+        "eventLocal": "2026-12-07T00:00:00-05:00",
+        "scope": "lugar",
+        "damages": [],
+        "context": [],
+        "provinceBySource": [],
+        "originals": [
+          {
+            "kind": "html",
+            "label": "La República (HTML)",
+            "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+            "capturedAt": "2026-12-12T00:27:49.777Z",
+            "sha256": "874e4a353c443d009a3b5a142054315da3224290af2af6b9cc9fb1feda638eb6"
+          }
+        ],
+        "press": [
+          {
+            "medio": "La República",
+            "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+            "publishedAt": "2026-12-07T09:16:49-05:00",
+            "capturedAt": "2026-12-12T00:27:49.777Z",
+            "sha256": "874e4a353c443d009a3b5a142054315da3224290af2af6b9cc9fb1feda638eb6",
+            "hechos": [
+              "Varios caseríos permanecían incomunicados por el aumento del caudal de los ríos La Leche y Motupe: San Luis, Huaca Bandera, Félix Gil Mayanga, San Pablo, Los Siesquenes y Santa Isabel. La nota no indica el distrito."
+            ]
+          }
+        ],
+        "note": "La nota dice «actualmente» en su publicación del 7 de diciembre. Se usa esa fecha."
+      }
+    },
+    {
+      "incidentId": "coen-pimentel-2026-12-06",
+      "slug": "coen-pimentel-2026-12-06",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Pimentel",
+      "district": "Pimentel",
+      "province": "Chiclayo",
+      "departamento": "Lambayeque",
+      "ubigeo": "140112",
+      "lat": -6.8262,
+      "lng": -79.925,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 51 registros SINPAD (2003–2024) del distrito Pimentel (UBIGEO 140112). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Pimentel, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17157 del COEN-INDECI. Hecho: 6/12/2026 23:00 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que causaron daños materiales (viviendas) en el sector Provivienda, distrito de Pimentel, provincia de Chiclayo.",
+      "eventDate": "2026-12-06T23:00:00-05:00",
+      "publishedAt": "2026-12-12T00:20:11.063Z",
+      "retrievedAt": "2026-12-12T00:20:03.342Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17157",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17157-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-2.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17097",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17097 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17097-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-1.pdf",
+          "originalId": "RC-17097",
+          "date": "2026-12-06T23:00:00-05:00",
+          "publishedAt": "2026-12-07T23:20:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:11.063Z",
+          "lastSuccessAt": "2026-12-12T00:20:11.063Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE PIMENTEL - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17157",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17157 (N.º 2)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17157-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-2.pdf",
+          "originalId": "RC-17157",
+          "date": "2026-12-06T23:00:00-05:00",
+          "publishedAt": "2026-12-09T12:10:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:03.342Z",
+          "lastSuccessAt": "2026-12-12T00:20:03.342Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE PIMENTEL - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T23:20:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17097."
+        },
+        {
+          "date": "2026-12-09T12:10:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17157."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": [
+          "2 reportes COEN del mismo hecho: distrito Pimentel, ocurrencia 6/12/2026 23:00 horas."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17157 (N.º 2) · 09/12/2026 12:10 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-06T23:00:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "damagesNotes": [
+          "Cuadro de daños con un valor cuya etiqueta no nombra el objeto afectado o tiene varias columnas: no se interpreta. Ver el PDF original.",
+          "Cuadro de daños con 2 valores en varias columnas: el texto extraído del PDF no conserva la estructura de la tabla y no se interpreta. Ver el PDF original."
+        ],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "Emergencia registrada con código SINPAD N.º 277044 o Evaluación rápida: pendiente de enviar al alcalde o Empadronamiento: pendiente de enviar al alcalde"
+        ],
+        "closure": null,
+        "sinpad": "Código SINPAD citado en el reporte: 277044. No aparece en la capa pública de SINPAD (último registro de Lambayeque: 2024).",
+        "places": [
+          "Sector: Provivienda"
+        ],
+        "decree": null,
+        "discrepancies": [
+          "Reporte complementario N.° 17097: Fecha del hecho en el texto: 6/12/2026 23:00 h. La vista fotográfica del anexo está rotulada «7 DIC 2026». Trama no resuelve la diferencia.",
+          "Reporte complementario N.° 17157: Fecha del hecho en el texto: 6/12/2026 23:00 h. La vista fotográfica del anexo está rotulada «7 DIC 2026». Trama no resuelve la diferencia."
+        ],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "texto de «Hechos» (reporte complementario N.° 17157)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17157)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Chiclayo",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140112)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17097 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17097-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-1.pdf",
+            "capturedAt": "2026-12-12T00:20:11.063Z",
+            "sha256": "f40b7838448904181a3198cc4b41f99dd71465d48bf9fc0ccfd5a3b329e3bb95",
+            "bytes": 791219
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17157 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17157-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-2.pdf",
+            "capturedAt": "2026-12-12T00:20:03.342Z",
+            "sha256": "d92fccfa84a3f30a1ed787872c68f102ac3e6e957b0be0dd84b7d00115bf4b92",
+            "bytes": 798432
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-pitipo-2026-12-06",
+      "slug": "coen-pitipo-2026-12-06",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Pítipo",
+      "district": "Pítipo",
+      "province": "Ferreñafe",
+      "departamento": "Lambayeque",
+      "ubigeo": "140205",
+      "lat": -6.538,
+      "lng": -79.741,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 27 registros SINPAD (2003–2024) del distrito Pitipo (UBIGEO 140205). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Pítipo, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17108 del COEN-INDECI. Hecho: 6/12/2026 22:10 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que ocasionaron el incremento del caudal y posterior desborde del canal Taymi Nuevo, ocasionando daños materiales (vivienda, infraestructura de educación e infraestructura de transporte) en el sector Los Aguilares - La Zaranda, distrito de Pítipo, provincia de Ferreñafe.",
+      "eventDate": "2026-12-06T22:10:00-05:00",
+      "publishedAt": "2026-12-12T00:20:18.389Z",
+      "retrievedAt": "2026-12-12T00:20:07.062Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17108",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17108-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE-1.pdf",
+      "sources": [
+        {
+          "id": "coen#preliminar-1223",
+          "institution": "INDECI · COEN",
+          "title": "Reporte preliminar N.° 1223",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1223-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE.pdf",
+          "originalId": "RP-1223",
+          "date": "2026-12-06T22:10:00-05:00",
+          "publishedAt": "2026-12-07T13:35:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:18.389Z",
+          "lastSuccessAt": "2026-12-12T00:20:18.389Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE PÍTIPO - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17108",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17108 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17108-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE-1.pdf",
+          "originalId": "RC-17108",
+          "date": "2026-12-06T22:10:00-05:00",
+          "publishedAt": "2026-12-08T06:55:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:07.062Z",
+          "lastSuccessAt": "2026-12-12T00:20:07.062Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE PÍTIPO - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "prensa#lr-2026-12-07-356440",
+          "institution": "La República (prensa, no oficial)",
+          "title": "La República · 2026-12-07",
+          "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+          "originalId": "lr-2026-12-07-356440",
+          "date": "2026-12-06T00:00:00-05:00",
+          "publishedAt": "2026-12-07T09:16:49-05:00",
+          "retrievedAt": "2026-12-12T00:27:49.777Z",
+          "lastSuccessAt": "2026-12-12T00:27:49.777Z",
+          "description": "En Pítipo (provincia de Ferreñafe) se desbordó el canal Taymi Nuevo a la altura de la compuerta Cachinche.",
+          "recordType": "prensa",
+          "isSimulated": false
+        },
+        {
+          "id": "prensa#rpp-1721602",
+          "institution": "RPP Noticias (prensa, no oficial)",
+          "title": "RPP Noticias · 2026-12-07",
+          "url": "https://rpp.pe/peru/lambayeque/lambayeque-desborde-del-canal-taymi-nuevo-y-lluvias-en-pitipo-noticia-1721602",
+          "originalId": "rpp-1721602",
+          "date": "2026-12-06T00:00:00-05:00",
+          "publishedAt": "2026-12-07T00:19:32-05:00",
+          "retrievedAt": "2026-12-12T00:29:11.727Z",
+          "lastSuccessAt": "2026-12-12T00:29:11.727Z",
+          "description": "El COED de Pítipo informó el desborde del canal Taymi Nuevo en el sector Cachinche. Se reportaron daños en una vivienda del sector Los Aguilares, en La Zaranda (centro poblado de Batangrande).",
+          "recordType": "prensa",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T13:35:00-05:00",
+          "event": "COEN-INDECI emite el reporte preliminar N.° 1223."
+        },
+        {
+          "date": "2026-12-08T06:55:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17108."
+        },
+        {
+          "date": "2026-12-07T09:16:49-05:00",
+          "event": "La República publica una nota sobre el mismo hecho (prensa, no oficial)."
+        },
+        {
+          "date": "2026-12-07T00:19:32-05:00",
+          "event": "RPP Noticias publica una nota sobre el mismo hecho (prensa, no oficial)."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": [
+          "2 reportes COEN del mismo hecho: distrito Pítipo, ocurrencia 6/12/2026 22:10 horas.",
+          "Prensa vinculada (La República, RPP Noticias): mismo distrito (Pítipo), peligro compatible (Desborde / Lluvias intensas), fecha del hecho a 0.9 días."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17108 (N.º 1) · 08/12/2026 06:55 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-06T22:10:00-05:00",
+        "scope": "distrito",
+        "damages": [
+          "Vivienda (sin cifras en el reporte) — reporte preliminar N.° 1223",
+          "Vías (sin cifras en el reporte) — reporte preliminar N.° 1223",
+          "Vivienda (sin cifras en el reporte) — reporte complementario N.° 17108",
+          "1 institución educativa afectada — reporte complementario N.° 17108",
+          "Vías (sin cifras en el reporte) — reporte complementario N.° 17108"
+        ],
+        "damagesNotes": [],
+        "context": [
+          "IEI. N.° 372 Mochumí Viejo: Afectaciones a consecuencia de las lluvias en el cerco perimétrico, las vías de acceso y deterioro en la base de un muro del local.",
+          "No se reportan daños a la vida y salud de las personas.",
+          "El tránsito se encuentra restringido.",
+          "Emergencia sin registro SINPAD."
+        ],
+        "closure": null,
+        "sinpad": "El reporte indica «Emergencia sin registro SINPAD».",
+        "places": [
+          "Sector: Los Aguilares- La Zaranda"
+        ],
+        "decree": "declarado en Estado de Emergencia mediante el Decreto Supremo N° 149-2026-PCM, por peligro inminente ante intensas precipitaciones pluviales asociadas al Fenómeno El Niño del 3 de noviembre de 2026 al 1 de enero de 2027 3.",
+        "discrepancies": [
+          "Reporte complementario N.° 17108: Fecha del hecho en el texto: 6/12/2026 22:10 h. La vista fotográfica del anexo está rotulada «7 DIC 2026». Trama no resuelve la diferencia."
+        ],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Ferreñafe",
+            "where": "texto de «Hechos» (reporte complementario N.° 17108)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Ferreñafe",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17108)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Ferreñafe",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140205)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte preliminar N.° 1223 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1223-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE.pdf",
+            "capturedAt": "2026-12-12T00:20:18.389Z",
+            "sha256": "49b4dfef8782d096afac9eacc795dc09d9a3419109a27415eca5128b3b44da7a",
+            "bytes": 530376
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17108 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17108-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE-1.pdf",
+            "capturedAt": "2026-12-12T00:20:07.062Z",
+            "sha256": "2cf9e0461532fd2987c196daf5c8bccad80cd11daff1d1897a6e5678dda1cbbe",
+            "bytes": 677997
+          }
+        ],
+        "press": [
+          {
+            "medio": "La República",
+            "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+            "publishedAt": "2026-12-07T09:16:49-05:00",
+            "capturedAt": "2026-12-12T00:27:49.777Z",
+            "sha256": "874e4a353c443d009a3b5a142054315da3224290af2af6b9cc9fb1feda638eb6",
+            "hechos": [
+              "En Pítipo (provincia de Ferreñafe) se desbordó el canal Taymi Nuevo a la altura de la compuerta Cachinche."
+            ]
+          },
+          {
+            "medio": "RPP Noticias",
+            "url": "https://rpp.pe/peru/lambayeque/lambayeque-desborde-del-canal-taymi-nuevo-y-lluvias-en-pitipo-noticia-1721602",
+            "publishedAt": "2026-12-07T00:19:32-05:00",
+            "capturedAt": "2026-12-12T00:29:11.727Z",
+            "sha256": "ae8bf1880582e319043f9ff0b7c7b5f062283e401bdeeab0c72224c52b9e76ed",
+            "hechos": [
+              "El COED de Pítipo informó el desborde del canal Taymi Nuevo en el sector Cachinche.",
+              "Se reportaron daños en una vivienda del sector Los Aguilares, en La Zaranda (centro poblado de Batangrande)."
+            ]
+          }
+        ],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-morrope-2026-12-06",
+      "slug": "coen-morrope-2026-12-06",
+      "category": "emergencia",
+      "title": "Inundación por desborde de río — Mórrope",
+      "district": "Mórrope",
+      "province": "Lambayeque",
+      "departamento": "Lambayeque",
+      "ubigeo": "140306",
+      "lat": -6.5287,
+      "lng": -79.9993,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 47 registros SINPAD (2003–2024) del distrito Morrope (UBIGEO 140306). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Mórrope, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "desborde",
+      "summary": "Reporte complementario N.° 17224 del COEN-INDECI. Hecho: 6/12/2026 21:00 horas.",
+      "whatIsHappening": "A consecuencias de las lluvias intensas en la zona se registró el incremento del caudal y posterior desborde del río La Leche, causando una inundación que provocó daños materiales (vivienda e infraestructura de transporte) y a sectores diversos (agricultura) en el distrito de Mórrope, provincia de Lambayeque.",
+      "eventDate": "2026-12-06T21:00:00-05:00",
+      "publishedAt": "2026-12-12T00:19:42.663Z",
+      "retrievedAt": "2026-12-12T00:19:42.663Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17224",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17224-10DIC2026-INUNDACION-POR-DESBORDE-DE-RIO-EN-EL-DISTRITO-DE-MORROPE-LAMBAYEQUE-1.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17224",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17224 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17224-10DIC2026-INUNDACION-POR-DESBORDE-DE-RIO-EN-EL-DISTRITO-DE-MORROPE-LAMBAYEQUE-1.pdf",
+          "originalId": "RC-17224",
+          "date": "2026-12-06T21:00:00-05:00",
+          "publishedAt": "2026-12-10T21:10:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:42.663Z",
+          "lastSuccessAt": "2026-12-12T00:19:42.663Z",
+          "description": "INUNDACIÓN POR DESBORDE DE RÍO EN EL DISTRITO DE MÓRROPE – LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-10T21:10:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17224."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": []
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17224 (N.º 1) · 10/12/2026 21:10 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-06T21:00:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "damagesNotes": [
+          "Cuadro de daños con 3 valores en varias columnas: el texto extraído del PDF no conserva la estructura de la tabla y no se interpreta. Ver el PDF original."
+        ],
+        "context": [
+          "No se reporta daños a la vida y a la salud de las personas.",
+          "Se reportan daños a viviendas.",
+          "Se registran vías vecinales afectadas.",
+          "Se reportan afectación de medios de vida (cultivos).",
+          "Emergencia registrada con SINPAD N° 277085. (Formularios: Evaluación Rápida, Empadronamientos y Daños Diversos se encuentran pendientes de enviar al alcalde)."
+        ],
+        "closure": null,
+        "sinpad": null,
+        "places": [],
+        "decree": null,
+        "discrepancies": [
+          "Reporte complementario N.° 17224: Fecha del hecho en el texto: 6/12/2026 21:00 h. La vista fotográfica del anexo está rotulada «08 DIC 2026». Trama no resuelve la diferencia."
+        ],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (reporte complementario N.° 17224)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Lambayeque",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140306)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17224 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17224-10DIC2026-INUNDACION-POR-DESBORDE-DE-RIO-EN-EL-DISTRITO-DE-MORROPE-LAMBAYEQUE-1.pdf",
+            "capturedAt": "2026-12-12T00:19:42.663Z",
+            "sha256": "f7641e121beedf97cb7f0ea1c7f503bda1793a959a5c311ca2dde5104cca0154",
+            "bytes": 489395
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-pacora-2026-12-06",
+      "slug": "coen-pacora-2026-12-06",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Pacora",
+      "district": "Pacora",
+      "province": "Lambayeque",
+      "departamento": "Lambayeque",
+      "ubigeo": "140309",
+      "lat": -6.4323,
+      "lng": -79.8426,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 29 registros SINPAD (2003–2024) del distrito Pacora (UBIGEO 140309). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Pacora, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17172 del COEN-INDECI. Hecho: 6/12/2026 15:25 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que ocasionaron daños materiales (viviendas, infraestructura de educación y transporte) en diversos sectores del distrito de Pacora, provincia de Lambayeque.",
+      "eventDate": "2026-12-06T15:25:00-05:00",
+      "publishedAt": "2026-12-12T00:20:22.092Z",
+      "retrievedAt": "2026-12-12T00:19:48.276Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17172",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17172-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-3.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17063",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17063 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17063-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-1.pdf",
+          "originalId": "RC-17063",
+          "date": "2026-12-06T15:25:00-05:00",
+          "publishedAt": "2026-12-07T15:40:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:22.092Z",
+          "lastSuccessAt": "2026-12-12T00:20:22.092Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE PACORA - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17109",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17109 (N.º 2)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17109-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-2.pdf",
+          "originalId": "RC-17109",
+          "date": "2026-12-06T15:25:00-05:00",
+          "publishedAt": "2026-12-08T07:00:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:05.223Z",
+          "lastSuccessAt": "2026-12-12T00:20:05.223Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE PACORA - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17172",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17172 (N.º 3)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17172-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-3.pdf",
+          "originalId": "RC-17172",
+          "date": "2026-12-06T15:25:00-05:00",
+          "publishedAt": "2026-12-09T17:10:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:48.276Z",
+          "lastSuccessAt": "2026-12-12T00:19:48.276Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE PACORA - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "prensa#lr-2026-12-07-356440",
+          "institution": "La República (prensa, no oficial)",
+          "title": "La República · 2026-12-07",
+          "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+          "originalId": "lr-2026-12-07-356440",
+          "date": "2026-12-06T00:00:00-05:00",
+          "publishedAt": "2026-12-07T09:16:49-05:00",
+          "retrievedAt": "2026-12-12T00:27:49.777Z",
+          "lastSuccessAt": "2026-12-12T00:27:49.777Z",
+          "description": "Las lluvias inundaron cerca del 90 % de las viviendas del centro de Pacora (provincia de Lambayeque), según el alcalde electo citado por Andina.",
+          "recordType": "prensa",
+          "isSimulated": false
+        },
+        {
+          "id": "prensa#andina-1102864",
+          "institution": "Agencia Andina (prensa, no oficial)",
+          "title": "Agencia Andina · 2026-12-07",
+          "url": "https://andina.pe/agencia/noticia-emergencia-lambayeque-lluvias-intensas-inundan-cerca-del-90-viviendas-pacora-1102864.aspx",
+          "originalId": "andina-1102864",
+          "date": "2026-12-06T00:00:00-05:00",
+          "publishedAt": "2026-12-07",
+          "retrievedAt": "2026-12-12T00:28:55.676Z",
+          "lastSuccessAt": "2026-12-12T00:28:55.676Z",
+          "description": "El alcalde electo de Pacora, Víctor Becerra, informó que cerca del 90 % de las viviendas del centro resultó inundado el domingo 6. El agua llegó hasta las rodillas en algunas calles; el distrito contaba con cuatro motobombas.",
+          "recordType": "prensa",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T15:40:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17063."
+        },
+        {
+          "date": "2026-12-08T07:00:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17109."
+        },
+        {
+          "date": "2026-12-09T17:10:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17172."
+        },
+        {
+          "date": "2026-12-07T09:16:49-05:00",
+          "event": "La República publica una nota sobre el mismo hecho (prensa, no oficial)."
+        },
+        {
+          "date": "2026-12-07",
+          "event": "Agencia Andina publica una nota sobre el mismo hecho (prensa, no oficial)."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": [
+          "3 reportes COEN del mismo hecho: distrito Pacora, ocurrencia 6/12/2026 15:25 horas.",
+          "Prensa vinculada (La República, Agencia Andina): mismo distrito (Pacora), peligro compatible (Inundación / Lluvias intensas), fecha del hecho a 0.6 días."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17172 (N.º 3) · 09/12/2026 17:10 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-06T15:25:00-05:00",
+        "scope": "distrito",
+        "damages": [
+          "Viviendas afectadas (sin cifras en el reporte) — reporte complementario N.° 17063",
+          "Vías afectadas (sin cifras en el reporte) — reporte complementario N.° 17063",
+          "Viviendas afectadas (sin cifras en el reporte) — reporte complementario N.° 17109",
+          "Institución educativa (sin cifras en el reporte) — reporte complementario N.° 17109",
+          "Vías afectadas (sin cifras en el reporte) — reporte complementario N.° 17109",
+          "Viviendas afectadas (sin cifras en el reporte) — reporte complementario N.° 17172",
+          "Institución educativa (sin cifras en el reporte) — reporte complementario N.° 17172",
+          "Vías afectadas (sin cifras en el reporte) — reporte complementario N.° 17172"
+        ],
+        "damagesNotes": [],
+        "context": [
+          "IE. N.° 10202 Virgen de la Paz: Acumulación de agua de lluvia dentro del local educativo, afectando específicamente el patio y las vías de acceso.",
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "El tránsito se encuentra restringido.",
+          "La emergencia fue registrada con código SINPAD N.° 277009."
+        ],
+        "closure": null,
+        "sinpad": "Código SINPAD citado en el reporte: 277009. No aparece en la capa pública de SINPAD (último registro de Lambayeque: 2024).",
+        "places": [],
+        "decree": null,
+        "discrepancies": [
+          "Reporte complementario N.° 17109: Fecha del hecho en el texto: 6/12/2026 15:25 h. La vista fotográfica del anexo está rotulada «7 DIC 2026». Trama no resuelve la diferencia.",
+          "Reporte complementario N.° 17172: Fecha del hecho en el texto: 6/12/2026 15:25 h. La vista fotográfica del anexo está rotulada «7 DIC 2026». Trama no resuelve la diferencia."
+        ],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (reporte complementario N.° 17172)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17172)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Lambayeque",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140309)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17063 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17063-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-1.pdf",
+            "capturedAt": "2026-12-12T00:20:22.092Z",
+            "sha256": "031c247dee1e9ae3c1301bf5714bb36348e0c0b2898c7661b973ecce02d4ffc3",
+            "bytes": 449724
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17109 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17109-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-2.pdf",
+            "capturedAt": "2026-12-12T00:20:05.223Z",
+            "sha256": "4bc11f1fc29546552978804b20adc91cc4568c5cef3681a80146243fcf76d993",
+            "bytes": 468692
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17172 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17172-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-3.pdf",
+            "capturedAt": "2026-12-12T00:19:48.276Z",
+            "sha256": "d5cfb0f00f35c28ae83092f11c67a4b3d9599d88f63887a98996818bae0a9922",
+            "bytes": 766407
+          }
+        ],
+        "press": [
+          {
+            "medio": "La República",
+            "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+            "publishedAt": "2026-12-07T09:16:49-05:00",
+            "capturedAt": "2026-12-12T00:27:49.777Z",
+            "sha256": "874e4a353c443d009a3b5a142054315da3224290af2af6b9cc9fb1feda638eb6",
+            "hechos": [
+              "Las lluvias inundaron cerca del 90 % de las viviendas del centro de Pacora (provincia de Lambayeque), según el alcalde electo citado por Andina."
+            ]
+          },
+          {
+            "medio": "Agencia Andina",
+            "url": "https://andina.pe/agencia/noticia-emergencia-lambayeque-lluvias-intensas-inundan-cerca-del-90-viviendas-pacora-1102864.aspx",
+            "publishedAt": "2026-12-07",
+            "capturedAt": "2026-12-12T00:28:55.676Z",
+            "sha256": "3900a793a3b47ba0f34fae0efa5f3752dfea06ec0f3b494b50392ea84cb5e245",
+            "hechos": [
+              "El alcalde electo de Pacora, Víctor Becerra, informó que cerca del 90 % de las viviendas del centro resultó inundado el domingo 6.",
+              "El agua llegó hasta las rodillas en algunas calles; el distrito contaba con cuatro motobombas."
+            ]
+          }
+        ],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "prensa-rio-loco-2026-12-06",
+      "slug": "prensa-rio-loco-2026-12-06",
+      "category": "emergencia",
+      "title": "Activación del río Loco",
+      "district": "",
+      "province": "",
+      "departamento": "Lambayeque",
+      "ubigeo": null,
+      "lat": null,
+      "lng": null,
+      "scope": "lugar",
+      "precision": "Solo nombre de lugar; la fuente no indica distrito ni coordenadas. No se dibuja en el mapa.",
+      "coordEstimated": false,
+      "locationLabel": "río Loco · sin distrito en la fuente",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "sin_corroboracion",
+      "procedencia": "prensa",
+      "hazard": "lluvias",
+      "summary": "Se activó el río Loco y las autoridades mantienen el monitoreo hidrológico. La nota no indica el distrito.",
+      "whatIsHappening": "Información de prensa, no oficial. La nota lo menciona entre los efectos de las lluvias del 6 de diciembre, sin hora ni distrito.",
+      "eventDate": "2026-12-06T00:00:00-05:00",
+      "publishedAt": "2026-12-12T00:27:49.777Z",
+      "retrievedAt": "2026-12-12T00:27:49.777Z",
+      "sources": [
+        {
+          "id": "prensa#lr-2026-12-07-356440",
+          "institution": "La República (prensa, no oficial)",
+          "title": "La República · 2026-12-07",
+          "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+          "originalId": "lr-2026-12-07-356440",
+          "date": "2026-12-06T00:00:00-05:00",
+          "publishedAt": "2026-12-07T09:16:49-05:00",
+          "retrievedAt": "2026-12-12T00:27:49.777Z",
+          "lastSuccessAt": "2026-12-12T00:27:49.777Z",
+          "description": "Se activó el río Loco y las autoridades mantienen el monitoreo hidrológico. La nota no indica el distrito.",
+          "recordType": "prensa",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-07T09:16:49-05:00",
+          "event": "La República publica la nota (prensa, no oficial)."
+        }
+      ],
+      "correlation": {
+        "rule": "Prensa ↔ oficial: mismo distrito, misma familia de peligro y ±1 día.",
+        "reasons": [
+          "La fuente no indica distrito: no se puede correlacionar y queda separado."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Prensa: La República",
+        "institution": "Prensa (no oficial)",
+        "eventLocal": "2026-12-06T00:00:00-05:00",
+        "scope": "lugar",
+        "damages": [],
+        "context": [],
+        "provinceBySource": [],
+        "originals": [
+          {
+            "kind": "html",
+            "label": "La República (HTML)",
+            "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+            "capturedAt": "2026-12-12T00:27:49.777Z",
+            "sha256": "874e4a353c443d009a3b5a142054315da3224290af2af6b9cc9fb1feda638eb6"
+          }
+        ],
+        "press": [
+          {
+            "medio": "La República",
+            "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+            "publishedAt": "2026-12-07T09:16:49-05:00",
+            "capturedAt": "2026-12-12T00:27:49.777Z",
+            "sha256": "874e4a353c443d009a3b5a142054315da3224290af2af6b9cc9fb1feda638eb6",
+            "hechos": [
+              "Se activó el río Loco y las autoridades mantienen el monitoreo hidrológico. La nota no indica el distrito."
+            ]
+          }
+        ],
+        "note": "La nota lo menciona entre los efectos de las lluvias del 6 de diciembre, sin hora ni distrito."
+      }
+    },
+    {
+      "incidentId": "coen-chongoyape-2026-12-02",
+      "slug": "coen-chongoyape-2026-12-02",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Chongoyape",
+      "district": "Chongoyape",
+      "province": "Chiclayo",
+      "departamento": "Lambayeque",
+      "ubigeo": "140102",
+      "lat": -6.6433,
+      "lng": -79.385,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 15 registros SINPAD (2003–2024) del distrito Chongoyape (UBIGEO 140102). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Chongoyape, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17252 del COEN-INDECI. Hecho: 02/12/2026 19:00 horas.",
+      "whatIsHappening": "A consecuencia de las lluvias intensas, se produjo la activación de quebradas causando daños materiales (infraestructura de transporte) en la Red Vial Nacional, sector Juana Ríos, distrito de Chongoyape, provincia de Chiclayo. 30/11/2026 05:00 horas A consecuencia de las lluvias intensas, se registraron daños materiales (infraestructura de transporte) en el baden Juana Ríos del distrito de Chongoyape, provincia de Chiclayo 26/11/2026 16:30 horas Las lluvias intensas activaron las quebradas Chiriquipe, Yaipon y Majin causando daños materiales (infraestructura de transporte) en el badén Juana Ríos, km 63 de la carretera Chiclayo - Chongoyape, distrito de Chongoyape, provincia de Chiclayo.",
+      "eventDate": "2026-12-02T19:00:00-05:00",
+      "publishedAt": "2026-12-12T00:19:52.068Z",
+      "retrievedAt": "2026-12-12T00:19:40.341Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17252",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17252-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-6-1.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17170",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17170 (N.º 5)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17170-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-5.pdf",
+          "originalId": "RC-17170",
+          "date": "2026-12-02T19:00:00-05:00",
+          "publishedAt": "2026-12-09T17:00:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:52.068Z",
+          "lastSuccessAt": "2026-12-12T00:19:52.068Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHONGOYAPE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17252",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17252 (N.º 6)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17252-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-6-1.pdf",
+          "originalId": "RC-17252",
+          "date": "2026-12-02T19:00:00-05:00",
+          "publishedAt": "2026-12-11T17:10:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:40.341Z",
+          "lastSuccessAt": "2026-12-12T00:19:40.341Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHONGOYAPE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-09T17:00:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17170."
+        },
+        {
+          "date": "2026-12-11T17:10:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17252."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": [
+          "2 reportes COEN del mismo hecho: distrito Chongoyape, ocurrencia 02/12/2026 19:00 horas."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17252 (N.º 6) · 11/12/2026 17:10 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-02T19:00:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "damagesNotes": [
+          "Cuadro de daños con un valor cuya etiqueta no nombra el objeto afectado o tiene varias columnas: no se interpreta. Ver el PDF original.",
+          "Cuadro de daños con 3 valores en varias columnas: el texto extraído del PDF no conserva la estructura de la tabla y no se interpreta. Ver el PDF original."
+        ],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "El tránsito para vehículos livianos se encuentra restringido en la Red Vial Nacional: PE-06A, Tramo: Chiclayo - Cumbil, Sector: Juana Ríos Km 63+600.",
+          "Los caseríos Overazal y Mojonazgo (375 personas) se encuentran aislados debido a la activación de la quebrada Majìn",
+          "A consecuencia de las lluvias intensas se registró 180 personas asiladas, que al momento ya no tienen esa condición. 4. EVALUACIÓN DE DAÑOS 4.1 Acciones programadas y/o ejecutadas Actualizado 11 de diciembre de 2026 InicioFin 26/11/2026EDAN 26/11/2026Limpieza de la vía MINDEF3/12/2026Traslado de personas Fecha Entidad Ejecutora/Otro AccionesFuente MD Chongoyape REPORTE COMPLEMENTARIO N° 168 - 07/12/2026 / COER - LAMBAYEQUE / 11:00 HORAS (REPORTE_01) El distrito de Chongoyape se encuentra declarado en Estado de Emergencia mediante el Decreto Supremo N.° 149-2026-PCM, por peligro inminente ante intensas precipitaciones pluviales asociadas al Fenómeno El Niño del 3 de noviembre de 2026 al 1 de enero de 2027. 4.2 Desarrollo de acciones Actualizado al 11 de diciembre de 2026 NACIONAL Ministerio de Defensa El Centro de Operaciones de Emergencia Sectorial del Ministerio de Defensa, a través del REPORTE COMPLEMENTARIO N°199.4– 2026/ COES – MINDEF 11DIC2026 Sección Apoyo al Estado de la 7ma Brigada de Infantería",
+          "A las 07:00 horas aproximadamente, personal de la Brigada de Intervención Rápida para Desastres del Batallón de Infantería Motorizado N°38 – 7a Brigada de Infantería – CON, se movilizó para apoyar en el traslado de personas y alumnos en el sector de quebrada Juana Ríos, distrito Chongoyape – Lambayeque, en coordinación con la autoridad local. ✓ El Centro de Operaciones de Emergencia Nacional (COEN) continúa con el seguimiento de la emergencia. 5. FUENTE:",
+          "Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de Chongoyape",
+          "Centro de Operaciones de Emergencia Sectorial del Ministerio de Transportes y Comunicaciones informó",
+          "Centro de Operaciones de Emergencia Sectorial del Ministerio de Defensa",
+          "REPORTE COMPLEMENTARIO N.° 17170 - 9/12/2026 / COEN-INDECI / 17:00 HORAS (Reporte N.° 5) 6. ANEXOS: 1. Cronología de acciones 2. Vistas fotográficas 7. CONTROL DE CAMBIOS: Elaborado por: Julio César Sierra Farfán Analista del Módulo de Operaciones Actualizado por: Victor Hugo Torres Quispe Analista del Módulo de Operaciones Revisado y aprobado por: Dorcas Cárdenas Cárdenas Especialista del Módulo de Evaluador ANEXO 1 CRONOLOGÍA DE ACCIONES 9/11/2026 REGIONAL Gobierno Regional de Lambayeque El Centro de Operaciones de Emergencia Regional de Lambayeque, a través del REPORTE COMPLEMENTARIO N.° 168 - 08/12/2026 / COER - LAMBAYEQUE / 18:00",
+          "Actualiza la evaluación de daños en relación a los empadronamientos y trabajos de campo. 7/12/2026 REGIONAL Gobierno Regional de Lambayeque El Centro de Operaciones de Emergencia Regional de Lambayeque, a través del REPORTE COMPLEMENTARIO N.° 168 - 07/12/2026 / COER - LAMBAYEQUE / 11:00",
+          "Continúa la Evaluación de Daños y Análisis de Necesidades (EDAN). 3/12/2026 NACIONAL Ministerio de Defensa El Centro de Operaciones de Emergencia Sectorial del Ministerio de Defensa, a través del REPORTE COMPLEMENTARIO N°199.1– 2026/ COES – MINDEF del 3DIC2026 a Sección Apoyo al Estado de la 7ma Brigada de Infantería",
+          "A las 06:00 horas aproximadamente, personal de la Brigada de Intervención Rápida para Desastres del Batallón de Infantería Motorizado N°38 – 7a Brigada de Infantería – CON, se movilizó a la quebrada Juana Ríos, distrito Chongoyape – Lambayeque, para apoyar con el traslado de personas, en coordinación con la autoridad local. Ministerio de Transportes y Comunicaciones (MTC) El Centro de Operaciones de Emergencia Sectorial del Ministerio de Transportes y Provias Nacional (Zonal Lambayeque)",
+          "Se ejecutan las labores de señalización y control del tránsito vehicular, en coordinación con la PNP, cuyos efectivos brindan apoyo en ambos extremos de la vía.",
+          "La maquinaria pesada se encuentra en condiciones de ser utilizada cuando descienda el caudal. 30/11/2026 LOCAL Municipalidad Distrital de Chongoyape La Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de",
+          "Se registró un nuevo evento, por lo cual se continúa con la Evaluación de Daños y Análisis de Necesidades (EDAN).",
+          "Con apoyo de maquinaria pesada se recuperó un vehículo arrastrado. 29/11/2026 LOCAL Municipalidad Distrital de Chongoyape La Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de",
+          "Descendieron las lluvias en la zona, por lo cual las aguas drenaron de forma natural, quedando el tránsito restablecido. 27/11/2026 LOCAL Municipalidad Distrital de Chongoyape La Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de",
+          "Realiza la Evaluación de Daños y Análisis de Necesidades (EDAN). ANEXO 2 VISTAS FOTOGRÁFICAS 2 DIC 2026 Activación de quebrada en la Red Vial Nacional 30 NOV 2026 Badén Juana Ríos 26 NOV 2026 Lluvias intensas en Chongoyape"
+        ],
+        "closure": null,
+        "sinpad": "Código SINPAD citado en el reporte: 276296. No aparece en la capa pública de SINPAD (último registro de Lambayeque: 2024).",
+        "places": [
+          "Baden: Juana Ríos"
+        ],
+        "decree": null,
+        "discrepancies": [
+          "Reporte complementario N.° 17170: Fecha del hecho en el texto: 02/12/2026 19:00 h. La vista fotográfica del anexo está rotulada «30 NOV 2026». Trama no resuelve la diferencia.",
+          "Reporte complementario N.° 17170: Fecha del hecho en el texto: 02/12/2026 19:00 h. La vista fotográfica del anexo está rotulada «26 NOV 2026». Trama no resuelve la diferencia.",
+          "Reporte complementario N.° 17252: Fecha del hecho en el texto: 02/12/2026 19:00 h. La vista fotográfica del anexo está rotulada «30 NOV 2026». Trama no resuelve la diferencia.",
+          "Reporte complementario N.° 17252: Fecha del hecho en el texto: 02/12/2026 19:00 h. La vista fotográfica del anexo está rotulada «26 NOV 2026». Trama no resuelve la diferencia."
+        ],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "texto de «Hechos» (reporte complementario N.° 17252)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17252)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Chiclayo",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140102)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17170 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17170-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-5.pdf",
+            "capturedAt": "2026-12-12T00:19:52.068Z",
+            "sha256": "66fc6a5be513997f8032da8279f4b3b39ca1963bb3527387e4d6a6086f5a8ac6",
+            "bytes": 692645
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17252 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17252-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-6-1.pdf",
+            "capturedAt": "2026-12-12T00:19:40.341Z",
+            "sha256": "6ff807139dec90ba0b03f79c7eb295d02073d45a92fe7e3b57dca4e6aef076d9",
+            "bytes": 697428
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-nueva-arica-2026-12-02",
+      "slug": "coen-nueva-arica-2026-12-02",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Nueva Arica",
+      "district": "Nueva Arica",
+      "province": "Chiclayo",
+      "departamento": "Lambayeque",
+      "ubigeo": "140109",
+      "lat": -6.8731,
+      "lng": -79.3434,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 20 registros SINPAD (2003–2024) del distrito Nueva Arica (UBIGEO 140109). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Nueva Arica, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17160 del COEN-INDECI. Hecho: 2/12/2026 19:00 horas.",
+      "whatIsHappening": "A consecuencia de las lluvias intensas, se produjo la activación de quebradas causando daños materiales (infraestructura de transporte) en diferentes sectores de la Red Vial Nacional en el distrito de Nueva Arica, provincia de Chiclayo.",
+      "eventDate": "2026-12-02T19:00:00-05:00",
+      "publishedAt": "2026-12-12T00:20:01.469Z",
+      "retrievedAt": "2026-12-12T00:20:01.469Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17160",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17160-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-NUEVA-ARICA-LAMBAYEQUE-2.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17160",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17160 (N.º 2)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17160-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-NUEVA-ARICA-LAMBAYEQUE-2.pdf",
+          "originalId": "RC-17160",
+          "date": "2026-12-02T19:00:00-05:00",
+          "publishedAt": "2026-12-09T14:15:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:01.469Z",
+          "lastSuccessAt": "2026-12-12T00:20:01.469Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE NUEVA ARICA - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-09T14:15:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17160."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": []
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17160 (N.º 2) · 09/12/2026 14:15 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-02T19:00:00-05:00",
+        "scope": "distrito",
+        "damages": [
+          "Via vecinal afectada (m): 800 — reporte complementario N.° 17160"
+        ],
+        "damagesNotes": [],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "Emergencia no registrada en el SINPAD",
+          "El tránsito se encuentra restablecido"
+        ],
+        "closure": null,
+        "sinpad": null,
+        "places": [],
+        "decree": null,
+        "discrepancies": [],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "texto de «Hechos» (reporte complementario N.° 17160)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Chiclayo",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140109)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17160 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17160-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-NUEVA-ARICA-LAMBAYEQUE-2.pdf",
+            "capturedAt": "2026-12-12T00:20:01.469Z",
+            "sha256": "169de5494632f828d653ceaebaf0c978bd83ead6fccb7e2feadd37e0ddd11b16",
+            "bytes": 629326
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-jayanca-2026-12-01",
+      "slug": "coen-jayanca-2026-12-01",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Jayanca",
+      "district": "Jayanca",
+      "province": "Lambayeque",
+      "departamento": "Lambayeque",
+      "ubigeo": "140304",
+      "lat": -6.3774,
+      "lng": -79.8076,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 109 registros SINPAD (2003–2024) del distrito Jayanca (UBIGEO 140304). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Jayanca, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 16992 del COEN-INDECI. Hecho: 1/12/2026 08:50 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que ocasionaron daños materiales (viviendas, infraestructura de transporte, salud y educación), en diversos sectores del distrito de Jayanca, provincia de Lambayeque.",
+      "eventDate": "2026-12-01T08:50:00-05:00",
+      "publishedAt": "2026-12-12T00:20:25.722Z",
+      "retrievedAt": "2026-12-12T00:20:25.722Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 16992",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-16992-5DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-JAYANCA-LAMBAYEQUE-1.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-16992",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 16992 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-16992-5DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-JAYANCA-LAMBAYEQUE-1.pdf",
+          "originalId": "RC-16992",
+          "date": "2026-12-01T08:50:00-05:00",
+          "publishedAt": "2026-12-05T20:40:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:25.722Z",
+          "lastSuccessAt": "2026-12-12T00:20:25.722Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE JAYANCA - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-05T20:40:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 16992."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": []
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 16992 (N.º 1) · 05/12/2026 20:40 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-12-01T08:50:00-05:00",
+        "scope": "distrito",
+        "damages": [
+          "Viviendas (sin cifras en el reporte) — reporte complementario N.° 16992",
+          "Infraestructura de transporte (sin cifras en el reporte) — reporte complementario N.° 16992",
+          "Infraestructura de educación (sin cifras en el reporte) — reporte complementario N.° 16992",
+          "Infraestructura de salud (sin cifras en el reporte) — reporte complementario N.° 16992"
+        ],
+        "damagesNotes": [],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "Las personas afectadas pernoctan en viviendas de familiares.",
+          "La emergencia registrada con SINPAD N.º 276561."
+        ],
+        "closure": null,
+        "sinpad": null,
+        "places": [],
+        "decree": null,
+        "discrepancies": [],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (reporte complementario N.° 16992)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "tabla «Ubicación» (reporte complementario N.° 16992)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Lambayeque",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140304)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 16992 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-16992-5DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-JAYANCA-LAMBAYEQUE-1.pdf",
+            "capturedAt": "2026-12-12T00:20:25.722Z",
+            "sha256": "3ad0fb66004823981743d6f5d2b822bcf593ca139796bf926c44c1c91757e2e0",
+            "bytes": 426527
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-pueblo-nuevo-2026-11-27",
+      "slug": "coen-pueblo-nuevo-2026-11-27",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Pueblo Nuevo",
+      "district": "Pueblo Nuevo",
+      "province": "Ferreñafe",
+      "departamento": "Lambayeque",
+      "ubigeo": "140206",
+      "lat": -6.6383,
+      "lng": -79.7964,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 18 registros SINPAD (2003–2024) del distrito Pueblo Nuevo (UBIGEO 140206). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Pueblo Nuevo, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": "Reporte cerrado por COEN",
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17162 del COEN-INDECI. Hecho: 27/11/2026 04:00 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que causaron daños materiales (viviendas) en el sector Progresiva Manuel Mesones Muro, distrito de Pueblo Nuevo, provincia de Ferreñafe.",
+      "eventDate": "2026-11-27T04:00:00-05:00",
+      "publishedAt": "2026-12-12T00:19:57.761Z",
+      "retrievedAt": "2026-12-12T00:19:57.761Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17162",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17162-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PUEBLO-NUEVO-LAMBAYEQUE-2.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17162",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17162 (N.º 2)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17162-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PUEBLO-NUEVO-LAMBAYEQUE-2.pdf",
+          "originalId": "RC-17162",
+          "date": "2026-11-27T04:00:00-05:00",
+          "publishedAt": "2026-12-09T14:25:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:57.761Z",
+          "lastSuccessAt": "2026-12-12T00:19:57.761Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE PUEBLO NUEVO - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-09T14:25:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17162."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": []
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17162 (N.º 2) · 09/12/2026 14:25 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-11-27T04:00:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "damagesNotes": [],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "Las personas afectadas pernoctan en otros ambientes de sus viviendas, que no sufrieron daños. 3. ACCIONES DE RESPUESTA Y REHABILITACIÓN: 4.1 Acciones programadas y/o ejecutadas Actualizado al 9 de diciembre de 2026 Inicio Fin 27/11/2026 3/12/2026 EDAN Entrega de BAH MD Pueblo Nuevo MD Pueblo Nuevo Entidad Ejecutora/Otro Acciones Fuente Fecha 4.2 Desarrollo de acciones Actualizado al 9 de diciembre de 2026 LOCAL Municipalidad Distrital de Pueblo Nuevo El jefe de la Oficina de Gestión del Riesgo de Desastres de la municipalidad distrital,",
+          "Solicita el cierre temporal del presente reporte en vista que la atención de la emergencia se realizara en un periodo no determinado. NACIONAL INDECI – COEN Se procede al cierre del presente reporte en coordinación con el COER Lambayeque, debido a que la atención de la emergencia demorará más de lo previsto por parte del gobierno local; asimismo, se coordinó la actualización de la información en el Sistema de Información Nacional para la Respuesta y Rehabilitación (SINPAD) 3 de diciembre de 2026 REGIONAL Gobierno Regional de Lambayeque El Centro de Operaciones de Emergencia Regional de Lambayeque, mediante su REPORTE COMPLEMENTARIO N° 167 - 03/12/2026 / COER - LAMBAYEQUE / 17:00 Municipalidad Distrital de Pueblo Nuevo",
+          "Culminó con la Evaluación de Daños y Análisis de Necesidades (EDAN).",
+          "Coordina internamente la entrega de Bienes de Ayuda Humanitaria (BAH) para las personas afectadas. 4. FUENTES:",
+          "Centro de Operaciones de Emergencia Regional de Lambayeque",
+          "REPORTE COMPLEMENTARIO N.º 16899 - 3/12/2026 / COEN - INDECI / 22:55 HORAS (Reporte N.° 1) 5. ANEXO: Vistas fotográficas 6. CONTROL DE CAMBIOS: Elaborado por: Víctor Hugo Torres Quispe Analista del Módulo de Operaciones Actualizado por: Raúl Mauricio Uribe Livelli Analista del Módulo de Operaciones Revisado por: Julissa Noemi Llontop Preciado Especialista del Módulo Evaluador Aprobado por: Hugo Rafael Aguirre Saènz Gestor Operativo ANEXO VISTAS FOTOGRÁFICAS 27 NOV 2026 Lluvias intensas en el distrito de Pueblo Nuevo"
+        ],
+        "closure": "NACIONAL INDECI – COEN Se procede al cierre del presente reporte en coordinación con el COER Lambayeque, debido a que la atención de la emergencia demorará más de lo previsto por parte del gobierno local; asimismo, se coordinó la actualización de la información en el Sistema de Información Nacional para la Respuesta y Rehabilitación (SINPAD) 3 de diciembre de 2026 REGIONAL Gobierno Regional de Lambayeque El Centro de Operaciones de Emergencia Regional de Lambayeque, mediante su REPORTE COMPLEMENTARIO N° 167 - 03/12/2026 / COER - LAMBAYEQUE / 17:00 HORAS (REPORTE_01), informó que: • 3/12/2026 Municipalidad Distrital de Pueblo Nuevo - Culminó con la Evaluación de Daños y Análisis de Necesidades (EDAN).",
+        "sinpad": null,
+        "places": [
+          "Sector: Progresiva Manuel"
+        ],
+        "decree": "declarado en Estado de Emergencia mediante el Decreto Supremo N° 149-2026-PCM, por peligro inminente ante intensas precipitaciones pluviales asociadas al Fenómeno El Niño del 3 de noviembre de 2026 al 1 de enero de 2027 ALUACIÓN DE DAÑOS: 3.",
+        "discrepancies": [],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Ferreñafe",
+            "where": "texto de «Hechos» (reporte complementario N.° 17162)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Ferreñafe",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17162)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Ferreñafe",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140206)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17162 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17162-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PUEBLO-NUEVO-LAMBAYEQUE-2.pdf",
+            "capturedAt": "2026-12-12T00:19:57.761Z",
+            "sha256": "95b781442b34ebe3da00581d9d4bfc2045e7949ab9a18f18b631830a3d505640",
+            "bytes": 586119
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-chongoyape-2026-11-26",
+      "slug": "coen-chongoyape-2026-11-26",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Chongoyape",
+      "district": "Chongoyape",
+      "province": "Chiclayo",
+      "departamento": "Lambayeque",
+      "ubigeo": "140102",
+      "lat": -6.6433,
+      "lng": -79.385,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 15 registros SINPAD (2003–2024) del distrito Chongoyape (UBIGEO 140102). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Chongoyape, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17065 del COEN-INDECI. Hecho: 26/11/2026 16:30 horas.",
+      "whatIsHappening": "Las lluvias intensas activaron las quebradas Chiriquipe, Yaipon y Majin causando daños materiales (infraestructura de transporte) en el badén Juana Ríos, km 63 de la carretera Chiclayo - Chongoyape, distrito de Chongoyape, provincia de Chiclayo. 30/11/2026 05:00 horas A consecuencia de las lluvias intensas, se registraron daños materiales (infraestructura de transporte) en el baden Juana Ríos del distrito de Chongoyape, provincia de Chiclayo 02/12/2026 19:00 horas A consecuencia de las lluvias intensas, se produjo la activación de quebradas causando daños materiales (infraestructura de transporte) en la Red Vial Nacional, sector Juana Ríos, distrito de Chongoyape, provincia de Chiclayo.",
+      "eventDate": "2026-11-26T16:30:00-05:00",
+      "publishedAt": "2026-12-12T00:20:29.361Z",
+      "retrievedAt": "2026-12-12T00:20:20.246Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17065",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17065-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-4.pdf",
+      "sources": [
+        {
+          "id": "coen#preliminar-1180",
+          "institution": "INDECI · COEN",
+          "title": "Reporte preliminar N.° 1180",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/11/REPORTE-PRELIMINAR-N.º-1180-27-NOV2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE.pdf",
+          "originalId": "RP-1180",
+          "date": "2026-11-26T16:30:00-05:00",
+          "publishedAt": "2026-11-27T05:22:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:29.361Z",
+          "lastSuccessAt": "2026-12-12T00:20:29.361Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHONGOYAPE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-16660",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 16660 (N.º 1)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/11/REPORTE-COMPLEMENTARIO-N.º-16660-29NOV2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-1.pdf",
+          "originalId": "RC-16660",
+          "date": "2026-11-26T16:30:00-05:00",
+          "publishedAt": "2026-11-29T13:20:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:27.500Z",
+          "lastSuccessAt": "2026-12-12T00:20:27.500Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHONGOYAPE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        },
+        {
+          "id": "coen#complementario-17065",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17065 (N.º 4)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17065-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-4.pdf",
+          "originalId": "RC-17065",
+          "date": "2026-11-26T16:30:00-05:00",
+          "publishedAt": "2026-12-07T16:30:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:20.246Z",
+          "lastSuccessAt": "2026-12-12T00:20:20.246Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE CHONGOYAPE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-11-27T05:22:00-05:00",
+          "event": "COEN-INDECI emite el reporte preliminar N.° 1180."
+        },
+        {
+          "date": "2026-11-29T13:20:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 16660."
+        },
+        {
+          "date": "2026-12-07T16:30:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17065."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": [
+          "3 reportes COEN del mismo hecho: distrito Chongoyape, ocurrencia 26/11/2026 16:30 horas."
+        ]
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17065 (N.º 4) · 07/12/2026 16:30 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-11-26T16:30:00-05:00",
+        "scope": "distrito",
+        "damages": [
+          "Vías de comunicación (sin cifras en el reporte) — reporte preliminar N.° 1180"
+        ],
+        "damagesNotes": [
+          "Cuadro de daños con un valor cuya etiqueta no nombra el objeto afectado o tiene varias columnas: no se interpreta. Ver el PDF original.",
+          "Cuadro de daños con 3 valores en varias columnas: el texto extraído del PDF no conserva la estructura de la tabla y no se interpreta. Ver el PDF original."
+        ],
+        "context": [
+          "No se reportan daños a la vida y salud de las personas.",
+          "El tránsito para vehículos livianos se encuentra restringido en la Red Vial Nacional: PE-06A, Tramo: Chiclayo - Cumbil, Sector: Juana Ríos Km 63+600.",
+          "Emergencia registrada con código SINPAD N° 276296 o Evaluación rápida: aprobado por el COEN o Empadronamiento: pendiente de enviar al alcalde",
+          "A consecuencia de las lluvias intensas se registró 180 personas asiladas, que al momento ya no tienen esa condición. 4. EVALUACIÓN DE DAÑOS 4.1 Acciones programadas y/o ejecutadas Actualizado 7 de diciembre de 2026 Inicio Fin 26/11/2026 EDAN 26/11/2026 Limpieza de la vía MINDEF 3/12/2026 Traslado de personas Fecha Entidad Ejecutora/Otro Acciones Fuente MD Chongoyape REPORTE COMPLEMENTARIO N° 168 - 07/12/2026 / COER - LAMBAYEQUE / 11:00 HORAS (REPORTE_01) El distrito de Chongoyape se encuentra declarado en Estado de Emergencia mediante el Decreto Supremo N° 149-2026-PCM, por peligro inminente ante intensas precipitaciones pluviales asociadas al Fenómeno El Niño del 3 de noviembre de 2026 al 1 de enero de 2027. 4.2 Desarrollo de acciones Actualizado al 7 de diciembre de 2026 REGIONAL Gobierno Regional de Lambayeque El Centro de Operaciones de Emergencia Regional de Lambayeque, a través del REPORTE COMPLEMENTARIO N° 168 - 07/12/2026 / COER - LAMBAYEQUE / 11:00",
+          "Continúa la Evaluación de Daños y Análisis de Necesidades (EDAN). ✓ El Centro de Operaciones de Emergencia Nacional (COEN) continúa con el seguimiento de la emergencia. 5. FUENTE",
+          "Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de Chongoyape",
+          "Centro de Operaciones de Emergencia Sectorial del Ministerio de Transportes y Comunicaciones informó",
+          "Centro de Operaciones de Emergencia Sectorial del Ministerio de Defensa",
+          "REPORTE COMPLEMENTARIO N.° 16883 - 3/12/2026 / COEN-INDECI / 18:30 HORAS (Reporte N° 3) 6. ANEXOS 1. Cronología de acciones 2. Vistas fotográficas 5. CONTROL DE CAMBIOS Elaborado por: Julio César Sierra Farfán Analista del Módulo de Operaciones Actualizado por: Victor Hugo Torres Quispe Analista del Módulo de Operaciones Revisado por: Dorcas Cárdenas Cárdenas Especialista del Módulo de Evaluador Aprobado por: Hugo Rafael Aguirre Sáenz Gestor Operativo ANEXO 1 CRONOLOGÍA DE ACCIONES 3/12/2026 NACIONAL Ministerio de Defensa El Centro de Operaciones de Emergencia Sectorial del Ministerio de Defensa, a través del REPORTE COMPLEMENTARIO N°199.1– 2026/ COES – MINDEF del 3DIC2026 a Sección Apoyo al Estado de la 7ma Brigada de Infantería",
+          "A las 06:00 horas aproximadamente, personal de la Brigada de Intervención Rápida para Desastres del Batallón de Infantería Motorizado N°38 – 7a Brigada de Infantería – CON, se movilizó a la quebrada Juana Ríos, distrito Chongoyape – Lambayeque, para apoyar con el traslado de personas, en coordinación con la autoridad local. Ministerio de Transportes y Comunicaciones (MTC) El Centro de Operaciones de Emergencia Sectorial del Ministerio de Transportes y Provias Nacional (Zonal Lambayeque)",
+          "Se ejecutan las labores de señalización y control del tránsito vehicular, en coordinación con la PNP, cuyos efectivos brindan apoyo en ambos extremos de la vía.",
+          "La maquinaria pesada se encuentra en condiciones de ser utilizada cuando descienda el caudal. 30/11/2026 LOCAL Municipalidad Distrital de Chongoyape La Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de",
+          "Se registró un nuevo evento, por lo cual se continúa con la Evaluación de Daños y Análisis de Necesidades (EDAN).",
+          "Con apoyo de maquinaria pesada se recuperó un vehículo arrastrado por el caudal. 29/11/2026 LOCAL Municipalidad Distrital de Chongoyape La Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de",
+          "Descendieron las lluvias en la zona, por lo cual las aguas drenaron de forma natural, quedando el tránsito restablecido. 27/11/2026 LOCAL Municipalidad Distrital de Chongoyape La Oficina de Gestión del Riesgo de Desastres de la Municipalidad Distrital de",
+          "Realiza la Evaluación de Daños y Análisis de Necesidades (EDAN). ANEXO 2 VISTAS FOTOGRÁFICAS 2 DIC 2026 Activación de quebrada en la Red Vial Nacional 30 NOV 2026 Badén Juana Ríos 26 NOV 2026 Lluvias intensas en Chongoyape"
+        ],
+        "closure": null,
+        "sinpad": "Código SINPAD citado en el reporte: 276296. No aparece en la capa pública de SINPAD (último registro de Lambayeque: 2024).",
+        "places": [
+          "Baden: Juana Ríos"
+        ],
+        "decree": null,
+        "discrepancies": [
+          "Reporte complementario N.° 17065: Fecha del hecho en el texto: 26/11/2026 16:30 h. La vista fotográfica del anexo está rotulada «2 DIC 2026». Trama no resuelve la diferencia.",
+          "Reporte complementario N.° 17065: Fecha del hecho en el texto: 26/11/2026 16:30 h. La vista fotográfica del anexo está rotulada «30 NOV 2026». Trama no resuelve la diferencia."
+        ],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "texto de «Hechos» (reporte complementario N.° 17065)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Chiclayo",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17065)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Chiclayo",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140102)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte preliminar N.° 1180 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/11/REPORTE-PRELIMINAR-N.º-1180-27-NOV2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE.pdf",
+            "capturedAt": "2026-12-12T00:20:29.361Z",
+            "sha256": "be8f3b9c758a54dad29d3a968e630ba6366a5b95060cd80b960384ef40ce67e4",
+            "bytes": 312109
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 16660 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/11/REPORTE-COMPLEMENTARIO-N.º-16660-29NOV2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-1.pdf",
+            "capturedAt": "2026-12-12T00:20:27.500Z",
+            "sha256": "137d444fdfb6981beb52d585b9f2b675f9a974ac789ff45a9688498a30a890bd",
+            "bytes": 588395
+          },
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17065 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17065-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-4.pdf",
+            "capturedAt": "2026-12-12T00:20:20.246Z",
+            "sha256": "7ef7d95190127a467d8c42552083a5c8f38f51167f7b2c2a3bbb2a2f6afa7d31",
+            "bytes": 395796
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-olmos-2026-11-15",
+      "slug": "coen-olmos-2026-11-15",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Olmos",
+      "district": "Olmos",
+      "province": "Lambayeque",
+      "departamento": "Lambayeque",
+      "ubigeo": "140308",
+      "lat": -5.9687,
+      "lng": -79.7595,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 79 registros SINPAD (2003–2024) del distrito Olmos (UBIGEO 140308). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Olmos, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": null,
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17161 del COEN-INDECI. Hecho: 15/11/2026 19:01 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que causaron daños materiales (viviendas) en diversas localidades del distrito de Olmos, provincia de Lambayeque.",
+      "eventDate": "2026-11-15T19:01:00-05:00",
+      "publishedAt": "2026-12-12T00:19:59.599Z",
+      "retrievedAt": "2026-12-12T00:19:59.599Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17161",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17161-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-4.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17161",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17161 (N.º 4)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17161-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-4.pdf",
+          "originalId": "RC-17161",
+          "date": "2026-11-15T19:01:00-05:00",
+          "publishedAt": "2026-12-09T14:20:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:59.599Z",
+          "lastSuccessAt": "2026-12-12T00:19:59.599Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE OLMOS - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-09T14:20:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17161."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": []
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17161 (N.º 4) · 09/12/2026 14:20 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-11-15T19:01:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "damagesNotes": [
+          "Cuadro de daños con 5 valores en varias columnas: el texto extraído del PDF no conserva la estructura de la tabla y no se interpreta. Ver el PDF original."
+        ],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "Las personas damnificadas pernoctan en las viviendas de sus familiares."
+        ],
+        "closure": null,
+        "sinpad": "Código SINPAD citado en el reporte: 275414. No aparece en la capa pública de SINPAD (último registro de Lambayeque: 2024).",
+        "places": [],
+        "decree": null,
+        "discrepancies": [
+          "Reporte complementario N.° 17161: Fecha del hecho en el texto: 15/11/2026 19:01 h. La vista fotográfica del anexo está rotulada «16 NOV 2026». Trama no resuelve la diferencia."
+        ],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (reporte complementario N.° 17161)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17161)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Lambayeque",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140308)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17161 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17161-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-4.pdf",
+            "capturedAt": "2026-12-12T00:19:59.599Z",
+            "sha256": "ccd3180862dbee6e5afdfb5aab0808406614f22f365429405182b4d1323932f6",
+            "bytes": 687228
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-motupe-2026-11-15",
+      "slug": "coen-motupe-2026-11-15",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Motupe",
+      "district": "Motupe",
+      "province": "Lambayeque",
+      "departamento": "Lambayeque",
+      "ubigeo": "140307",
+      "lat": -6.1543,
+      "lng": -79.7159,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 51 registros SINPAD (2003–2024) del distrito Motupe (UBIGEO 140307). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Motupe, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": "Reporte cerrado por COEN",
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17164 del COEN-INDECI. Hecho: 15/11/2026 18:40 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que ocasionaron daños materiales (viviendas) en el distrito de Motupe, provincia de Lambayeque.",
+      "eventDate": "2026-11-15T18:40:00-05:00",
+      "publishedAt": "2026-12-12T00:19:55.877Z",
+      "retrievedAt": "2026-12-12T00:19:55.877Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17164",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17164-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE-2.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17164",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17164 (N.º 2)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17164-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE-2.pdf",
+          "originalId": "RC-17164",
+          "date": "2026-11-15T18:40:00-05:00",
+          "publishedAt": "2026-12-09T14:35:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:55.877Z",
+          "lastSuccessAt": "2026-12-12T00:19:55.877Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE MOTUPE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-09T14:35:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17164."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": []
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17164 (N.º 2) · 09/12/2026 14:35 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-11-15T18:40:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "damagesNotes": [
+          "Cuadro de daños con 2 valores en varias columnas: el texto extraído del PDF no conserva la estructura de la tabla y no se interpreta. Ver el PDF original."
+        ],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas."
+        ],
+        "closure": "pe COENPeru Se procede al cierre del presente reporte en coordinación con el COER Lambayeque, debido a que la atención de la emergencia demorará más de lo previsto por parte del gobierno local; asimismo, se coordinó la actualización de la información en el Sistema de Información Nacional para la Respuesta y Rehabilitación (SINPAD) 18 de noviembre de 2026 REGIONAL Gobierno Regional de Lambayeque El Centro de Operaciones de Emergencia Regional de Lambayeque, mediante su REPORTE COMPLEMENTARIO N° 161 - 18/11/2026 / COER - LAMBAYEQUE / 18:00 HORAS (REPORTE_01), informó que: • 18/11/2026 Municipalidad Distrital de Motupe - Realizo la Evaluación de Daños y Análisis de Necesidades (EDAN).",
+        "sinpad": "Código SINPAD citado en el reporte: 275409. No aparece en la capa pública de SINPAD (último registro de Lambayeque: 2024).",
+        "places": [],
+        "decree": null,
+        "discrepancies": [],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (reporte complementario N.° 17164)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17164)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Lambayeque",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140307)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17164 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17164-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE-2.pdf",
+            "capturedAt": "2026-12-12T00:19:55.877Z",
+            "sha256": "5c6f0963acdc8890fecd156039a074e0c14fef74e830f9408b019f1351f91c32",
+            "bytes": 649116
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-motupe-2026-11-07",
+      "slug": "coen-motupe-2026-11-07",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Motupe",
+      "district": "Motupe",
+      "province": "Lambayeque",
+      "departamento": "Lambayeque",
+      "ubigeo": "140307",
+      "lat": -6.1543,
+      "lng": -79.7159,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 51 registros SINPAD (2003–2024) del distrito Motupe (UBIGEO 140307). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Motupe, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": "Reporte cerrado por COEN",
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Reporte complementario N.° 17171 del COEN-INDECI. Hecho: 07/11/2026 15:30 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que ocasionaron daños materiales (infraestructura de transporte) en el centro poblado Tongorrape, distrito de Motupe, provincia de Lambayeque.",
+      "eventDate": "2026-11-07T15:30:00-05:00",
+      "publishedAt": "2026-12-12T00:19:50.182Z",
+      "retrievedAt": "2026-12-12T00:19:50.182Z",
+      "coenRef": "Reporte complementario COEN-INDECI N.° 17171",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17171-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE.-2.pdf",
+      "sources": [
+        {
+          "id": "coen#complementario-17171",
+          "institution": "INDECI · COEN",
+          "title": "Reporte complementario N.° 17171 (N.º 2)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17171-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE.-2.pdf",
+          "originalId": "RC-17171",
+          "date": "2026-11-07T15:30:00-05:00",
+          "publishedAt": "2026-12-09T17:10:00-05:00",
+          "retrievedAt": "2026-12-12T00:19:50.182Z",
+          "lastSuccessAt": "2026-12-12T00:19:50.182Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE MOTUPE - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-12-09T17:10:00-05:00",
+          "event": "COEN-INDECI emite el reporte complementario N.° 17171."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": []
+      },
+      "extras": {
+        "reportLabel": "Reporte complementario N.° 17171 (N.º 2) · 09/12/2026 17:10 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-11-07T15:30:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "damagesNotes": [
+          "Cuadro de daños con un valor cuya etiqueta no nombra el objeto afectado o tiene varias columnas: no se interpreta. Ver el PDF original."
+        ],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "El tránsito vehicular se encuentra restringido."
+        ],
+        "closure": "• 09/12/2026 - Solicita el cierre temporal del presente reporte en vista que la atención de la emergencia se realizará en un periodo no determinado NACIONAL INDECI – COEN Se procede al cierre del presente reporte en coordinación con el COER Lambayeque, debido a que la atención de la emergencia demorará más de lo previsto por parte del gobierno local; indeci.",
+        "sinpad": null,
+        "places": [],
+        "decree": null,
+        "discrepancies": [],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (reporte complementario N.° 17171)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "tabla «Ubicación» (reporte complementario N.° 17171)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Lambayeque",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140307)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Reporte complementario N.° 17171 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17171-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE.-2.pdf",
+            "capturedAt": "2026-12-12T00:19:50.182Z",
+            "sha256": "3e766f5c395fec815f8063aad2ffe1b11a6a811363fa77d230c155eff5b2525f",
+            "bytes": 669098
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    },
+    {
+      "incidentId": "coen-olmos-2026-01-12",
+      "slug": "coen-olmos-2026-01-12",
+      "category": "emergencia",
+      "title": "Lluvias intensas — Olmos",
+      "district": "Olmos",
+      "province": "Lambayeque",
+      "departamento": "Lambayeque",
+      "ubigeo": "140308",
+      "lat": -5.9687,
+      "lng": -79.7595,
+      "scope": "distrito",
+      "precision": "Coordenada estimada: promedio de 79 registros SINPAD (2003–2024) del distrito Olmos (UBIGEO 140308). Representa el distrito, no el lugar del hecho.",
+      "coordEstimated": true,
+      "locationLabel": "Distrito de Olmos, Lambayeque · alcance de distrito (punto estimado)",
+      "status": "sin_datos",
+      "statusOriginal": "Reporte cerrado por COEN",
+      "backing": "registro_oficial",
+      "procedencia": "oficial",
+      "hazard": "lluvias",
+      "summary": "Informe de emergencia N.° 1012 del COEN-INDECI. Hecho: 12/1/2026 13:47 horas.",
+      "whatIsHappening": "Se registraron lluvias intensas que causaron daños materiales (viviendas) en diversas localidades del distrito de Olmos, provincia de Lambayeque.",
+      "eventDate": "2026-01-12T13:47:00-05:00",
+      "publishedAt": "2026-12-12T00:20:31.122Z",
+      "retrievedAt": "2026-12-12T00:20:31.122Z",
+      "coenRef": "Informe de emergencia COEN-INDECI N.° 1012",
+      "coenUrl": "https://portal.indeci.gob.pe/wp-content/uploads/2026/03/INFORME-DE-EMERGENCIA-N.%C2%BA-1012-19ABR2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-2.pdf",
+      "sources": [
+        {
+          "id": "coen#informe-1012",
+          "institution": "INDECI · COEN",
+          "title": "Informe de emergencia N.° 1012 (N.º 2)",
+          "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/03/INFORME-DE-EMERGENCIA-N.%C2%BA-1012-19ABR2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-2.pdf",
+          "originalId": "IE-1012",
+          "date": "2026-01-12T13:47:00-05:00",
+          "publishedAt": "2026-04-19T18:40:00-05:00",
+          "retrievedAt": "2026-12-12T00:20:31.122Z",
+          "lastSuccessAt": "2026-12-12T00:20:31.122Z",
+          "description": "LLUVIAS INTENSAS EN EL DISTRITO DE OLMOS - LAMBAYEQUE",
+          "recordType": "oficial",
+          "isSimulated": false
+        }
+      ],
+      "citizenObservations": [],
+      "relatedIncidentIds": [],
+      "history": [
+        {
+          "date": "2026-04-19T18:40:00-05:00",
+          "event": "COEN-INDECI emite el informe de emergencia N.° 1012."
+        }
+      ],
+      "correlation": {
+        "rule": "Mismo distrito, misma familia de peligro y mismo día del hecho.",
+        "reasons": []
+      },
+      "extras": {
+        "reportLabel": "Informe de emergencia N.° 1012 (N.º 2) · 19/04/2026 18:40 h",
+        "institution": "INDECI · COEN",
+        "eventLocal": "2026-01-12T13:47:00-05:00",
+        "scope": "distrito",
+        "damages": [],
+        "damagesNotes": [
+          "Cuadro de daños con 5 valores en varias columnas: el texto extraído del PDF no conserva la estructura de la tabla y no se interpreta. Ver el PDF original."
+        ],
+        "context": [
+          "No se reportan daños a la vida y a la salud de las personas.",
+          "Las personas damnificadas pernoctan en vivienda de familiares, mientras que, las afectadas pernoctan en otros ambientes de sus viviendas que no sufrieron daños."
+        ],
+        "closure": "Según las disposiciones mencionadas y al no haber obtenido información para actualizar la emergencia, se procede al cierre del presente reporte por falta de información.",
+        "sinpad": "Código SINPAD citado en el reporte: 249658. No aparece en la capa pública de SINPAD (último registro de Lambayeque: 2024).",
+        "places": [],
+        "decree": "declarado en Estado de Emergencia mediante el Decreto Supremo N° 039 - 2026-PCM, por peligro inminente ante intensas precipitaciones pluviales, del 20 de marzo al 18 de mayo de 2026.",
+        "discrepancies": [
+          "Informe de emergencia N.° 1012: Fecha del hecho en el texto: 12/1/2026 13:47 h. La vista fotográfica del anexo está rotulada «15 ENE 2026». Trama no resuelve la diferencia.",
+          "Informe de emergencia N.° 1012: El PDF está en la carpeta de cargas 2026/03, anterior a la fecha del encabezado (19/4/2026)."
+        ],
+        "provinceBySource": [
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "texto de «Hechos» (informe de emergencia N.° 1012)"
+          },
+          {
+            "source": "COEN-INDECI",
+            "province": "Lambayeque",
+            "where": "tabla «Ubicación» (informe de emergencia N.° 1012)"
+          },
+          {
+            "source": "SINPAD",
+            "province": "Lambayeque",
+            "where": "campo PROVINCIA de los registros del distrito (UBIGEO 140308)"
+          }
+        ],
+        "originals": [
+          {
+            "kind": "pdf",
+            "label": "Informe de emergencia N.° 1012 (PDF)",
+            "url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/03/INFORME-DE-EMERGENCIA-N.%C2%BA-1012-19ABR2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-2.pdf",
+            "capturedAt": "2026-12-12T00:20:31.122Z",
+            "sha256": "9c04faa6a4868aa2e0d860bacc53ae651b566f22bd52b7993b58592857a98f52",
+            "bytes": 809220
+          }
+        ],
+        "press": [],
+        "note": "El reporte no trae coordenadas: el punto es una estimación del distrito."
+      }
+    }
+  ]
+}

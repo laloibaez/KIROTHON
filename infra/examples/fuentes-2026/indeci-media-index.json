@@ -1,0 +1,357 @@
+{
+  "listedAt": "2026-12-12T00:17:47.155Z",
+  "method": "WordPress REST /wp-json/wp/v2/media?search=lambayeque&mime_type=application/pdf&after=2026-01-01",
+  "attempts": [
+    {
+      "url": "https://portal.indeci.gob.pe/wp-json/wp/v2/media?search=lambayeque&per_page=30&page=1&after=2026-01-01T00:00:00&mime_type=application/pdf&_fields=id,date,slug,source_url",
+      "httpStatus": 200,
+      "capturedAt": "2026-12-12T00:17:41.174Z",
+      "sha256": "0ff69bd3805378f3a5a1cbb2fc3d1b21ce1766a878f9dd514cff412210f9a0f5"
+    },
+    {
+      "url": "https://portal.indeci.gob.pe/wp-json/wp/v2/media?search=lambayeque&per_page=30&page=2&after=2026-01-01T00:00:00&mime_type=application/pdf&_fields=id,date,slug,source_url",
+      "httpStatus": 200,
+      "capturedAt": "2026-12-12T00:17:42.939Z",
+      "sha256": "e9006f3faaf327e324f51ea7c8815811523cf70587a88d549210d611e2668677"
+    },
+    {
+      "url": "https://portal.indeci.gob.pe/wp-json/wp/v2/media?search=lambayeque&per_page=30&page=3&after=2026-01-01T00:00:00&mime_type=application/pdf&_fields=id,date,slug,source_url",
+      "httpStatus": 200,
+      "capturedAt": "2026-12-12T00:17:45.034Z",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "count": 30,
+  "items": [
+    {
+      "id": 326679,
+      "date": "2026-12-11T17:32:11",
+      "slug": "reporte-complementario-n-o-17252-11dic2026-lluvias-intensas-en-el-distrito-de-chongoyape-lambayeque-6-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17252-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-6-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17252-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-6-1.pdf",
+      "docKind": "complementario",
+      "number": "17252",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHONGOYAPE"
+    },
+    {
+      "id": 326678,
+      "date": "2026-12-11T17:15:17",
+      "slug": "reporte-complementario-n-o-17252-11dic2026-lluvias-intensas-en-el-distrito-de-chongoyape-lambayeque-6",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17252-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-6.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17252-11DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-6.pdf",
+      "docKind": "complementario",
+      "number": "17252",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHONGOYAPE"
+    },
+    {
+      "id": 326597,
+      "date": "2026-12-10T22:20:34",
+      "slug": "reporte-complementario-n-o-17224-10dic2026-inundacion-por-desborde-de-rio-en-el-distrito-de-morrope-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17224-10DIC2026-INUNDACION-POR-DESBORDE-DE-RIO-EN-EL-DISTRITO-DE-MORROPE-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17224-10DIC2026-INUNDACION-POR-DESBORDE-DE-RIO-EN-EL-DISTRITO-DE-MORROPE-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "17224",
+      "hazardInName": "INUNDACION POR DESBORDE DE RIO EN EL DISTRITO DE MORROPE LAMBAYEQUE ",
+      "districtInName": "MORROPE"
+    },
+    {
+      "id": 326538,
+      "date": "2026-12-10T14:29:44",
+      "slug": "reporte-complementario-n-o-17204-10dic2026-lluvias-intensas-en-el-distrito-de-sana-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17204-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17204-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "17204",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "SANA"
+    },
+    {
+      "id": 326523,
+      "date": "2026-12-10T11:38:48",
+      "slug": "reporte-complementario-n-o-17200-10dic2026-lluvias-intensas-en-el-distrito-de-lambayeque-lambayeque1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17200-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17200-10DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE1.pdf",
+      "docKind": "complementario",
+      "number": "17200",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "LAMBAYEQUE"
+    },
+    {
+      "id": 326450,
+      "date": "2026-12-09T20:51:59",
+      "slug": "reporte-complementario-n-o-17172-9dic2026-lluvias-intensas-en-el-distrito-de-pacora-lambayeque-3",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17172-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-3.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17172-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-3.pdf",
+      "docKind": "complementario",
+      "number": "17172",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "PACORA"
+    },
+    {
+      "id": 326425,
+      "date": "2026-12-09T18:57:16",
+      "slug": "reporte-complementario-n-o-17171-9dic2026-lluvias-intensas-en-el-distrito-de-motupe-lambayeque-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17171-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE.-2.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17171-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE.-2.pdf",
+      "docKind": "complementario",
+      "number": "17171",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "MOTUPE"
+    },
+    {
+      "id": 326424,
+      "date": "2026-12-09T18:54:27",
+      "slug": "reporte-complementario-n-o-17170-9dic2026-lluvias-intensas-en-el-distrito-de-chongoyape-lambayeque-5",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17170-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-5.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17170-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-5.pdf",
+      "docKind": "complementario",
+      "number": "17170",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHONGOYAPE"
+    },
+    {
+      "id": 326423,
+      "date": "2026-12-09T18:49:58",
+      "slug": "reporte-complementario-n-o-17169-9dic2026-lluvias-intensas-en-el-distrito-de-chiclayo-lambayeque-3",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17169-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-3.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17169-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-3.pdf",
+      "docKind": "complementario",
+      "number": "17169",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHICLAYO"
+    },
+    {
+      "id": 326412,
+      "date": "2026-12-09T16:23:01",
+      "slug": "reporte-complementario-n-o-17164-9dic2026-lluvias-intensas-en-el-distrito-de-motupe-lambayeque-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17164-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE-2.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17164-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-MOTUPE-LAMBAYEQUE-2.pdf",
+      "docKind": "complementario",
+      "number": "17164",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "MOTUPE"
+    },
+    {
+      "id": 326410,
+      "date": "2026-12-09T16:17:22",
+      "slug": "reporte-complementario-n-o-17162-9dic2026-lluvias-intensas-en-el-distrito-de-pueblo-nuevo-lambayeque-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17162-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PUEBLO-NUEVO-LAMBAYEQUE-2.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17162-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PUEBLO-NUEVO-LAMBAYEQUE-2.pdf",
+      "docKind": "complementario",
+      "number": "17162",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "PUEBLO NUEVO"
+    },
+    {
+      "id": 326409,
+      "date": "2026-12-09T16:14:13",
+      "slug": "reporte-complementario-n-o-17161-9dic2026-lluvias-intensas-en-el-distrito-de-olmos-lambayeque-4",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17161-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-4.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17161-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-OLMOS-LAMBAYEQUE-4.pdf",
+      "docKind": "complementario",
+      "number": "17161",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "OLMOS"
+    },
+    {
+      "id": 326408,
+      "date": "2026-12-09T16:11:28",
+      "slug": "reporte-complementario-n-o-17160-9dic2026-lluvias-intensas-en-el-distrito-de-nueva-arica-lambayeque-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17160-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-NUEVA-ARICA-LAMBAYEQUE-2.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17160-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-NUEVA-ARICA-LAMBAYEQUE-2.pdf",
+      "docKind": "complementario",
+      "number": "17160",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "NUEVA ARICA"
+    },
+    {
+      "id": 326403,
+      "date": "2026-12-09T16:02:42",
+      "slug": "reporte-complementario-n-o-17157-9dic2026-lluvias-intensas-en-el-distrito-de-pimentel-lambayeque-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17157-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-2.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17157-9DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-2.pdf",
+      "docKind": "complementario",
+      "number": "17157",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "PIMENTEL"
+    },
+    {
+      "id": 326258,
+      "date": "2026-12-08T08:08:44",
+      "slug": "reporte-complementario-n-o-17109-8dic2026-lluvias-intensas-en-el-distrito-de-pacora-lambayeque-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17109-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-2.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17109-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-2.pdf",
+      "docKind": "complementario",
+      "number": "17109",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "PACORA"
+    },
+    {
+      "id": 326257,
+      "date": "2026-12-08T08:05:35",
+      "slug": "reporte-complementario-n-o-17108-8dic2026-lluvias-intensas-en-el-distrito-de-pitipo-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17108-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17108-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "17108",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "PITIPO"
+    },
+    {
+      "id": 326253,
+      "date": "2026-12-08T07:52:57",
+      "slug": "reporte-complementario-n-o-17104-8dic2026-lluvias-intensas-en-el-distrito-de-chiclayo-lambayeque-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17104-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-2.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17104-8DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-2.pdf",
+      "docKind": "complementario",
+      "number": "17104",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHICLAYO"
+    },
+    {
+      "id": 326229,
+      "date": "2026-12-08T01:07:23",
+      "slug": "reporte-complementario-n-o-17097-7dic2026-lluvias-intensas-en-el-distrito-de-pimentel-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17097-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17097-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "17097",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "PIMENTEL"
+    },
+    {
+      "id": 326195,
+      "date": "2026-12-07T20:23:15",
+      "slug": "reporte-preliminar-n-o-1225-7dic2026-lluvias-intensas-en-el-distrito-de-lambayeque-lambayeque",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1225-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE.pdf",
+      "file": "REPORTE-PRELIMINAR-N.o-1225-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-LAMBAYEQUE-LAMBAYEQUE.pdf",
+      "docKind": "preliminar",
+      "number": "1225",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "LAMBAYEQUE"
+    },
+    {
+      "id": 326164,
+      "date": "2026-12-07T18:10:05",
+      "slug": "reporte-complementario-n-o-17070-7dic2026-lluvias-intensas-en-el-distrito-de-chiclayo-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17070-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17070-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "17070",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHICLAYO"
+    },
+    {
+      "id": 326163,
+      "date": "2026-12-07T18:06:51",
+      "slug": "reporte-preliminar-n-o-1224-7dic2026-lluvias-intensas-en-el-distrito-de-chiclayo-lambayeque",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1224-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE.pdf",
+      "file": "REPORTE-PRELIMINAR-N.o-1224-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHICLAYO-LAMBAYEQUE.pdf",
+      "docKind": "preliminar",
+      "number": "1224",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHICLAYO"
+    },
+    {
+      "id": 326161,
+      "date": "2026-12-07T18:04:52",
+      "slug": "reporte-preliminar-n-o-1223-7dic2026-lluvias-intensas-en-el-distrito-de-pitipo-lambayeque",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1223-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE.pdf",
+      "file": "REPORTE-PRELIMINAR-N.o-1223-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PITIPO-LAMBAYEQUE.pdf",
+      "docKind": "preliminar",
+      "number": "1223",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "PITIPO"
+    },
+    {
+      "id": 326157,
+      "date": "2026-12-07T17:56:00",
+      "slug": "reporte-complementario-n-o-17068-7dic2026-incendio-urbano-en-el-distrito-de-pimentel-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17068-7DIC2026-INCENDIO-URBANO-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17068-7DIC2026-INCENDIO-URBANO-EN-EL-DISTRITO-DE-PIMENTEL-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "17068",
+      "hazardInName": null,
+      "districtInName": "PIMENTEL"
+    },
+    {
+      "id": 326152,
+      "date": "2026-12-07T17:48:12",
+      "slug": "reporte-complementario-n-o-17065-7dic2026-lluvias-intensas-en-el-distrito-de-chongoyape-lambayeque-4",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17065-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-4.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17065-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-4.pdf",
+      "docKind": "complementario",
+      "number": "17065",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHONGOYAPE"
+    },
+    {
+      "id": 326146,
+      "date": "2026-12-07T16:29:34",
+      "slug": "reporte-complementario-n-o-17063-7dic2026-lluvias-intensas-en-el-distrito-de-pacora-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-17063-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-17063-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-PACORA-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "17063",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "PACORA"
+    },
+    {
+      "id": 326123,
+      "date": "2026-12-07T12:20:21",
+      "slug": "reporte-preliminar-n-o-1222-7dic2026-lluvias-intensas-en-el-distrito-de-sana-lambayeque",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-PRELIMINAR-N.o-1222-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE.pdf",
+      "file": "REPORTE-PRELIMINAR-N.o-1222-7DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-SANA-LAMBAYEQUE.pdf",
+      "docKind": "preliminar",
+      "number": "1222",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "SANA"
+    },
+    {
+      "id": 325943,
+      "date": "2026-12-05T21:05:46",
+      "slug": "reporte-complementario-n-o-16992-5dic2026-lluvias-intensas-en-el-distrito-de-jayanca-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-16992-5DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-JAYANCA-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-16992-5DIC2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-JAYANCA-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "16992",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "JAYANCA"
+    },
+    {
+      "id": 325860,
+      "date": "2026-12-05T07:04:17",
+      "slug": "reporte-complementario-n-o-16960-5dic2026-incendio-urbano-en-el-distrito-de-canaris-lambayeque-2",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/12/REPORTE-COMPLEMENTARIO-N.o-16960-5DIC2026-INCENDIO-URBANO-EN-EL-DISTRITO-DE-CANARIS-LAMBAYEQUE-2.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.o-16960-5DIC2026-INCENDIO-URBANO-EN-EL-DISTRITO-DE-CANARIS-LAMBAYEQUE-2.pdf",
+      "docKind": "complementario",
+      "number": "16960",
+      "hazardInName": null,
+      "districtInName": "CANARIS"
+    },
+    {
+      "id": 324965,
+      "date": "2026-11-29T13:45:41",
+      "slug": "reporte-complementario-n-o-16660-29nov2026-lluvias-intensas-en-el-distrito-de-chongoyape-lambayeque-1",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/11/REPORTE-COMPLEMENTARIO-N.º-16660-29NOV2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-1.pdf",
+      "file": "REPORTE-COMPLEMENTARIO-N.º-16660-29NOV2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE-1.pdf",
+      "docKind": "complementario",
+      "number": "16660",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHONGOYAPE"
+    },
+    {
+      "id": 324620,
+      "date": "2026-11-27T05:46:05",
+      "slug": "reporte-preliminar-n-o-1180-27-nov2026-lluvias-intensas-en-el-distrito-de-chongoyape-lambayeque",
+      "source_url": "https://portal.indeci.gob.pe/wp-content/uploads/2026/11/REPORTE-PRELIMINAR-N.º-1180-27-NOV2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE.pdf",
+      "file": "REPORTE-PRELIMINAR-N.º-1180-27-NOV2026-LLUVIAS-INTENSAS-EN-EL-DISTRITO-DE-CHONGOYAPE-LAMBAYEQUE.pdf",
+      "docKind": "preliminar",
+      "number": "1180",
+      "hazardInName": "LLUVIAS INTENSAS",
+      "districtInName": "CHONGOYAPE"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "_ruta": "GET /api/admin/incidents?limit=50&includeRetired=true",
+  "_headers": { "Authorization": "Bearer <access token de una cuenta del grupo trama-admin>" },
+  "_estado": 200,
+  "items": [
+    {
+      "incidentId": "sana-2026-12-07", "title": "Lluvias intensas — Saña", "status": "sin_datos", "category": "emergencia",
+      "retired": false, "version": 0, "audit": []
+    }
+  ],
+  "count": 1,
+  "nextToken": null
+}

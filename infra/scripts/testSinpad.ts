@@ -42,6 +42,20 @@ interface SinpadResponse {
   exceededTransferLimit?: boolean;
 }
 
+/** Valida la forma mínima de la respuesta antes de usarla. */
+function isSinpadResponse(v: unknown): v is SinpadResponse {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const o = v as Record<string, unknown>;
+  if (o.error !== undefined) {
+    const err = o.error as Record<string, unknown> | null;
+    return !!err && typeof err === 'object' && typeof err.message === 'string';
+  }
+  if (o.features === undefined) return true;
+  return Array.isArray(o.features) && o.features.every(
+    (f) => !!f && typeof f === 'object' && typeof (f as Record<string, unknown>).attributes === 'object'
+  );
+}
+
 async function testSinpad() {
   console.log('Consultando SINPAD para Lambayeque (hasta 5 registros)…');
   console.log(`URL: ${SINPAD_URL}\n`);
@@ -59,7 +73,13 @@ async function testSinpad() {
       return;
     }
 
-    const data: SinpadResponse = await res.json();
+    const raw: unknown = await res.json();
+    if (!isSinpadResponse(raw)) {
+      console.error('Respuesta inesperada de SINPAD: no tiene la forma de un resultado ArcGIS.');
+      console.log('\nConclusión: no se pudo interpretar la capa. Mantener la copia archivada como respaldo.');
+      return;
+    }
+    const data = raw;
 
     if (data.error) {
       console.error('Error SINPAD:', data.error.message);

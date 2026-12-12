@@ -1,0 +1,6 @@
+{
+  "_ruta": "PATCH /api/admin/incidents/sana-2026-12-07",
+  "expectedVersion": 2,
+  "action": "restore",
+  "reason": "Se confirmó que no era un duplicado"
+}

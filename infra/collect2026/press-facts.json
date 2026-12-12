@@ -1,0 +1,101 @@
+{
+  "_nota": "Prensa pública (procedencia «prensa», NO oficial). Solo hechos, redactados en palabras propias a partir de cada nota, con medio, fecha y enlace. No se copia el texto. sha256/capturedAt = captura del HTML original (guardado fuera de git en infra/.local-data/fuentes-2026/prensa/).",
+  "notes": [
+    {
+      "id": "lr-2026-12-07-356440",
+      "medio": "La República",
+      "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+      "publishedAt": "2026-12-07T09:16:49-05:00",
+      "capturedAt": "2026-12-12T00:27:49.777Z",
+      "sha256": "874e4a353c443d009a3b5a142054315da3224290af2af6b9cc9fb1feda638eb6"
+    },
+    {
+      "id": "lr-2026-12-10-669940",
+      "medio": "La República",
+      "url": "https://larepublica.pe/sociedad/2026/12/10/lluvias-por-el-nino-continuan-golpeando-varias-regiones-puentes-destruidos-inundaciones-y-millones-de-personas-en-riesgo-669940",
+      "publishedAt": "2026-12-10T12:35:55-05:00",
+      "capturedAt": "2026-12-12T00:27:51.999Z",
+      "sha256": "2de9c1bbb91cb380d6122f412e11032947c42f9ced1777920770756624cbbb21"
+    },
+    {
+      "id": "andina-1102864",
+      "medio": "Agencia Andina",
+      "url": "https://andina.pe/agencia/noticia-emergencia-lambayeque-lluvias-intensas-inundan-cerca-del-90-viviendas-pacora-1102864.aspx",
+      "publishedAt": "2026-12-07",
+      "capturedAt": "2026-12-12T00:28:55.676Z",
+      "sha256": "3900a793a3b47ba0f34fae0efa5f3752dfea06ec0f3b494b50392ea84cb5e245"
+    },
+    {
+      "id": "rpp-1721602",
+      "medio": "RPP Noticias",
+      "url": "https://rpp.pe/peru/lambayeque/lambayeque-desborde-del-canal-taymi-nuevo-y-lluvias-en-pitipo-noticia-1721602",
+      "publishedAt": "2026-12-07T00:19:32-05:00",
+      "capturedAt": "2026-12-12T00:29:11.727Z",
+      "sha256": "ae8bf1880582e319043f9ff0b7c7b5f062283e401bdeeab0c72224c52b9e76ed"
+    }
+  ],
+  "records": [
+    {
+      "id": "prensa-pacora-2026-12-06",
+      "title": "Viviendas del centro inundadas — Pacora",
+      "hazard": "inundacion",
+      "district": "Pacora",
+      "place": "centro de Pacora",
+      "eventDate": "2026-12-06T00:00:00-05:00",
+      "dateNote": "Las notas sitúan las lluvias el domingo 6 de diciembre; la nota de Andina indica que se intensificaron desde cerca de las 14:30. Se usa solo el día.",
+      "sources": [
+        { "note": "lr-2026-12-07-356440", "hechos": ["Las lluvias inundaron cerca del 90 % de las viviendas del centro de Pacora (provincia de Lambayeque), según el alcalde electo citado por Andina."] },
+        { "note": "andina-1102864", "hechos": ["El alcalde electo de Pacora, Víctor Becerra, informó que cerca del 90 % de las viviendas del centro resultó inundado el domingo 6.", "El agua llegó hasta las rodillas en algunas calles; el distrito contaba con cuatro motobombas."] }
+      ]
+    },
+    {
+      "id": "prensa-pitipo-taymi-2026-12-06",
+      "title": "Desborde del canal Taymi Nuevo — Pítipo",
+      "hazard": "desborde",
+      "district": "Pítipo",
+      "place": "canal Taymi Nuevo, compuerta Cachinche",
+      "eventDate": "2026-12-06T00:00:00-05:00",
+      "dateNote": "RPP lo reporta la noche del 6 de diciembre (publicado a las 00:19 del 7). Se usa solo el día.",
+      "sources": [
+        { "note": "lr-2026-12-07-356440", "hechos": ["En Pítipo (provincia de Ferreñafe) se desbordó el canal Taymi Nuevo a la altura de la compuerta Cachinche."] },
+        { "note": "rpp-1721602", "hechos": ["El COED de Pítipo informó el desborde del canal Taymi Nuevo en el sector Cachinche.", "Se reportaron daños en una vivienda del sector Los Aguilares, en La Zaranda (centro poblado de Batangrande)."] }
+      ]
+    },
+    {
+      "id": "prensa-rio-loco-2026-12-06",
+      "title": "Activación del río Loco",
+      "hazard": "lluvias",
+      "district": null,
+      "place": "río Loco",
+      "eventDate": "2026-12-06T00:00:00-05:00",
+      "dateNote": "La nota lo menciona entre los efectos de las lluvias del 6 de diciembre, sin hora ni distrito.",
+      "sources": [
+        { "note": "lr-2026-12-07-356440", "hechos": ["Se activó el río Loco y las autoridades mantienen el monitoreo hidrológico. La nota no indica el distrito."] }
+      ]
+    },
+    {
+      "id": "prensa-caserios-la-leche-motupe-2026-12-07",
+      "title": "Caseríos incomunicados por la crecida de los ríos La Leche y Motupe",
+      "hazard": "desborde",
+      "district": null,
+      "place": "caseríos San Luis, Huaca Bandera, Félix Gil Mayanga, San Pablo, Los Siesquenes y Santa Isabel",
+      "eventDate": "2026-12-07T00:00:00-05:00",
+      "dateNote": "La nota dice «actualmente» en su publicación del 7 de diciembre. Se usa esa fecha.",
+      "sources": [
+        { "note": "lr-2026-12-07-356440", "hechos": ["Varios caseríos permanecían incomunicados por el aumento del caudal de los ríos La Leche y Motupe: San Luis, Huaca Bandera, Félix Gil Mayanga, San Pablo, Los Siesquenes y Santa Isabel. La nota no indica el distrito."] }
+      ]
+    },
+    {
+      "id": "prensa-oyotun-baden-nanchoc-2026-12-10",
+      "title": "Badén Nanchóc intransitable para una ambulancia — Oyotún",
+      "hazard": "desborde",
+      "district": "Oyotún",
+      "place": "badén Nanchóc",
+      "eventDate": "2026-12-10T00:30:00-05:00",
+      "dateNote": "La nota indica alrededor de las 0:30 del jueves 10 de diciembre.",
+      "sources": [
+        { "note": "lr-2026-12-10-669940", "hechos": ["Una ambulancia no pudo cruzar el fuerte caudal del badén Nanchóc (distrito de Oyotún, provincia de Chiclayo); la paciente cruzó en un cargador frontal municipal.", "El alcalde de Oyotún pidió al MTC un puente modular sobre el badén."] }
+      ]
+    }
+  ]
+}

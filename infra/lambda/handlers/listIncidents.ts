@@ -12,6 +12,8 @@
  *   { items: IncidentSummary[], count: number, nextToken: string | null }
  *
  * Proyección: solo campos de resumen, sin fuentes ni historial detallado.
+ * Excluye incidentes retirados (retiredAt). Como DynamoDB filtra después de aplicar
+ * Limit, una página puede traer menos ítems; seguir nextToken hasta que sea null.
  */
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { ScanCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
@@ -60,6 +62,8 @@ export const handler = async (
         ScanIndexForward: false,
         Limit: limit,
         ExclusiveStartKey: exclusiveStartKey,
+        // Los incidentes retirados no aparecen en el mapa ni en el monitor
+        FilterExpression: 'attribute_not_exists(retiredAt)',
         ProjectionExpression: SUMMARY_PROJECTION,
         ExpressionAttributeNames: SUMMARY_EXPR_NAMES,
       }));
@@ -71,6 +75,8 @@ export const handler = async (
         TableName: INCIDENTS_TABLE,
         Limit: limit,
         ExclusiveStartKey: exclusiveStartKey,
+        // Los incidentes retirados no aparecen en el mapa ni en el monitor
+        FilterExpression: 'attribute_not_exists(retiredAt)',
         ProjectionExpression: SUMMARY_PROJECTION,
         ExpressionAttributeNames: SUMMARY_EXPR_NAMES,
       }));

@@ -1,0 +1,19 @@
+{
+  "_estado": 200,
+  "incidentId": "sana-2026-12-07",
+  "title": "Lluvias intensas — Saña (corregido)",
+  "status": "en_descenso",
+  "retired": false,
+  "version": 1,
+  "updatedAt": "2026-12-11T17:40:00.000Z",
+  "history": [
+    { "date": "2026-12-07T11:30:00-05:00", "event": "COEN-INDECI emite reporte preliminar n.º 1222." },
+    { "date": "2026-12-11T17:40:00.000Z", "event": "Corrección de administración: título «Lluvias intensas — Saña (corregido)»; estado «en_descenso»." }
+  ],
+  "audit": [
+    {
+      "at": "2026-12-11T17:40:00.000Z", "actorSub": "sub-del-admin", "actorName": "admin@example.com", "via": "admin", "action": "edit",
+      "changes": { "title": { "from": "Lluvias intensas — Saña", "to": "Lluvias intensas — Saña (corregido)" }, "status": { "from": "sin_datos", "to": "en_descenso" } }
+    }
+  ]
+}

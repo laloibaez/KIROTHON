@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SessionModal from '../components/SessionModal';
 
 // ─── Colores de marca ─────────────────────────────────────────────────────────
 const C = {
@@ -16,82 +17,6 @@ const C = {
 interface Props {
   onOpenMap: () => void;      // «Explorar el mapa» → nacional (marcadores Lambayeque visibles)
   onOpenMonitor: () => void;
-}
-
-// ─── Modal de perfil ──────────────────────────────────────────────────────────
-function ProfileModal({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-4">
-      <div
-        className="rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
-        style={{ background: C.white }}
-      >
-        <div className="flex justify-center pt-3 pb-1 sm:hidden">
-          <div className="w-10 h-1 rounded-full bg-gray-200" />
-        </div>
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-base font-semibold" style={{ color: C.ink }}>Perfil</h2>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2"
-              style={{ color: C.muted }}
-              aria-label="Cerrar"
-            >
-              <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <div className="flex flex-col items-center mb-6">
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center mb-3"
-              style={{ background: C.greenLight }}
-            >
-              <svg width="30" height="30" fill="none" stroke={C.green} strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            </div>
-            <p className="text-sm text-center leading-snug" style={{ color: C.muted }}>
-              Inicia sesión para enviar reportes<br />y agregar observaciones.
-            </p>
-          </div>
-          <div className="space-y-3 mb-4">
-            <input
-              disabled
-              placeholder="Correo electrónico"
-              className="w-full border rounded-xl px-4 py-3 text-sm placeholder-gray-300 bg-gray-50"
-              style={{ borderColor: C.border, color: C.muted }}
-            />
-            <input
-              disabled
-              type="password"
-              placeholder="Contraseña"
-              className="w-full border rounded-xl px-4 py-3 text-sm placeholder-gray-300 bg-gray-50"
-              style={{ borderColor: C.border, color: C.muted }}
-            />
-          </div>
-          <button
-            disabled
-            className="w-full text-white font-semibold py-3 rounded-xl opacity-40 cursor-not-allowed text-sm"
-            style={{ background: C.green }}
-          >
-            Iniciar sesión
-          </button>
-          <p className="text-xs text-center mt-3" style={{ color: C.muted }}>
-            Autenticación disponible próximamente
-          </p>
-          <button
-            onClick={onClose}
-            className="mt-4 w-full text-sm font-medium py-2 transition-colors focus:outline-none"
-            style={{ color: C.muted }}
-          >
-            Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 // ─── Imagen de portada (costa) ────────────────────────────────────────────────
@@ -188,7 +113,7 @@ export default function Welcome({ onOpenMap, onOpenMonitor }: Props) {
       className="min-h-screen flex flex-col"
       style={{ background: C.bg, fontFamily: "'Inter', system-ui, sans-serif", color: C.ink }}
     >
-      {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+      {showProfile && <SessionModal onClose={() => setShowProfile(false)} />}
 
       {/* ── Header ── */}
       <header

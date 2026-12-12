@@ -1,0 +1,12 @@
+{
+  "_ruta": "POST /api/incident-requests",
+  "_headers": { "Authorization": "Bearer <access token de Cognito>", "Content-Type": "application/json" },
+  "_antes": "POST /api/uploads con este mismo clientRequestId y subir una foto NUEVA tomada con la cámara.",
+  "clientRequestId": "0b8e4f52-7d1a-4b39-8c6e-5a2d9f0e3c77",
+  "type": "retiro",
+  "photoKey": "requests/9b2f…-sub-de-cognito/req-5d1e…/photo.jpg",
+  "retiro": {
+    "incidentId": "sana-2026-12-07",
+    "reason": "El agua ya bajó y la vía está despejada desde esta mañana."
+  }
+}

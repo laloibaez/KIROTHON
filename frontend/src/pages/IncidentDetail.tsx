@@ -8,6 +8,12 @@ import {
   BACKING_LABEL,
   formatDate,
 } from '../data/demoData';
+import { getSession } from '../data/session';
+import { WRITES_AVAILABLE } from '../data/contributions';
+import SessionModal from '../components/SessionModal';
+import ReportFlow from '../components/ReportFlow';
+import SimulatedBadge from '../components/SimulatedBadge';
+import ProvenanceBadge from '../components/ProvenanceBadge';
 
 const C = {
   bg: '#F5F7F3', ink: '#102F42', green: '#00685F', greenHover: '#00534C',
@@ -30,12 +36,11 @@ function CitizenAccessNotice({ onClose }: { onClose: () => void }) {
               <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
           </div>
-          <h2 className="text-base font-semibold text-gray-900">Acceso ciudadano</h2>
+          <h2 className="text-base font-semibold text-gray-900">Corroboración</h2>
         </div>
         <p className="text-sm text-gray-600 mb-5">
-          Para enviar observaciones, corroborar o reportar necesitas una cuenta.
-          La autenticación ciudadana estará disponible próximamente.
-          Mientras tanto puedes consultar el mapa y las fichas como invitado.
+          La corroboración «Yo también lo veo» todavía no está disponible.
+          Puedes agregar un incidente con «Reportar» o consultar las fichas como invitado.
         </p>
         <button
           onClick={onClose}
@@ -86,10 +91,30 @@ function FloodIllustration() {
 
 export default function IncidentDetail({ incident, onBack, onViewSheet }: Props) {
   const [showNotice, setShowNotice] = useState(false);
+  const [flow, setFlow] = useState<null | 'profile' | 'session' | 'report'>(null);
+  const photo = incident.citizenObservations.find((o) => o.photo)?.photo;
+
+  function startReport() {
+    setFlow(WRITES_AVAILABLE && getSession() ? 'report' : 'session');
+  }
 
   return (
     <div className="min-h-screen pb-10" style={{ background: C.bg, fontFamily: "'Inter', system-ui, sans-serif" }}>
       {showNotice && <CitizenAccessNotice onClose={() => setShowNotice(false)} />}
+      {flow === 'profile' && <SessionModal onClose={() => setFlow(null)} />}
+      {flow === 'session' && (
+        <SessionModal
+          purpose="Para reportar un incidente inicia sesión. Tomarás una foto desde Trama."
+          onClose={() => setFlow(null)}
+          onSignedIn={() => setFlow('report')}
+        />
+      )}
+      {flow === 'report' && (
+        <ReportFlow
+          onClose={() => setFlow(null)}
+          onApproved={(id) => { setFlow(null); window.location.hash = '#/incidentes/' + encodeURIComponent(id); }}
+        />
+      )}
 
       {/* Header */}
       <header className="sticky top-0 z-10" style={{ background: '#fff', borderBottom: `1px solid ${C.border}` }}>
@@ -116,7 +141,11 @@ export default function IncidentDetail({ incident, onBack, onViewSheet }: Props)
       <main className="max-w-2xl mx-auto px-4 pt-5 space-y-5">
         {/* Ilustración con etiqueta simulada */}
         <div className="relative rounded-2xl overflow-hidden border border-gray-200 shadow-sm h-48">
-          <FloodIllustration />
+          {photo ? (
+            <img src={photo} alt="Foto del aporte ciudadano" className="w-full h-full object-cover" />
+          ) : (
+            <FloodIllustration />
+          )}
           {incident.illustrationLabel && (
             <div className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full">
               {incident.illustrationLabel}
@@ -134,6 +163,8 @@ export default function IncidentDetail({ incident, onBack, onViewSheet }: Props)
             <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${STATUS_COLOR[incident.status]}`}>
               {STATUS_LABEL[incident.status]}
             </span>
+            {incident.simulatedVerification && <SimulatedBadge />}
+              <ProvenanceBadge incident={incident} />
           </div>
 
           {/* Ubicación */}
@@ -209,7 +240,7 @@ export default function IncidentDetail({ incident, onBack, onViewSheet }: Props)
               Yo también lo veo
             </button>
             <button
-              onClick={() => setShowNotice(true)}
+              onClick={startReport}
               className="flex items-center gap-1.5 px-4 py-2 bg-orange-50 hover:bg-orange-100 text-orange-700 text-sm font-medium rounded-xl border border-orange-200 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-400"
             >
               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -218,7 +249,7 @@ export default function IncidentDetail({ incident, onBack, onViewSheet }: Props)
               Reportar
             </button>
             <button
-              onClick={() => setShowNotice(true)}
+              onClick={() => setFlow('profile')}
               className="flex items-center gap-1.5 px-4 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 text-sm font-medium rounded-xl border border-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400"
             >
               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">

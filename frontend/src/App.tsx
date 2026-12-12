@@ -96,7 +96,7 @@ function CitizenApp({ path }: { path: string }) {
       ? <Monitor incidents={zoneIncidents} reports={zoneReports} error={incidents.error} updatedAt={incidents.updatedAt} source={source} onRefresh={() => { void incidents.refresh(); void reports.refresh(); }} onOpen={open} />
       : <MapPage incidents={zoneIncidents} reports={zoneReports} error={incidents.error} onOpen={open} />;
   } else if (path === '/reportar') {
-    content = <ReportFlow onExit={() => navigate('/mapa')} onOpenMap={() => { void reports.refresh(); navigate('/mapa'); }} onQueued={pending.refresh} />;
+    content = <ReportFlow onExit={() => navigate('/mapa')} onOpenMap={() => { void reports.refresh(); navigate('/mapa'); }} onQueued={pending.refresh} onLogin={() => setGate('account')} />;
   } else if (path === '/alertas') {
     tab = 'alertas'; content = <AlertsPage feed={alertsFeed} incidents={incidents.items} reports={reports.items} onOpen={open} onLogin={() => setGate('account')} />;
   } else if (path === '/prevencion') {

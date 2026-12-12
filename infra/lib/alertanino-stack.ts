@@ -576,6 +576,8 @@ export class AlertaNinoStack extends cdk.Stack {
     authRoute('/api/admin/live-alerts/{id}', apigateway.HttpMethod.PUT,    'AdminLivePutInt',    adminLiveAlertFn);
     authRoute('/api/admin/live-alerts/{id}', apigateway.HttpMethod.DELETE, 'AdminLiveDeleteInt', adminLiveAlertFn);
 
+    // Usuarios registrados: se define más abajo, junto a cuentas y perfiles (trama-adminUsers).
+
     new cdk.CfnOutput(this, 'IncidentRequestsTableName', {
       value: requestsTable.tableName,
       description: 'DynamoDB table for citizen add/remove requests',
@@ -699,7 +701,7 @@ export class AlertaNinoStack extends cdk.Stack {
     photosBucket.grantDelete(adminAlertsFn, 'alerts/*');
 
     profilesTable.grantReadData(adminUsersFn);
-    adminUsersFn.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:ListUsers'], resources: [userPool.userPoolArn] }));
+    adminUsersFn.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:ListUsers', 'cognito-idp:ListUsersInGroup'], resources: [userPool.userPoolArn] }));
 
     // El WebSocket lee la zona del perfil y reparte las alertas nuevas
     wsHandlerFn.addEnvironment('PROFILES_TABLE_NAME', profilesTable.tableName);

@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, QueryCommand, ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { S3Client, HeadObjectCommand, GetObjectCommand, PutObjectCommand, DeleteObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { CognitoIdentityProviderClient, AdminGetUserCommand, AdminDeleteUserCommand, ListUsersCommand } from '@aws-sdk/client-cognito-identity-provider';
+import { CognitoIdentityProviderClient, AdminGetUserCommand, AdminDeleteUserCommand, ListUsersCommand, ListUsersInGroupCommand } from '@aws-sdk/client-cognito-identity-provider';
 import { documentClient } from '../trama/dynamoRepos';
 import type { AccountDeps, Anonymizer, AlertRecord, AlertsRepo, FileStore, Identity, IdentityUser, Profile, ProfilesRepo } from './model';
 
@@ -91,6 +91,16 @@ export class CognitoIdentity implements Identity {
       }
       token = r.PaginationToken;
     } while (token && out.length < 5000);
+    return out;
+  }
+  async membersOf(group: string) {
+    const out = new Set<string>();
+    let token: string | undefined;
+    do {
+      const r = await this.c.send(new ListUsersInGroupCommand({ UserPoolId: this.poolId, GroupName: group, NextToken: token }));
+      for (const u of r.Users ?? []) if (u.Username) out.add(u.Username);
+      token = r.NextToken;
+    } while (token && out.size < 5000);
     return out;
   }
 }

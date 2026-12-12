@@ -53,7 +53,10 @@ export interface Identity {
   email(username: string): Promise<string>;
   deleteUser(username: string): Promise<void>;
   listUsers(): Promise<IdentityUser[]>;
+  /** Nombres de usuario del grupo (para mostrar el rol). */
+  membersOf(group: string): Promise<Set<string>>;
 }
+export type Role = 'admin' | 'autoridad' | 'ciudadano';
 /** Quita los datos de la persona de lo que se conserva (reportes, solicitudes) y cierra sus conexiones. */
 export interface Anonymizer {
   reports(userId: string): Promise<number>;

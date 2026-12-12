@@ -8,6 +8,8 @@ import { EmptyState } from '../components/EmptyState';
 import { WeatherPanel } from '../components/WeatherPanel';
 import { ScopeToggle } from '../components/ScopeToggle';
 import { ZoneFilter } from '../components/ZoneSelect';
+import { PlaceSearch } from '../components/PlaceSearch';
+import { useSearch, matchAlert, matchIncident } from '../hooks/useSearch';
 import { AlertCard, AlertGrid, CardLevel } from '../components/AlertCard';
 import { LiveSourcesStrip } from '../components/LiveAlertsPanel';
 import { useLiveAlerts } from '../lib/liveFeeds';
@@ -44,14 +46,15 @@ export function AlertsPage({ feed, incidents, reports, onOpen, onLogin }: { feed
   const scope = useScope();
   const live = useLiveAlerts();
   const [section, setSection] = useState<Section>('all');
+  const search = useSearch();
 
   const byDate = useMemo(() => [...incidents].sort((a, b) => String(b.eventDate ?? '').localeCompare(String(a.eventDate ?? ''))), [incidents]);
-  const inZ = (i: IncidentSummary) => inZone(i.zoneUbigeo, zone);
+  const inZ = (i: IncidentSummary) => inZone(i.zoneUbigeo, zone) && matchIncident(i, search);
   const avisos = byDate.filter(i => i.category === 'aviso' && inZ(i));
   const eventos = byDate.filter(i => i.category !== 'aviso' && inZ(i));
   const vecinos = reports.filter(r => r.status !== 'resolved' && inZone(r.zoneUbigeo, zone));
 
-  const liveAll = live.items.filter(a => alertInScope(a, scope));
+  const liveAll = live.items.filter(a => alertInScope(a, scope) && matchAlert(a, search));
   const liveZone = useMemo(() => {
     if (!zone) return { shown: liveAll, hidden: 0 };
     const shown = liveAll.filter(a => typeof a.lat === 'number' && typeof a.lng === 'number' && zones && inZone(nearestZone(zones, a.lat, a.lng), zone));
@@ -75,6 +78,7 @@ export function AlertsPage({ feed, incidents, reports, onOpen, onLogin }: { feed
         <StatCard tone="primary" icon={<Users size={20} />} value={vecinos.length} title="Vecinos" />
       </div>
 
+      <PlaceSearch />
       <ZoneFilter />
       <div className="flex flex-wrap items-center gap-3">
         <ScopeToggle className="max-w-full overflow-x-auto" />

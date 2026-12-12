@@ -66,3 +66,18 @@ describe('correcciones del administrador', () => {
     expect(JSON.stringify(r.body)).not.toContain('secreto');
   });
 });
+
+import { listUsers, UsersPort } from '../lambda/live/users';
+describe('usuarios registrados', () => {
+  const port: UsersPort = {
+    list: async () => ({ users: [{ username: 'a', email: 'a@x.pe', status: 'CONFIRMED', enabled: true, createdAt: null, lastModifiedAt: null }, { username: 'b', email: 'b@x.pe', status: 'CONFIRMED', enabled: true, createdAt: null, lastModifiedAt: null }] }),
+    membersOf: async (g) => new Set(g === 'trama-admin' ? ['a'] : []),
+  };
+  it('solo admin', async () => {
+    await expect(listUsers(port, ev('citizen'))).rejects.toMatchObject({ status: 403 });
+  });
+  it('marca rol de cada usuario', async () => {
+    const r = await listUsers(port, ev('trama-admin'));
+    expect((r.body as { items: { role: string }[] }).items.map((i) => i.role)).toEqual(['admin', 'ciudadano']);
+  });
+});

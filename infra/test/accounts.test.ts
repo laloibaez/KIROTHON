@@ -46,6 +46,7 @@ function fakes() {
     identity: {
       email: async u => users.find(x => x.username === u)?.email ?? '', deleteUser: async u => { calls.push(`identity.delete ${u}`); },
       listUsers: async () => users,
+      membersOf: async (g: string) => new Set(g === 'trama-admin' ? [ADM] : []),
     },
     anonymizer: {
       reports: async id => { calls.push(`anon.reports ${id}`); return 3; }, requests: async id => { calls.push(`anon.requests ${id}`); return 0; },
@@ -264,6 +265,15 @@ describe('usuarios registrados', () => {
     expect(page.items.map(i => i.email)).toEqual(['ana@correo.pe']);
     await fails(listUsers(f.deps, q({ zone: 'xx' })), 400);
   });
+  it('rol desde los grupos de Cognito, conteo por rol y filtro por rol', async () => {
+    const f = fakes();
+    const all = (await listUsers(f.deps, q())).body as { byRole: Record<string, number>; items: { email: string; role: string }[] };
+    expect(all.byRole).toEqual({ admin: 1, autoridad: 0, ciudadano: 2 });
+    expect(all.items.find(i => i.email === 'admin@correo.pe')!.role).toBe('admin');
+    const admins = (await listUsers(f.deps, q({ role: 'admin' }))).body as { matched: number };
+    expect(admins.matched).toBe(1);
+    await fails(listUsers(f.deps, q({ role: 'jefe' })), 400);
+  });
   it('no devuelve claves de S3 ni datos que no se piden', async () => {
     const f = fakes();
     f.profiles.set(U1, { userId: U1, email: 'ana@correo.pe', photoKey: `avatars/${U1}/a.jpg`, createdAt: 'x', updatedAt: 'x' });
@@ -329,7 +339,8 @@ describe('stack: cuentas', () => {
   });
   it('solo la Lambda de usuarios puede listar cuentas y solo la de perfil puede borrarlas', () => {
     const pol = JSON.stringify(t.findResources('AWS::IAM::Policy'));
-    expect((pol.match(/cognito-idp:ListUsers/g) ?? []).length).toBe(1);
+    expect((pol.match(/cognito-idp:ListUsers"/g) ?? []).length).toBe(1);
+    expect((pol.match(/cognito-idp:ListUsersInGroup"/g) ?? []).length).toBe(1);
     expect((pol.match(/cognito-idp:AdminDeleteUser/g) ?? []).length).toBe(1);
   });
 });

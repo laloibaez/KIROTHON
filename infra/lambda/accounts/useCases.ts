@@ -3,12 +3,12 @@
  * Quién llama sale SIEMPRE del token (claims verificados por API Gateway), nunca del cuerpo ni de la URL.
  */
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
-import { requireAdmin, requireCaller } from '../trama/auth';
+import { requireAdmin, requireCaller, ADMIN_GROUP, AUTHORITY_GROUP } from '../trama/auth';
 import { HttpError } from '../trama/errors';
 import { parseJsonBody, PHOTO_TYPES } from '../trama/validation';
 import { ALL_PERU, isZoneCode, zoneLabel, zonesOverlap } from '../zones/zones';
 import {
-  AccountDeps, AlertRecord, Level, LEVELS, Profile, Result, AVATAR_MAX_BYTES, ALERT_IMAGE_MAX_BYTES, CONFIRM_WORD, FileStore,
+  AccountDeps, AlertRecord, Level, LEVELS, Profile, Result, Role, AVATAR_MAX_BYTES, ALERT_IMAGE_MAX_BYTES, CONFIRM_WORD, FileStore,
 } from './model';
 
 const bad = (m: string) => new HttpError(400, m, 'VALIDATION');
@@ -192,17 +192,20 @@ export async function deleteAlert(d: AccountDeps, event: APIGatewayProxyEventV2)
 }
 
 // ── Usuarios registrados (solo administración) ─────────────────────────────
-// GET /api/admin/users?q=&zone=&limit=&offset=
+// GET /api/admin/users?q=&zone=&role=&limit=&offset=
 export async function listUsers(d: AccountDeps, event: APIGatewayProxyEventV2): Promise<Result> {
   requireAdmin(event);
   const qs = event.queryStringParameters ?? {};
   const q = norm((qs.q ?? '').trim()).slice(0, 80);
   const zone = qs.zone ?? '';
   if (zone && (!isZoneCode(zone) || zone === ALL_PERU)) throw bad('La zona no es válida.');
+  const role = qs.role ?? '';
+  if (role && !['admin', 'autoridad', 'ciudadano'].includes(role)) throw bad('El rol no es válido.');
   const limit = Math.min(100, Math.max(1, Number(qs.limit ?? 25) || 25));
   const offset = Math.max(0, Number(qs.offset ?? 0) || 0);
 
-  const users = await d.identity.listUsers();
+  const [users, admins, authorities] = await Promise.all([d.identity.listUsers(), d.identity.membersOf(ADMIN_GROUP), d.identity.membersOf(AUTHORITY_GROUP)]);
+  const roleOf = (username: string): Role => (admins.has(username) ? 'admin' : authorities.has(username) ? 'autoridad' : 'ciudadano');
   const profiles = new Map<string, Profile>();
   for (let i = 0; i < users.length; i += 100) {
     for (const p of await d.profiles.batchGet(users.slice(i, i + 100).map(u => u.userId))) profiles.set(p.userId, p);
@@ -212,11 +215,14 @@ export async function listUsers(d: AccountDeps, event: APIGatewayProxyEventV2): 
     return {
       userId: u.userId, email: u.email, displayName: p?.displayName ?? null, zoneUbigeo: p?.zoneUbigeo ?? null,
       zoneLabel: p?.zoneUbigeo ? zoneLabel(p.zoneUbigeo) : null, createdAt: u.createdAt, status: u.status,
+      enabled: u.enabled, role: roleOf(u.username),
     };
   });
   const matched = rows
     .filter(r => !q || norm(`${r.email} ${r.displayName ?? ''}`).includes(q))
     .filter(r => !zone || (r.zoneUbigeo !== null && zonesOverlap(r.zoneUbigeo, zone)))
+    .filter(r => !role || r.role === role)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return { status: 200, body: { total: rows.length, matched: matched.length, items: matched.slice(offset, offset + limit), offset, limit } };
+  const byRole = { admin: rows.filter(r => r.role === 'admin').length, autoridad: rows.filter(r => r.role === 'autoridad').length, ciudadano: rows.filter(r => r.role === 'ciudadano').length };
+  return { status: 200, body: { total: rows.length, matched: matched.length, byRole, items: matched.slice(offset, offset + limit), offset, limit } };
 }

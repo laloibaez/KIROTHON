@@ -1,130 +1,148 @@
 # ============================================================
-# AlertaNiño — Script de despliegue completo
-# Uso: .\deploy.ps1 -AlertEmail "tumail@example.com"
+# Trama — despliegue completo en AWS (us-east-2)
+#
+# Uso:
+#   .\deploy.ps1 -SoloVerificar            # pruebas, synth, diff y build; NO despliega
+#   .\deploy.ps1                           # pide confirmación después del diff
+#   .\deploy.ps1 -Si                       # sin confirmación (CI)
+#   .\deploy.ps1 -AlertEmail a@b.pe -BudgetEmail a@b.pe
+#   .\deploy.ps1 -CargarSana -CrearUsuarioAutoridad
+#
+# No guarda secretos: los outputs van a infra/cdk-outputs.json y
+# frontend/.env.production, ambos en .gitignore.
 # ============================================================
 param(
-    [Parameter(Mandatory=$false)]
-    [string]$AlertEmail = "alertanino@example.com"
+    [string]$AlertEmail,
+    [string]$BudgetEmail,
+    [switch]$SoloVerificar,
+    [switch]$Si,
+    [switch]$CargarSana,
+    [switch]$CrearUsuarioAutoridad
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = 'Stop'
+$Region = 'us-east-2'
+$Stack = 'AlertaNinoStack'   # ID interno del stack: cambiarlo crearía un stack nuevo
+$Root = $PSScriptRoot
+$Infra = Join-Path $Root 'infra'
+$Front = Join-Path $Root 'frontend'
+$OutputsFile = Join-Path $Infra 'cdk-outputs.json'
 
-Write-Host ""
-Write-Host "🌊 AlertaNiño — Deploy" -ForegroundColor Cyan
-Write-Host "================================" -ForegroundColor Cyan
-Write-Host ""
+function Paso($t) { Write-Host ""; Write-Host "→ $t" -ForegroundColor Yellow }
+function Ok($t) { Write-Host "  $t" -ForegroundColor Green }
+function Falla($t) { Write-Host "  $t" -ForegroundColor Red; exit 1 }
+function Run($cmd, [string[]]$a) { & $cmd @a; if ($LASTEXITCODE -ne 0) { Falla "Falló: $cmd $($a -join ' ')" } }
 
-# 1. Verificar AWS CLI
-Write-Host "→ Verificando credenciales AWS..." -ForegroundColor Yellow
-$identity = aws sts get-caller-identity --output json | ConvertFrom-Json
-Write-Host "  Cuenta: $($identity.Account) | Usuario: $($identity.Arn)" -ForegroundColor Green
+Write-Host "Trama — despliegue ($Region)" -ForegroundColor Cyan
 
-# 2. CDK Bootstrap (si no está hecho)
-Write-Host ""
-Write-Host "→ Bootstrap CDK (si necesario)..." -ForegroundColor Yellow
-Set-Location "$PSScriptRoot\infra"
-cdk bootstrap "aws://$($identity.Account)/us-east-1" --no-rollback 2>&1 | Out-Null
-Write-Host "  Bootstrap OK" -ForegroundColor Green
+Paso 'Herramientas'
+foreach ($t in 'node', 'npm', 'aws') { if (-not (Get-Command $t -ErrorAction SilentlyContinue)) { Falla "Falta $t en el PATH" } }
+Ok ("node " + (node --version) + " · " + ((aws --version) -split ' ')[0])
 
-# 3. Deploy infraestructura
-Write-Host ""
-Write-Host "→ Desplegando infraestructura (CDK)..." -ForegroundColor Yellow
-$env:ALERT_EMAIL = $AlertEmail
-cdk deploy AlertaNinoStack --require-approval never --outputs-file ../cdk-outputs.json
-Write-Host "  Infra desplegada OK" -ForegroundColor Green
+Paso 'Credenciales'
+$id = aws sts get-caller-identity --output json | ConvertFrom-Json
+if (-not $id.Account) { Falla 'Sin credenciales. Ejecuta: aws login' }
+Ok ("Cuenta ****" + $id.Account.Substring($id.Account.Length - 4) + " · región $Region")
 
-# 4. Leer outputs
-Write-Host ""
-Write-Host "→ Leyendo outputs del stack..." -ForegroundColor Yellow
-$outputs = Get-Content "$PSScriptRoot\cdk-outputs.json" | ConvertFrom-Json
-$stack = $outputs.AlertaNinoStack
+Paso 'Infraestructura: dependencias, typecheck, pruebas y synth'
+Push-Location $Infra
+Run npm @('ci', '--no-audit', '--no-fund')
+Run npm @('run', 'build', '--', '--noEmit')
+Run npx @('jest', '--silent')
+$ctx = @()
+if ($AlertEmail) { $ctx += @('-c', "alertEmail=$AlertEmail") }
+if ($BudgetEmail) { $ctx += @('-c', "budgetEmail=$BudgetEmail") }
+Run npx (@('cdk', 'synth', '--quiet') + $ctx)
+Ok 'Typecheck, pruebas y synth correctos'
 
-$apiUrl = $stack.ApiUrl
-$frontendBucket = $stack.FrontendBucketName
-$cloudFrontUrl = $stack.CloudFrontUrl
-$userPoolId = $stack.UserPoolId
-$userPoolClientId = $stack.UserPoolClientId
+Paso 'Bootstrap de CDK'
+$boot = aws cloudformation describe-stacks --stack-name CDKToolkit --region $Region --query 'Stacks[0].StackStatus' --output text 2>$null
+if (-not $boot) { Run npx @('cdk', 'bootstrap', "aws://$($id.Account)/$Region") } else { Ok "Ya existe ($boot)" }
 
-Write-Host "  API URL: $apiUrl" -ForegroundColor Green
-Write-Host "  Frontend URL: $cloudFrontUrl" -ForegroundColor Green
-Write-Host "  User Pool: $userPoolId" -ForegroundColor Green
+Paso 'Diferencias con lo desplegado (cdk diff)'
+$diff = npx cdk diff $Stack --no-color @ctx 2>&1 | Out-String
+Write-Host $diff
+if ($diff -match 'may be replaced|requires replacement|\[-\] AWS::(DynamoDB::Table|Cognito::UserPool|S3::Bucket|CloudFront::Distribution)') {
+    Write-Host '  El diff reemplaza o borra recursos con datos. Detenido.' -ForegroundColor Red
+    Pop-Location; exit 2
+}
+Ok 'Sin reemplazos ni borrados de tablas, User Pool, buckets ni CloudFront'
 
-# 5. Crear .env para el frontend
-Write-Host ""
-Write-Host "→ Configurando frontend con variables de entorno..." -ForegroundColor Yellow
-Set-Location "$PSScriptRoot\frontend"
-@"
-VITE_API_URL=$apiUrl
-VITE_USER_POOL_ID=$userPoolId
-VITE_USER_POOL_CLIENT_ID=$userPoolClientId
-"@ | Set-Content .env.production
-Write-Host "  .env.production creado" -ForegroundColor Green
-
-# 6. Build frontend
-Write-Host ""
-Write-Host "→ Instalando dependencias del frontend..." -ForegroundColor Yellow
-npm install --silent
-Write-Host "→ Construyendo frontend..." -ForegroundColor Yellow
-npm run build
-Write-Host "  Build OK" -ForegroundColor Green
-
-# 7. Sync S3
-Write-Host ""
-Write-Host "→ Sincronizando frontend con S3..." -ForegroundColor Yellow
-aws s3 sync dist/ "s3://$frontendBucket/" --delete --cache-control "max-age=86400" 2>&1 | Out-Null
-# index.html sin cache
-aws s3 cp dist/index.html "s3://$frontendBucket/index.html" --cache-control "no-cache" 2>&1 | Out-Null
-Write-Host "  Frontend sincronizado OK" -ForegroundColor Green
-
-# 8. Invalidar CloudFront
-Write-Host ""
-Write-Host "→ Invalidando caché CloudFront..." -ForegroundColor Yellow
-$distId = aws cloudfront list-distributions --query "DistributionList.Items[?Origins.Items[0].DomainName.contains(@,'$frontendBucket')].Id" --output text
-if ($distId) {
-    aws cloudfront create-invalidation --distribution-id $distId --paths "/*" --output json | Out-Null
-    Write-Host "  Caché invalidado OK" -ForegroundColor Green
+if ($SoloVerificar) {
+    Pop-Location
+    Paso 'Frontend: build de verificación'
+    Push-Location $Front
+    Run npm @('ci', '--no-audit', '--no-fund')
+    Run npx @('tsc', '--noEmit')
+    Run node @('scripts/contrast.cjs')
+    Pop-Location
+    Ok 'Modo -SoloVerificar: no se desplegó nada.'
+    exit 0
 }
 
-# 9. Seed datos de demo (opcional)
-$seedData = Read-Host "→ ¿Cargar datos de demo? (s/N)"
-if ($seedData -eq "s" -or $seedData -eq "S") {
-    Write-Host "→ Cargando seed de datos..." -ForegroundColor Yellow
-    Set-Location "$PSScriptRoot\backend"
-    if (-not (Test-Path node_modules)) { npm install --silent }
-    $env:TABLE_NAME = "alertanino-reports"
-    $env:REGION = "us-east-1"
-    npx tsx scripts/seed.ts
-    Write-Host "  Seed OK" -ForegroundColor Green
+if (-not $Si) {
+    $r = Read-Host '¿Desplegar estos cambios? (s/N)'
+    if ($r -notin 's', 'S') { Pop-Location; Write-Host 'Cancelado.'; exit 0 }
 }
 
-# 10. Crear usuario de autoridad para demo
-$createUser = Read-Host "→ ¿Crear usuario de autoridades para demo? (s/N)"
-if ($createUser -eq "s" -or $createUser -eq "S") {
-    $demoEmail = Read-Host "  Email del usuario"
-    $demoPassword = Read-Host "  Contraseña (mín 8 chars, 1 número)"
-    aws cognito-idp admin-create-user `
-        --user-pool-id $userPoolId `
-        --username $demoEmail `
-        --user-attributes Name=email,Value=$demoEmail Name=email_verified,Value=true `
-        --temporary-password "Temp1234!" `
-        --message-action SUPPRESS | Out-Null
-    aws cognito-idp admin-set-user-password `
-        --user-pool-id $userPoolId `
-        --username $demoEmail `
-        --password $demoPassword `
-        --permanent | Out-Null
-    Write-Host "  Usuario creado: $demoEmail" -ForegroundColor Green
+Paso 'Despliegue (cdk deploy)'
+Run npx (@('cdk', 'deploy', $Stack, '--require-approval', 'never', '--outputs-file', $OutputsFile) + $ctx)
+Pop-Location
+$o = (Get-Content $OutputsFile -Raw | ConvertFrom-Json).$Stack
+Ok "API: $($o.ApiUrl)"
+Ok "Sitio: $($o.CloudFrontUrl)"
+
+Paso 'Frontend: variables, build y subida a S3'
+Push-Location $Front
+@("VITE_API_URL=$($o.ApiUrl)", "VITE_USER_POOL_ID=$($o.UserPoolId)", "VITE_USER_POOL_CLIENT_ID=$($o.UserPoolClientId)") | Set-Content '.env.production' -Encoding ascii
+Run npm @('ci', '--no-audit', '--no-fund')
+if (Test-Path dist) { Remove-Item dist -Recurse -Force }
+Run npm @('run', 'build')
+$bundle = Get-ChildItem dist\assets -Filter 'index-*.js' | Select-Object -First 1
+if (-not (Get-Content $bundle.FullName -Raw).Contains($o.ApiUrl)) { Falla 'El build no contiene VITE_API_URL' }
+$b = $o.FrontendBucketName
+# Archivos con hash: caché larga. Resto (index.html, manifest, robots, favicon): sin caché.
+Run aws @('s3', 'cp', 'dist/assets', "s3://$b/assets", '--recursive', '--cache-control', 'public, max-age=31536000, immutable', '--only-show-errors')
+foreach ($f in Get-ChildItem dist -File) {
+    $type = switch ($f.Extension) { '.html' { 'text/html; charset=utf-8' } '.svg' { 'image/svg+xml' } '.webmanifest' { 'application/manifest+json' } '.txt' { 'text/plain; charset=utf-8' } default { 'application/octet-stream' } }
+    Run aws @('s3', 'cp', $f.FullName, "s3://$b/$($f.Name)", '--cache-control', 'no-cache, no-store, must-revalidate', '--content-type', $type, '--only-show-errors')
+}
+# Borrar del bucket lo que ya no está en el build
+$local = Get-ChildItem dist -Recurse -File | ForEach-Object { $_.FullName.Substring((Resolve-Path dist).Path.Length + 1).Replace('\', '/') }
+$remote = (aws s3api list-objects-v2 --bucket $b --query 'Contents[].Key' --output text) -split '\s+'
+foreach ($k in $remote) { if ($k -and $k -ne 'None' -and ($local -notcontains $k)) { Run aws @('s3', 'rm', "s3://$b/$k", '--only-show-errors'); Write-Host "  borrado: $k" } }
+Pop-Location
+Ok 'Frontend subido'
+
+Paso 'Invalidación de CloudFront'
+$dist = aws cloudformation describe-stack-resources --stack-name $Stack --region $Region --query "StackResources[?ResourceType=='AWS::CloudFront::Distribution'].PhysicalResourceId" --output text
+$inv = aws cloudfront create-invalidation --distribution-id $dist --paths '/*' --query 'Invalidation.Id' --output text
+Run aws @('cloudfront', 'wait', 'invalidation-completed', '--distribution-id', $dist, '--id', $inv)
+Ok 'Invalidación completa'
+
+if ($CargarSana) {
+    Paso 'Incidente de Saña (copia archivada COEN n.º 1222, idempotente)'
+    Push-Location $Infra
+    $env:INCIDENTS_TABLE_NAME = 'trama-incidents'; $env:REGION = $Region
+    Run npx @('tsx', 'scripts/loadSanaIncident.ts')
+    Pop-Location
+}
+
+if ($CrearUsuarioAutoridad) {
+    Paso 'Usuario de autoridades'
+    $email = Read-Host '  Correo'
+    $sec = Read-Host '  Contraseña (mín. 8, con número)' -AsSecureString
+    $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+    $temp = 'T' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '9!'
+    Run aws @('cognito-idp', 'admin-create-user', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--user-attributes', "Name=email,Value=$email", 'Name=email_verified,Value=true', '--temporary-password', $temp, '--message-action', 'SUPPRESS', '--output', 'text')
+    Run aws @('cognito-idp', 'admin-set-user-password', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--password', $plain, '--permanent')
+    $plain = $null
+    Ok "Usuario creado: $email"
 }
 
 Write-Host ""
-Write-Host "🎉 ¡Deploy completo!" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "URLs:" -ForegroundColor White
-Write-Host "  🌐 App ciudadanos:  $cloudFrontUrl" -ForegroundColor Green
-Write-Host "  🗺️  Panel autoridades: $cloudFrontUrl (clic en 'Panel Autoridades')" -ForegroundColor Green
-Write-Host "  🔗 API:             $apiUrl" -ForegroundColor Green
-Write-Host ""
-Write-Host "Próximos pasos:" -ForegroundColor Yellow
-Write-Host "  1. Confirmar suscripción al email de alertas SNS ($AlertEmail)" -ForegroundColor White
-Write-Host "  2. Habilitar Claude 3 Haiku en Bedrock us-east-1 si no está activo" -ForegroundColor White
-Write-Host ""
+Write-Host "Listo." -ForegroundColor Cyan
+Write-Host "  Sitio:        $($o.CloudFrontUrl)"
+Write-Host "  Autoridades:  $($o.CloudFrontUrl)/autoridades"
+Write-Host "  API:          $($o.ApiUrl)"
+Write-Host "Si ves la versión anterior, abre una ventana privada o usa Ctrl+F5."

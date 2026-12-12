@@ -18,6 +18,7 @@ import * as schedulerTargets from 'aws-cdk-lib/aws-scheduler-targets';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cwActions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as budgets from 'aws-cdk-lib/aws-budgets';
+import * as eventSources from 'aws-cdk-lib/aws-lambda-event-sources';
 import * as path from 'path';
 
 export class AlertaNinoStack extends cdk.Stack {
@@ -37,6 +38,8 @@ export class AlertaNinoStack extends cdk.Stack {
       partitionKey: { name: 'reportId', type: dynamodb.AttributeType.STRING },
       sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
       billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      // Tiempo real: cada alta o cambio llega al panel de autoridades por WebSocket.
+      stream:       dynamodb.StreamViewType.NEW_IMAGE,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
@@ -576,6 +579,61 @@ export class AlertaNinoStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'AdminGroupName', {
       value: adminGroupName,
       description: 'Cognito group allowed to use /api/admin/*',
+    });
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Tiempo real: API Gateway WebSocket + DynamoDB Streams
+    // El navegador abre wss://…/prod?token=<ID token de Cognito>. La ruta $connect valida el
+    // token y el grupo (trama-admin o trama-autoridad). Los cambios de alertanino-reports
+    // llegan por el stream y se reparten a las conexiones guardadas.
+    // ═══════════════════════════════════════════════════════════════════════
+    const wsConnectionsTable = new dynamodb.Table(this, 'WsConnectionsTable', {
+      tableName:    'trama-ws-connections',
+      partitionKey: { name: 'connectionId', type: dynamodb.AttributeType.STRING },
+      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      timeToLiveAttribute: 'expiresAt',
+      removalPolicy: cdk.RemovalPolicy.DESTROY,   // solo conexiones efímeras
+    });
+    const wsHandlerFn = new lambdaNodejs.NodejsFunction(this, 'WsHandler', {
+      ...lambdaDefaults,
+      functionName: 'trama-wsHandler',
+      entry: path.join(__dirname, '../lambda/ws/wsHandler.ts'),
+      environment: {
+        ...lambdaEnv,
+        CONNECTIONS_TABLE_NAME: wsConnectionsTable.tableName,
+        USER_POOL_ID: userPool.userPoolId,
+        USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId,
+        ALLOWED_ORIGINS: allowedWebOrigins.join(','),
+      },
+    });
+    wsConnectionsTable.grant(wsHandlerFn, 'dynamodb:PutItem', 'dynamodb:DeleteItem');
+    const webSocketApi = new apigateway.WebSocketApi(this, 'ReportsWebSocketApi', {
+      apiName: 'trama-ws',
+      connectRouteOptions:    { integration: new apigatewayIntegrations.WebSocketLambdaIntegration('WsConnectInt', wsHandlerFn) },
+      disconnectRouteOptions: { integration: new apigatewayIntegrations.WebSocketLambdaIntegration('WsDisconnectInt', wsHandlerFn) },
+      defaultRouteOptions:    { integration: new apigatewayIntegrations.WebSocketLambdaIntegration('WsDefaultInt', wsHandlerFn) },
+    });
+    const webSocketStage = new apigateway.WebSocketStage(this, 'ReportsWebSocketStage', {
+      webSocketApi, stageName: 'prod', autoDeploy: true,
+      throttle: { rateLimit: 50, burstLimit: 100 },
+    });
+    const wsFanoutFn = new lambdaNodejs.NodejsFunction(this, 'WsFanout', {
+      ...lambdaDefaults,
+      functionName: 'trama-wsFanout',
+      entry: path.join(__dirname, '../lambda/ws/fanout.ts'),
+      environment: { REGION: 'us-east-2', CONNECTIONS_TABLE_NAME: wsConnectionsTable.tableName, WS_CALLBACK_URL: webSocketStage.callbackUrl },
+    });
+    wsConnectionsTable.grant(wsFanoutFn, 'dynamodb:Scan', 'dynamodb:DeleteItem');
+    webSocketApi.grantManageConnections(wsFanoutFn);
+    wsFanoutFn.addEventSource(new eventSources.DynamoEventSource(reportsTable, {
+      startingPosition: lambda.StartingPosition.LATEST,
+      batchSize: 25,
+      retryAttempts: 2,
+      bisectBatchOnError: true,
+    }));
+    new cdk.CfnOutput(this, 'WebSocketUrl', {
+      value: webSocketStage.url,
+      description: 'WebSocket del panel de autoridades (requiere ?token=)',
     });
 
     // ═══════════════════════════════════════════════════════════════════════

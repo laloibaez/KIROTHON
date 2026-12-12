@@ -94,7 +94,7 @@ Ok "Sitio: $($o.CloudFrontUrl)"
 
 Paso 'Frontend: variables, build y subida a S3'
 Push-Location $Front
-@("VITE_API_URL=$($o.ApiUrl)", "VITE_USER_POOL_ID=$($o.UserPoolId)", "VITE_USER_POOL_CLIENT_ID=$($o.UserPoolClientId)") | Set-Content '.env.production' -Encoding ascii
+@("VITE_API_URL=$($o.ApiUrl)", "VITE_USER_POOL_ID=$($o.UserPoolId)", "VITE_USER_POOL_CLIENT_ID=$($o.UserPoolClientId)", "VITE_WS_URL=$($o.WebSocketUrl)") | Set-Content '.env.production' -Encoding ascii
 Run npm @('ci', '--no-audit', '--no-fund')
 if (Test-Path dist) { Remove-Item dist -Recurse -Force }
 Run npm @('run', 'build')

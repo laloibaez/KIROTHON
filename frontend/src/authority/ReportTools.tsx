@@ -38,9 +38,10 @@ const show = (field: string, v: unknown): string => {
 // ── Foto: miniatura y visor en grande ────────────────────────────────────────
 export function PhotoViewer({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
+    // Captura Escape antes que el formulario de abajo: cierra solo la foto, sin perder lo escrito.
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
   }, [onClose]);
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Foto en grande" className="fixed inset-0 z-modal bg-scrim flex items-center justify-center p-3 animate-fade-in" onClick={onClose}>

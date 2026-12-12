@@ -43,6 +43,15 @@ export function getCaller(event: APIGatewayProxyEventV2): Caller | null {
   return { sub: claims.sub, username, groups, isAdmin: groups.includes(ADMIN_GROUP) };
 }
 
+/**
+ * Nombre legible de quien llama, para historiales: el correo del ID token si viene;
+ * si no (access token), el usuario de Cognito.
+ */
+export function callerName(event: APIGatewayProxyEventV2, c: Caller): string {
+  const ctx = event.requestContext as unknown as { authorizer?: { jwt?: { claims?: JwtClaims } } } | undefined;
+  const email = ctx?.authorizer?.jwt?.claims?.email;
+  return typeof email === 'string' && email ? email : c.username;
+}
 export function requireCaller(event: APIGatewayProxyEventV2): Caller {
   const c = getCaller(event);
   if (!c) throw new HttpError(401, 'Necesitas iniciar sesión.', 'UNAUTHENTICATED');

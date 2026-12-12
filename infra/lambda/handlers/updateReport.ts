@@ -12,7 +12,7 @@ import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE_NAME } from '../utils/dynamo';
 import { ok, error } from '../utils/response';
-import { getCaller, isStaff } from '../trama/auth';
+import { getCaller, isStaff, callerName } from '../trama/auth';
 import { REPORT_TYPES } from '../utils/reportPublic';
 
 export const EDITABLE_STATUSES = ['classified', 'attended', 'resolved', 'discarded'] as const;
@@ -74,7 +74,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
 
     const now = new Date().toISOString();
     const entry: HistoryEntry = {
-      at: now, by: caller.username, action: 'edit',
+      at: now, by: callerName(event, caller), action: 'edit',
       changes: Object.fromEntries(Object.entries(next).map(([k, v]) => [k, { from: current[k] ?? null, to: v }])),
     };
     const manual = [...new Set([...((current.manualFields as string[] | undefined) ?? []), ...Object.keys(next).filter(k => (MANUAL_FIELDS as readonly string[]).includes(k))])];
@@ -83,7 +83,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     const names: Record<string, string> = {};
     const values: Record<string, unknown> = { ':u': now, ':h': history, ':m': manual, ':prev': current.updatedAt ?? '' };
     const sets = ['updatedAt = :u', 'history = :h', 'manualFields = :m', 'editedBy = :by', 'editedAt = :u'];
-    values[':by'] = caller.username;
+    values[':by'] = callerName(event, caller);
     Object.entries(next).forEach(([k, v], i) => { names[`#f${i}`] = k; values[`:f${i}`] = v; sets.push(`#f${i} = :f${i}`); });
     const result = await ddb.send(new UpdateCommand({
       TableName: TABLE_NAME,

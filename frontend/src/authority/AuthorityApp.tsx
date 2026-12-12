@@ -113,7 +113,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     <div className="min-h-[100dvh] flex flex-col">
       <TopBar nav={NAV} active={view} onNavigate={navigate} homeHref="/autoridades" subtitle="Autoridades"
         actions={<Button variant="ghost" size="sm" onClick={onLogout}><LogOut size={14} aria-hidden="true" />Salir</Button>} />
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 md:px-6 py-5">
+      <main className="flex-1 max-w-7xl mx-auto w-full min-w-0 px-4 md:px-6 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex flex-wrap items-center gap-2 text-xs text-text-soft">
             <LiveStatus status={status} />
@@ -206,7 +206,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4 min-w-0 [&>*]:min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-text-soft">Todos los reportes ciudadanos y los creados por el personal, en lista y mapa.</p>
         <Button onClick={() => setCreating(true)}><FilePlus2 size={16} aria-hidden="true" />Crear reporte</Button>
@@ -219,7 +219,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
         <StatCard tone="verified" icon={<BadgeCheck size={22} />} value={count(r => r.status === 'resolved')} title="Resueltos" onClick={() => setFilter('resolved')} selected={filter === 'resolved'} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar reportes por estado" />
+        <div className="min-w-0 max-w-full"><FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar reportes por estado" /></div>
         <details className="basis-full rounded-card border border-border bg-card" open={Boolean(zone)}>
           <summary className="px-4 min-h-touch flex items-center text-sm font-semibold text-text cursor-pointer">Filtrar por zona{zone ? ' (activo)' : ''}</summary>
           <div className="px-4 pb-4 grid gap-2"><ZoneSelect value={zone} onChange={setZone} idPrefix="autoridades" compact />{zone && <button onClick={() => setZone('')} className="justify-self-start text-xs font-semibold text-primary min-h-touch">Quitar filtro</button>}</div>
@@ -230,7 +230,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
           <button onClick={() => setOrder('urgency')} aria-pressed={order === 'urgency'} className={`min-h-touch px-3 rounded-full font-semibold ${order === 'urgency' ? 'bg-primary text-primary-fg' : 'border border-border bg-card text-text'}`}>Más urgentes</button>
         </div>
       </div>
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] [&>*]:min-w-0">
       <Card padding="none" className="overflow-hidden h-[32rem]">
         <MapView reports={asPublic} zoom={12}
           flyTo={sel ? [sel.latitude, sel.longitude] : undefined} />

@@ -30,7 +30,7 @@ const jpeg = require('jpeg-js');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const piexif = require('piexifjs');
 
-const claims = (groups: string[] | null) => (groups === null ? {} : { requestContext: { authorizer: { jwt: { claims: { sub: 's1', 'cognito:username': 'ana@muni.pe', ...(groups.length ? { 'cognito:groups': `[${groups.join(' ')}]` } : {}) } } } } });
+const claims = (groups: string[] | null) => (groups === null ? {} : { requestContext: { authorizer: { jwt: { claims: { sub: 's1', 'cognito:username': '9f3c-uuid-interno', email: 'ana@muni.pe', ...(groups.length ? { 'cognito:groups': `[${groups.join(' ')}]` } : {}) } } } } });
 const STAFF = ['trama-autoridad'], ADMIN = ['trama-admin'], CITIZEN: string[] = [];
 const patch = async (groups: string[] | null, body: unknown, id = 'r1') => {
   const r = (await update({ ...claims(groups), pathParameters: { id }, body: JSON.stringify(body) } as never)) as { statusCode: number; body: string };

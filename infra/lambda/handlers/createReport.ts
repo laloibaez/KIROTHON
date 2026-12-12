@@ -23,7 +23,7 @@ import { createHash, randomUUID } from 'crypto';
 import { ddb, TABLE_NAME } from '../utils/dynamo';
 import { ok, error } from '../utils/response';
 import { zoneAttributes } from '../zones/zones';
-import { getCaller, isStaff } from '../trama/auth';
+import { getCaller, isStaff, callerName } from '../trama/auth';
 import { REPORT_TYPES } from '../utils/reportPublic';
 import { evaluatePhoto, readFileMeta, sanitizeDeclared, stripMetadata, imageKind, PHOTO_MESSAGES, PhotoCheck } from '../utils/photoCheck';
 
@@ -151,10 +151,11 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     // Con sesión (ruta POST /api/reports, JWT) el reporte guarda el id de la cuenta solo para poder
     // quitarlo si la persona elimina su cuenta. Nunca se publica ni llega al panel de autoridades.
     if (staffRoute && caller) {
+      const by = callerName(event, caller);
       Object.assign(item, {
         type: staffType, urgency: staffUrgency, status: 'classified', classifiedBy: 'manual', source: 'autoridad',
-        manualFields: ['type', 'urgency', 'description'], createdBy: caller.username,
-        history: [{ at: now, by: caller.username, action: 'create', changes: {} }],
+        manualFields: ['type', 'urgency', 'description'], createdBy: by,
+        history: [{ at: now, by, action: 'create', changes: {} }],
       });
     } else if (caller) item.authorId = caller.sub;
     if (origin) Object.assign(item, origin);

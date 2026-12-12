@@ -122,6 +122,7 @@ export const INCIDENT_STATUS_LABELS: Record<string, string> = {
   resuelto: 'Resuelto',
   reabierto: 'Reabierto',
   sin_datos: 'Estado actual sin datos',
+  cerrado_en_fuente: 'Expediente cerrado en SINPAD',
 };
 
 export const BACKING_LABELS: Record<string, string> = {

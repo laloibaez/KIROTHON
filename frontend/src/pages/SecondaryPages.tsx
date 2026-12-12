@@ -43,7 +43,7 @@ export function AlertsPage({ incidents, onOpen }: { incidents: IncidentSummary[]
           <p className="text-xs mt-1 text-text-soft">{timeAgo(i.eventDate)}</p>
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
-          <PriorityBadge priority={incidentPriority(i.category)} label={CATEGORY_LABELS[i.category]} />
+          <PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} />
           {i.isDemo && <Badge variant="demo">Incluye ejemplos</Badge>}
         </div>
       </div>

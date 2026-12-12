@@ -47,8 +47,8 @@ export function MapView({ incidents = [], reports = [], selectedId, onSelect, on
       {interactive && <ZoomControl position="bottomright" />}
       <FlyTo target={flyTo} />
       {located.map(i => (
-        <Circle key={`z-${i.incidentId}`} center={[i.lat, i.lng]} radius={incidentPriority(i.category) === 'high' ? 900 : 600}
-          className={`trama-zone ${incidentPriority(i.category)}`} interactive={false} />
+        <Circle key={`z-${i.incidentId}`} center={[i.lat, i.lng]} radius={incidentPriority(i) === 'high' ? 900 : 600}
+          className={`trama-zone ${incidentPriority(i)}`} interactive={false} />
       ))}
       {rep.map((r, n) => {
         const p = reportPriority(r);
@@ -59,7 +59,7 @@ export function MapView({ incidents = [], reports = [], selectedId, onSelect, on
         );
       })}
       {located.map(i => {
-        const p = incidentPriority(i.category);
+        const p = incidentPriority(i);
         return (
           <Marker key={i.incidentId} position={[i.lat, i.lng]} keyboard={interactive}
             icon={icon(p, `${i.title}: ${CATEGORY_LABELS[i.category]}`, { selected: i.incidentId === selectedId })}

@@ -6,7 +6,7 @@ import { Button } from '../components/Button';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { MapView } from '../components/MapView';
 import { IncidentSummary, PublicReport, CATEGORY_LABELS, INCIDENT_STATUS_LABELS } from '../types';
-import { incidentPriority, timeAgo, PRIORITY_LABEL } from '../lib/priority';
+import { incidentPriority, timeAgo, PRIORITY_LABEL, isClosed } from '../lib/priority';
 import { SourceStatusBanner, SourceStatus } from '../components/SourceStatusBanner';
 
 interface Props {
@@ -23,15 +23,15 @@ interface Props {
 export default function Monitor({ incidents, reports, error, updatedAt, source, onRefresh, onOpen }: Props) {
   const [selId, setSelId] = useState<string | null>(null);
   const sorted = useMemo(() => [...incidents].sort((a, b) => {
-    const pa = a.category === 'emergencia' ? 0 : a.category === 'aviso' ? 1 : 2;
-    const pb = b.category === 'emergencia' ? 0 : b.category === 'aviso' ? 1 : 2;
+    const rank = (i: IncidentSummary) => ({ high: 0, amber: 1, neutral: 2 })[incidentPriority(i)];
+    const pa = rank(a), pb = rank(b);
     return pa - pb || String(b.eventDate ?? '').localeCompare(String(a.eventDate ?? ''));
   }), [incidents]);
   const sel = sorted.find(i => i.incidentId === selId);
   const pending = reports.filter(r => r.status === 'new' || r.status === 'classified').length;
 
   const kpi = [
-    { Icon: Layers, n: incidents.filter(i => i.category === 'emergencia').length, t: 'Emergencias registradas', s: 'Piloto Lambayeque' },
+    { Icon: Layers, n: incidents.filter(i => i.category === 'emergencia' && !isClosed(i.status)).length, t: 'Emergencias abiertas', s: `Más ${incidents.filter(i => isClosed(i.status)).length} expedientes cerrados en la fuente` },
     { Icon: Megaphone, n: incidents.filter(i => i.category === 'aviso').length, t: 'Avisos preventivos', s: 'Vigentes en el piloto' },
     { Icon: Users, n: pending, t: 'Reportes vecinales por corroborar', s: 'Ubicación aproximada' },
   ];
@@ -95,7 +95,7 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
                         <p className="text-xs mt-0.5 text-text-soft">{timeAgo(i.eventDate)} · {INCIDENT_STATUS_LABELS[i.status ?? ''] ?? i.status}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
-                        <PriorityBadge priority={incidentPriority(i.category)} label={CATEGORY_LABELS[i.category]} />
+                        <PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} />
                         {i.isDemo && <Badge variant="demo">Incluye ejemplos</Badge>}
                       </div>
                     </div>

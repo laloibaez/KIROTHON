@@ -1,5 +1,8 @@
 import { IncidentCategory, PublicReport } from '../types';
 
+export const CLOSED_STATUSES = ['cerrado_en_fuente', 'resuelto'];
+export const isClosed = (status?: string) => CLOSED_STATUSES.includes(status ?? '');
+
 export type Priority = 'high' | 'amber' | 'neutral';
 
 export const PRIORITY_LABEL: Record<Priority, string> = {
@@ -10,8 +13,10 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
 
 export const PRIORITY_SYMBOL: Record<Priority, string> = { high: '!', amber: '…', neutral: '?' };
 
-/** Incidentes: emergencia registrada → alta; aviso preventivo → por corroborar; pendiente → sin novedad. */
-export function incidentPriority(c: IncidentCategory | undefined): Priority {
+/** Incidentes: emergencia abierta → alta; aviso preventivo → por corroborar; pendiente o expediente cerrado → sin novedad. */
+export function incidentPriority(i: { category?: IncidentCategory; status?: string }): Priority {
+  if (isClosed(i.status)) return 'neutral';
+  const c = i.category;
   if (c === 'emergencia') return 'high';
   if (c === 'aviso') return 'amber';
   return 'neutral';

@@ -67,7 +67,7 @@ export default function IncidentDetail({ id, onBack, backLabel }: Props) {
       <h1 className="text-2xl lg:text-3xl font-bold mb-1 text-text">{data.title}</h1>
       <p className="text-sm text-text-soft mb-2">{data.locationLabel ?? data.district}</p>
       <div className="flex flex-wrap items-center gap-2 mb-1">
-        <PriorityBadge priority={incidentPriority(data.category)} label={CATEGORY_LABELS[data.category]} />
+        <PriorityBadge priority={incidentPriority(data)} label={CATEGORY_LABELS[data.category]} />
         <Badge variant="neutral">{INCIDENT_STATUS_LABELS[data.status ?? ''] ?? data.status}</Badge>
         {data.backing && <Badge variant={data.backing === 'registro_oficial' ? 'verified' : 'neutral'}>{BACKING_LABELS[data.backing] ?? data.backing}</Badge>}
         {data.isDemo && <Badge variant="demo">Incluye datos de ejemplo</Badge>}

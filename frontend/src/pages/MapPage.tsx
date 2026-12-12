@@ -97,7 +97,7 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
               <button onClick={() => setSelected(null)} aria-label="Cerrar tarjeta" className="min-h-touch min-w-touch flex items-center justify-center text-text-soft -mt-2 -mr-2"><X size={16} /></button>
             </div>
             <div className="flex flex-wrap gap-1 mb-2">
-              <PriorityBadge priority={incidentPriority(selected.category)} label={CATEGORY_LABELS[selected.category]} />
+              <PriorityBadge priority={incidentPriority(selected)} label={CATEGORY_LABELS[selected.category]} />
               {selected.isDemo && <Badge variant="demo">Incluye ejemplos</Badge>}
             </div>
             {selected.summary && <p className="text-xs mb-1 line-clamp-2 text-text-soft">{selected.summary}</p>}

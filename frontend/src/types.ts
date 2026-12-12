@@ -153,3 +153,43 @@ export interface RetiredNotice {
   retirementReason?: string;
   history: { date?: string; event?: string }[];
 }
+
+// ─── Alertas en vivo (fuentes abiertas leídas en tiempo real) ───────────────
+export type LiveKind = 'sismo' | 'lluvia' | 'evento' | 'prensa' | 'emergencia';
+export type LiveSeverity = 'high' | 'amber' | 'neutral';
+
+export interface LiveAlert {
+  /** Estable entre consultas: <fuente>:<id original>. Las ediciones del admin se unen por este id. */
+  id: string;
+  kind: LiveKind;
+  severity: LiveSeverity;
+  title: string;
+  summary?: string;
+  lat: number | null;
+  lng: number | null;
+  place?: string;
+  /** exacta = punto de la fuente; aproximada = centro del lugar nombrado. */
+  precision: 'exacta' | 'aproximada' | 'sin_ubicacion';
+  time?: string;
+  source: string;
+  url?: string;
+  metric?: string;
+  edited?: boolean;
+  editedBy?: string;
+  editedAt?: string;
+  retired?: boolean;
+}
+
+/** Corrección guardada por el administrador sobre una alerta en vivo. */
+export interface LiveOverride extends Partial<Omit<LiveAlert, 'id'>> {
+  id: string;
+  retired?: boolean;
+  snapshot?: LiveAlert;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export const LIVE_KIND_LABELS: Record<LiveKind, string> = {
+  sismo: 'Sismo', lluvia: 'Lluvia pronosticada', evento: 'Evento natural', prensa: 'Noticia', emergencia: 'Reporte de emergencia',
+};
+export const LIVE_SEVERITY_LABELS: Record<LiveSeverity, string> = { high: 'Prioritaria', amber: 'Atención', neutral: 'Informativa' };

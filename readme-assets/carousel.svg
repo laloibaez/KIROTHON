@@ -1,0 +1,43 @@
+<svg width="700" height="220" viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa público, Reporte con foto, Panel de autoridades, Clima y alertas, Guía de prevención">
+  <rect width="700" height="220" rx="16" fill="#0a0d14"/>
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.020;0.170;0.200;1" dur="15s" repeatCount="indefinite"/>
+    <animateTransform attributeName="transform" type="translate" values="0 14;0 0;0 0;0 -14;0 -14" keyTimes="0;0.020;0.170;0.200;1" dur="15s" repeatCount="indefinite"/>
+    <rect x="200" y="30" width="300" height="150" rx="16" fill="#10131c" stroke="#58a6ff" stroke-width="2"/>
+    <rect x="200" y="30" width="300" height="6" rx="3" fill="#58a6ff"/>
+    <text x="350" y="100" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="34" font-weight="800" fill="#22e6a8">Mapa público</text>
+    <text x="350" y="138" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" fill="#c9d1d9">Sin cuenta, con fuente a la vista</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.200;0.220;0.370;0.400;1" dur="15s" repeatCount="indefinite"/>
+    <animateTransform attributeName="transform" type="translate" values="0 14;0 14;0 0;0 0;0 -14;0 -14" keyTimes="0;0.200;0.220;0.370;0.400;1" dur="15s" repeatCount="indefinite"/>
+    <rect x="200" y="30" width="300" height="150" rx="16" fill="#10131c" stroke="#58a6ff" stroke-width="2"/>
+    <rect x="200" y="30" width="300" height="6" rx="3" fill="#58a6ff"/>
+    <text x="350" y="100" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="34" font-weight="800" fill="#22e6a8">Reporte con foto</text>
+    <text x="350" y="138" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" fill="#c9d1d9">Revisión de metadatos en servidor</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.400;0.420;0.570;0.600;1" dur="15s" repeatCount="indefinite"/>
+    <animateTransform attributeName="transform" type="translate" values="0 14;0 14;0 0;0 0;0 -14;0 -14" keyTimes="0;0.400;0.420;0.570;0.600;1" dur="15s" repeatCount="indefinite"/>
+    <rect x="200" y="30" width="300" height="150" rx="16" fill="#10131c" stroke="#58a6ff" stroke-width="2"/>
+    <rect x="200" y="30" width="300" height="6" rx="3" fill="#58a6ff"/>
+    <text x="350" y="100" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="34" font-weight="800" fill="#22e6a8">Panel de autoridades</text>
+    <text x="350" y="138" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" fill="#c9d1d9">Cognito + grupos</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.600;0.620;0.770;0.800;1" dur="15s" repeatCount="indefinite"/>
+    <animateTransform attributeName="transform" type="translate" values="0 14;0 14;0 0;0 0;0 -14;0 -14" keyTimes="0;0.600;0.620;0.770;0.800;1" dur="15s" repeatCount="indefinite"/>
+    <rect x="200" y="30" width="300" height="150" rx="16" fill="#10131c" stroke="#58a6ff" stroke-width="2"/>
+    <rect x="200" y="30" width="300" height="6" rx="3" fill="#58a6ff"/>
+    <text x="350" y="100" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="34" font-weight="800" fill="#22e6a8">Clima y alertas</text>
+    <text x="350" y="138" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" fill="#c9d1d9">Open-Meteo y SENAMHI</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.800;0.820;0.970;1" dur="15s" repeatCount="indefinite"/>
+    <animateTransform attributeName="transform" type="translate" values="0 14;0 14;0 0;0 0;0 -14" keyTimes="0;0.800;0.820;0.970;1" dur="15s" repeatCount="indefinite"/>
+    <rect x="200" y="30" width="300" height="150" rx="16" fill="#10131c" stroke="#58a6ff" stroke-width="2"/>
+    <rect x="200" y="30" width="300" height="6" rx="3" fill="#58a6ff"/>
+    <text x="350" y="100" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="34" font-weight="800" fill="#22e6a8">Guía de prevención</text>
+    <text x="350" y="138" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" fill="#c9d1d9">Escenas por tipo de riesgo</text>
+  </g>
+</svg>

@@ -8,6 +8,11 @@ import { Button } from '../components/Button';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { MapView } from '../components/MapView';
+import { useLiveAlerts } from '../lib/liveFeeds';
+import { useScope, alertInScope } from '../hooks/useScope';
+import { LiveAlertList, LiveSourcesStrip } from '../components/LiveAlertsPanel';
+import { ScopeToggle } from '../components/ScopeToggle';
+import { ShieldAlert } from 'lucide-react';
 import { IncidentSummary, PublicReport, CATEGORY_LABELS } from '../types';
 import { StatCard } from '../components/StatCard';
 import { FilterChips, Chip } from '../components/FilterChips';
@@ -42,6 +47,9 @@ type AlertFilter = 'all' | 'avisos' | 'eventos' | 'vecinos';
 export function AlertsPage({ incidents, reports, onOpen }: { incidents: IncidentSummary[]; reports: PublicReport[]; onOpen: (i: IncidentSummary) => void }) {
   const [radius, setRadius] = useState(readZone);
   const [filter, setFilter] = useState<AlertFilter>('all');
+  const scope = useScope();
+  const live = useLiveAlerts();
+  const liveAlerts = live.items.filter(a => alertInScope(a, scope));
   const save = (m: number) => { setRadius(m); try { localStorage.setItem('trama-zone-m', String(m)); } catch { /* storage bloqueado */ } };
   const byDate = [...incidents].sort((a, b) => String(b.eventDate ?? '').localeCompare(String(a.eventDate ?? '')));
   const avisos = byDate.filter(i => i.category === 'aviso');
@@ -71,6 +79,14 @@ export function AlertsPage({ incidents, reports, onOpen }: { incidents: Incident
         <StatCard tone="high" icon={<TriangleAlert size={20} />} value={eventos.filter(e => e.category === 'emergencia').length} title="Emergencias" />
         <StatCard tone="primary" icon={<Users size={20} />} value={vecinos.length} title="Vecinos" />
       </div>
+      <ScopeToggle className="justify-self-start max-w-full overflow-x-auto" />
+      <PreventionLink />
+      <Card as="section">
+        <h2 className="text-sm font-semibold text-text mb-1">Alertas en vivo</h2>
+        <p className="text-xs text-text-soft mb-2">Sismos, lluvia pronosticada, eventos naturales, reportes COEN y noticias de todo el Perú. Se leen solas cada 5 minutos.</p>
+        <div className="mb-3"><LiveSourcesStrip sources={live.sources} updatedAt={live.updatedAt} loading={live.loading} onRefresh={() => void live.refresh()} /></div>
+        <LiveAlertList alerts={liveAlerts} loading={live.loading} onSelect={() => navigate('/mapa')} />
+      </Card>
       <WeatherPanel compact />
       <Card>
         <div className="flex items-center gap-2 mb-2"><Bell size={16} className="text-primary" aria-hidden="true" /><span className="text-sm font-semibold text-text">Zona de interés: {radius >= 1000 ? `${radius / 1000} km` : `${radius} m`}</span></div>
@@ -99,6 +115,22 @@ export function AlertsPage({ incidents, reports, onOpen }: { incidents: Incident
   );
 }
 
+/** Acceso a la guía «Qué hacer». */
+export function PreventionLink() {
+  return (
+    <Card onClick={() => navigate('/prevencion')} accent="verified">
+      <div className="flex items-center gap-3">
+        <IconChip tone="verified"><ShieldAlert size={20} /></IconChip>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-text">Qué hacer ante una emergencia</p>
+          <p className="text-xs text-text-soft">Antes, durante y después: inundación, huaico, lluvias y sismo. Teléfonos y mochila.</p>
+        </div>
+        <ChevronRight size={16} className="text-text-soft" aria-hidden="true" />
+      </div>
+    </Card>
+  );
+}
+
 const helpIcon = (k: HelpPoint['kind']) => L.divIcon({
   className: '',
   html: `<div class="trama-marker neutral" role="img" aria-label="${k === 'shelter' ? 'Albergue' : 'Centro de salud'}">${k === 'shelter' ? 'A' : 'S'}</div>`,
@@ -112,6 +144,7 @@ export function HelpPage() {
   const shown = SAMPLE_HELP_POINTS.filter(p => filter === 'all' || p.kind === filter);
   return (
     <Page title="Puntos de ayuda" sub="Consulta disponibilidad antes de ir" icon={<LifeBuoy size={26} />}>
+      <PreventionLink />
       <p className="text-xs rounded-card p-2 bg-amber-bg text-amber-fg">Estos puntos son de <strong>ejemplo</strong>. Aún no hay una fuente oficial de albergues conectada.</p>
       <div className="flex gap-2" role="group" aria-label="Filtrar puntos">
         {([['all', 'Todos'], ['shelter', 'Albergues'], ['health', 'Centros de salud']] as const).map(([id, label]) => (

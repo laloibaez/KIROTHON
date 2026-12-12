@@ -66,6 +66,15 @@
 .trama-marker.amber   { background-color: var(--color-amber);   color: var(--color-on-amber); }
 .trama-marker.neutral { background-color: var(--color-neutral); color: var(--color-on-neutral); }
 .trama-marker.selected { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+/* Alertas en vivo: cuadrado redondeado con ícono */
+.trama-marker.is-alert { width: 28px; height: 28px; border-radius: 9px; }
+.trama-marker.is-alert.edited::before { content: ''; position: absolute; top: -5px; right: -5px; width: 11px; height: 11px; border-radius: var(--radius-pill); background: var(--color-verified); border: 2px solid var(--color-card); }
+.leaflet-tooltip { background: var(--color-card); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); font-family: var(--font-sans); font-size: var(--text-xs); max-width: 18rem; white-space: normal; }
+.leaflet-tooltip-top:before { border-top-color: var(--color-border); }
+.leaflet-popup-content { margin: 12px 14px; font-family: var(--font-sans); }
+.leaflet-popup-content p { margin: 0; }
+.leaflet-popup-close-button { color: var(--color-text-soft) !important; }
+path.trama-zone { cursor: pointer; }
 
 /* Zonas con borde punteado */
 path.trama-zone { stroke-dasharray: 6 6 !important; stroke-width: 2 !important; stroke-opacity: 0.9 !important; fill-opacity: 0.1 !important; }

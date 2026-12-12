@@ -16,6 +16,7 @@ import { AuthError, signIn, signOut, useSession } from '../lib/session';
 import { AdminIncident, ADMIN_STATUSES, MIN_ADMIN_REASON, WriteError, loadAdminIncidents, notifyDataChanged, saveAdminChange } from '../lib/writes';
 import { CATEGORY_LABELS, IncidentCategory } from '../types';
 import { formatDateTime } from '../lib/priority';
+import AdminLive from './AdminLive';
 
 /** Administración de Trama: edición directa, retiro y restauración. Sin foto ni IA; el servidor valida el grupo. */
 export default function Admin({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
@@ -27,8 +28,25 @@ export default function Admin({ onBack, onOpen }: { onBack: () => void; onOpen: 
         actions={session?.role === 'admin' && <Button variant="ghost" size="sm" onClick={signOut}><LogOut size={14} aria-hidden="true" />Salir</Button>} />
       <div className="mt-4">
         {!ACCOUNTS_ENABLED ? <EmptyState icon={<ShieldCheck size={26} />} title="Administración no disponible" text="Faltan VITE_USER_POOL_ID y VITE_USER_POOL_CLIENT_ID en esta instalación." />
-          : session?.role === 'admin' ? <Panel onOpen={onOpen} /> : <AdminLogin citizen={session?.user} />}
+          : session?.role === 'admin' ? <AdminTabs onOpen={onOpen} /> : <AdminLogin citizen={session?.user} />}
       </div>
+    </div>
+  );
+}
+
+/** Incidentes oficiales y alertas en vivo. Con ?alerta=<id> abre directo la alerta a corregir. */
+function AdminTabs({ onOpen }: { onOpen: (id: string) => void }) {
+  const focus = new URLSearchParams(window.location.search).get('alerta') ?? undefined;
+  const [tab, setTab] = useState<'incidentes' | 'alertas'>(focus ? 'alertas' : 'incidentes');
+  return (
+    <div className="grid gap-4">
+      <div role="tablist" aria-label="Qué administrar" className="flex gap-2">
+        {([['incidentes', 'Incidentes oficiales'], ['alertas', 'Alertas en vivo']] as const).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={`px-5 min-h-touch rounded-full text-sm font-semibold border transition-colors duration-fast ${tab === id ? 'bg-primary text-primary-fg border-primary shadow-glow' : 'bg-card text-text border-border hover:border-primary'}`}>{label}</button>
+        ))}
+      </div>
+      {tab === 'incidentes' ? <Panel onOpen={onOpen} /> : <AdminLive focusId={focus} />}
     </div>
   );
 }

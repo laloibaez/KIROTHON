@@ -15,6 +15,8 @@ import SessionModal from './components/SessionModal';
 import { Button } from './components/Button';
 import { useSession } from './lib/session';
 import { ACCOUNTS_ENABLED } from './config';
+import Prevention from './pages/Prevention';
+import { useScope } from './hooks/useScope';
 import { useIncidents, usePublicReports, useMediaQuery, useOnline, useSourceStatus } from './hooks/useApp';
 import { usePath, navigate, match } from './router';
 import { missingCitizenEnv } from './config';
@@ -49,7 +51,8 @@ function CitizenApp({ path }: { path: string }) {
   const missing = missingCitizenEnv();
   const wide = useMediaQuery('(min-width: 768px)');
   const online = useOnline();
-  const incidents = useIncidents();
+  const scope = useScope();
+  const incidents = useIncidents(scope);
   const reports = usePublicReports();
   const source = useSourceStatus();
   const pending = usePendingCount();
@@ -88,6 +91,8 @@ function CitizenApp({ path }: { path: string }) {
     content = <ReportFlow onExit={() => navigate('/mapa')} onOpenMap={() => { void reports.refresh(); navigate('/mapa'); }} onQueued={pending.refresh} />;
   } else if (path === '/alertas') {
     tab = 'alertas'; content = <AlertsPage incidents={incidents.items} reports={reports.items} onOpen={open} />;
+  } else if (path === '/prevencion') {
+    tab = 'ayuda'; content = <Prevention onMap={() => navigate('/mapa')} />;
   } else if (path === '/ayuda') {
     tab = 'ayuda'; content = <HelpPage />;
   } else if (path === '/perfil') {
@@ -122,12 +127,13 @@ function CitizenApp({ path }: { path: string }) {
       { id: 'mapa', label: 'Monitor', href: '/mapa' },
       { id: 'alertas', label: 'Alertas', href: '/alertas' },
       { id: 'reportar', label: 'Reportar', href: '/reportar' },
+      { id: 'prevencion', label: 'Qué hacer', href: '/prevencion' },
       { id: 'ayuda', label: 'Puntos de ayuda', href: '/ayuda' },
       { id: 'perfil', label: pending.n ? `Perfil (${pending.n})` : 'Perfil', href: '/perfil' },
     ];
     return (
       <div className="min-h-[100dvh] flex flex-col">
-        <TopBar nav={nav} active={path === '/reportar' ? 'reportar' : tab ?? undefined} onNavigate={navigate}
+        <TopBar nav={nav} active={path === '/reportar' ? 'reportar' : path === '/prevencion' ? 'prevencion' : tab ?? undefined} onNavigate={navigate}
           subtitle={<span className="hidden lg:inline">Lambayeque, Perú</span>}
           actions={ACCOUNTS_ENABLED && <Button size="sm" onClick={startAdd}><FilePlus2 size={16} aria-hidden="true" />Agregar incidente</Button>} />
         <main className="flex-1"><div key={path} className="animate-fade-up">{content}</div></main>

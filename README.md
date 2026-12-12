@@ -1,25 +1,43 @@
-# Trama
+<div align="center">
+
+<img src="./readme-assets/banner.svg" width="100%" alt="Trama: emergencias e inundaciones en un solo mapa">
 
 **Emergencias e inundaciones en un solo mapa, con su fuente a la vista.**
 
-![Estado](https://img.shields.io/badge/estado-listo%20para%20presentar-007D71) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E) ![Pruebas](https://img.shields.io/badge/pruebas-118%20pasan-007D71) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F)
+![Estado](https://img.shields.io/badge/estado-listo%20para%20presentar-007D71?style=for-the-badge) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E?style=for-the-badge&logo=amazonaws) ![Pruebas](https://img.shields.io/badge/pruebas-125%20pasan-007D71?style=for-the-badge) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F?style=for-the-badge)
+
+![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=white) ![CDK](https://img.shields.io/badge/AWS_CDK-TypeScript-FF9900?logo=amazonaws&logoColor=white) ![Lambda](https://img.shields.io/badge/Lambda-Node.js_22-FF9900?logo=awslambda&logoColor=white) ![DynamoDB](https://img.shields.io/badge/DynamoDB-4053D6?logo=amazondynamodb&logoColor=white) ![Cognito](https://img.shields.io/badge/Cognito-DD344C?logo=amazonaws&logoColor=white)
 
 Piloto en Lambayeque, Perú · Hackathon Kirothon · AWS User Group Chiclayo
 
----
+[**Abrir el sitio**](https://d3bprxm4jlko26.cloudfront.net) · [**Ver el mapa**](https://d3bprxm4jlko26.cloudfront.net/mapa) · [**Guion de demo**](docs/guion-demo.md)
 
-## 1. El problema
+</div>
+
+> [!NOTE]
+> Trama muestra la fuente de cada dato. Lo que no tiene fuente oficial vigente se etiqueta como «Ejemplo» o «Modo demo».
+
+<br>
+
+<div align="center"><img src="./readme-assets/carousel.svg" width="100%" alt="Funciones de Trama"></div>
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🌊 1. El problema
 
 Durante El Niño costero, las lluvias intensas inundan calles y cortan vías en Lambayeque en pocas horas. La información queda dispersa: un registro de INDECI, una incidencia vial, varios mensajes de vecinos. Quien necesita desplazarse no sabe qué es oficial, qué es reciente ni si dos avisos hablan del mismo hecho.
 
-## 2. La solución
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🧭 2. La solución
 
 Trama reúne en una ficha por incidente los registros oficiales y los aportes de vecinos, y conserva el enlace a cada original.
 
 - **Ciudadanos:** consultan el mapa y las fichas sin cuenta y envían reportes con foto y ubicación. La foto se revisa en el servidor.
 - **Autoridades:** entran a un panel aparte, en `/autoridades` y con Cognito, para ver el detalle completo de los reportes y marcarlos como atendidos o resueltos.
 
-## 3. Sitio
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🔗 3. Sitio
 
 | Qué | Enlace |
 |---|---|
@@ -29,7 +47,10 @@ Trama reúne en una ficha por incidente los registros oficiales y los aportes de
 | Panel de autoridades | `/autoridades`: no se enlaza desde la app ciudadana y lleva `noindex` |
 | API pública | `https://adu07ah5y1.execute-api.us-east-2.amazonaws.com/api/incidents` |
 
-Si ves una versión anterior, abre una ventana privada o usa Ctrl+F5. Ejemplos reales de respuesta en [`infra/examples/`](infra/examples/). Guion de 3 minutos en [`docs/guion-demo.md`](docs/guion-demo.md).
+> [!TIP]
+> Si ves una versión anterior, abre una ventana privada o usa <kbd>Ctrl</kbd>+<kbd>F5</kbd>.
+
+Ejemplos reales de respuesta en [`infra/examples/`](infra/examples/). Guion de 3 minutos en [`docs/guion-demo.md`](docs/guion-demo.md).
 
 ### Novedades de esta versión
 
@@ -39,7 +60,11 @@ Si ves una versión anterior, abre una ventana privada o usa Ctrl+F5. Ejemplos r
 - **Más fuentes:** registro `FUENTES` en `infra/lambda/ingest/config.ts` y franja «Fuentes consultadas» en el Monitor.
 - **Rediseño:** Monitor, Alertas, reportes vecinales, Administración y panel de autoridades con tarjetas, filtros, contadores y transiciones.
 
-## 4. Arquitectura
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🏗️ 4. Arquitectura
+
+<div align="center"><img src="./readme-assets/flow.svg" width="100%" alt="Fuentes, ingesta, ficha, mapa y alerta"></div>
 
 ```mermaid
 flowchart LR
@@ -79,7 +104,12 @@ flowchart LR
 | Ingesta SINPAD | Cada 30 min consulta SINPAD, normaliza y hace upsert sin duplicados. Guarda el estado de la fuente. |
 | Alarma | `trama-sinpad-ingest-errors` avisa por SNS si la ingesta falla. |
 
-## 5. Estructura de carpetas
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 📁 5. Estructura de carpetas
+
+<details>
+<summary><b>Ver árbol de carpetas</b></summary>
 
 ```
 .
@@ -95,23 +125,30 @@ flowchart LR
 │   ├── lambda/handlers/        # Una Lambda por ruta o tarea
 │   ├── lambda/utils/           # Contrato público, upsert, revisión de fotos, SINPAD
 │   ├── scripts/                # loadSanaIncident, testSinpad, e2ePhotos, writeExamples, seed
-│   ├── test/                   # Jest (118 pruebas)
+│   ├── test/                   # Jest (125 pruebas)
 │   └── examples/               # Respuestas reales de la API
 ├── docs/guion-demo.md
 ├── deploy.ps1                  # Despliegue completo (con -SoloVerificar)
 └── backend/                    # Copia antigua de handlers; el CDK empaqueta infra/lambda
 ```
 
-## 6. Requisitos
+</details>
+
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 📋 6. Requisitos
 
 - Node.js 22 o superior. Las Lambdas corren en `nodejs22.x`.
 - AWS CLI v2 con credenciales de la cuenta del proyecto.
 - AWS CDK v2: se instala con `npm ci` en `infra/` y se usa con `npx cdk`.
 - CDK bootstrap hecho en `us-east-2`. `deploy.ps1` lo hace si falta.
 
-## 7. Variables de entorno
+<img src="./readme-assets/divider.svg" width="100%" alt="">
 
-Aquí van solo los nombres. Los valores salen de los outputs del stack y **no se versionan**: `.env*`, `cdk-outputs*.json` y `cdk.context.json` están en `.gitignore`.
+## 🔑 7. Variables de entorno
+
+> [!IMPORTANT]
+> Aquí van solo los nombres. Los valores salen de los outputs del stack y **no se versionan**: `.env*`, `cdk-outputs*.json` y `cdk.context.json` están en `.gitignore`.
 
 | Variable | Dónde | Para qué |
 |---|---|---|
@@ -122,7 +159,11 @@ Aquí van solo los nombres. Los valores salen de los outputs del stack y **no se
 
 Contexto de CDK (`-c clave=valor` o `infra/cdk.json`): `sinpadSchedule` (`ENABLED` / `DISABLED`), `useBedrock` (`true` / `false`), `alertEmail` y `budgetEmail`. Sin `budgetEmail` no se crea el presupuesto.
 
-## 8. Cómo desplegar
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🚀 8. Cómo desplegar
+
+<div align="center"><img src="./readme-assets/terminal.svg" width="700" alt="Comandos de despliegue"></div>
 
 ```powershell
 .\deploy.ps1 -SoloVerificar      # pruebas, synth, diff y build; no despliega
@@ -139,9 +180,12 @@ Contexto de CDK (`-c clave=valor` o `infra/cdk.json`): `sinpadSchedule` (`ENABLE
 6. Sube a S3: los archivos con hash con caché de un año e `index.html` sin caché. Borra del bucket lo que ya no está en el build.
 7. Invalida CloudFront y espera a que termine.
 
-**Scheduler de SINPAD:** está encendido (`sinpadSchedule: ENABLED` en `cdk.json`) desde que `trama-probeSinpad` respondió `outcome: "ok"` desde AWS. Para apagarlo, pon `DISABLED` y vuelve a desplegar.
+> [!NOTE]
+> **Scheduler de SINPAD:** está encendido (`sinpadSchedule: ENABLED` en `cdk.json`) desde que `trama-probeSinpad` respondió `outcome: "ok"` desde AWS. Para apagarlo, pon `DISABLED` y vuelve a desplegar.
 
-## 9. Contrato de la API
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 📡 9. Contrato de la API
 
 ### `GET /api/incidents`
 
@@ -184,7 +228,9 @@ Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, 
 | `401` | ruta privada sin token o con token inválido | `{"message":"Unauthorized"}` |
 | `404` | el incidente no existe | `{"error":"Incidente no encontrado"}` |
 
-## 9b. Altas, retiros y administración (rama trama-frontend-api)
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🛠️ 9b. Altas, retiros y administración (rama trama-frontend-api)
 
 - **Ciudadanía con cuenta:** «Agregar incidente» (Perfil o barra superior) y «Solicitar retiro» (ficha). La foto se toma dentro de Trama, se sube a S3 con URL firmada y una IA de visión (Bedrock, `us.amazon.nova-lite-v1:0`) decide. Resultado en «Mis solicitudes» (`/mis-solicitudes`). Contrato completo en [`infra/examples/README.md`](infra/examples/README.md).
 - **Administración** (`/admin`, grupo Cognito `trama-admin`): editar título y estado, retirar y restaurar, con historial y auditoría. No usa foto ni IA.
@@ -194,7 +240,9 @@ Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, 
 - Variables de build opcionales: `VITE_ADMIN_GROUP` (por defecto `trama-admin`). Sin `VITE_USER_POOL_ID` y `VITE_USER_POOL_CLIENT_ID` las cuentas quedan desactivadas y la app lo avisa.
 - Sin probar en AWS real: URL firmada y CORS de S3, claims reales de grupos y acceso al modelo en Bedrock.
 
-## 10. Diseño
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🎨 10. Diseño
 
 - **Tokens:** todos están en `frontend/src/styles/tokens.css` (colores de los dos temas, radios, sombras, Inter, espacios, capas, movimiento). Tailwind solo lee esas variables. Ningún componente escribe colores a mano.
 - **Temas:** Claro, Oscuro y Sistema (por defecto), guardados en `localStorage` y aplicados antes del primer render para evitar el parpadeo. En oscuro, el filtro del mapa se aplica solo a las teselas.
@@ -203,17 +251,21 @@ Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, 
 - **PC:** barra superior, monitor con mapa y lista, y ficha con línea de tiempo y botón Compartir.
 - **Rutas:** `/`, `/mapa`, `/incidentes/:id`, `/reportar`, `/alertas`, `/ayuda`, `/perfil`, `/pendientes` y `/autoridades` (con `/estadisticas`, `/historial` y `/puntos`).
 
-## 11. Pruebas
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🧪 11. Pruebas
 
 ```bash
-cd infra && npx jest                     # 86 pruebas: contrato, privacidad, fotos, upsert, SINPAD, CDK
+cd infra && npx jest                     # 125 pruebas: contrato, privacidad, fotos, upsert, SINPAD, CDK
 cd frontend && node scripts/contrast.cjs # contraste de los tokens
 API_URL=... npx tsx infra/scripts/e2ePhotos.ts  # fotos ok / vieja / sin metadatos / editada contra la API real
 ```
 
 Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en memoria que evalúan las mismas condiciones.
 
-## 12. Seguridad y privacidad
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🔒 12. Seguridad y privacidad
 
 - **Público:** el mapa, las fichas (`/api/incidents`) y la versión reducida de `/reports`. Coordenadas a 3 decimales (unos 110 m). Sin descripción libre, autor, IP, identificador de dispositivo, clave de foto ni GPS exacto.
 - **Privado (Cognito):** solo el panel de autoridades. `GET /authority/reports` y `PATCH /reports/{id}` responden 401 sin token. Esto está probado en AWS real.
@@ -224,7 +276,12 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
   - La copia en `public/` sale sin EXIF ni GPS. El original queda en `photos/`, privado.
 - **CORS:** la API y el bucket de fotos solo aceptan el dominio de CloudFront y `localhost`.
 
-## 13. Limitaciones
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## ⚠️ 13. Limitaciones
+
+> [!WARNING]
+> Estas son las limitaciones conocidas del MVP. Léelas antes de usar los datos para decidir.
 
 - **Clasificación por reglas.** `classifyReport` usa palabras clave por defecto. Bedrock solo corre con `-c useBedrock=true` y depende del acceso al modelo y de la cuota en la región. La interfaz dice "Evaluación automática por reglas" cuando corresponde.
 - **SINPAD está desactualizado para Lambayeque.** La capa pública responde desde AWS (HTTP 200, unos 0,8 a 1,5 s), pero su registro más reciente de Lambayeque es del **20 de enero de 2024** y está `CERRADO`. Trama lo muestra como "Expediente cerrado en SINPAD", en gris. Un expediente cerrado no prueba que el riesgo terminó. Desde el equipo local la consulta se cortó a los 10,7 s.
@@ -235,7 +292,9 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 - **Metadatos manipulables.** Quien sabe editarlos puede falsearlos. La revisión baja la confianza; no prueba que la foto sea auténtica.
 - **Correos sin configurar.** El presupuesto de AWS y la alarma necesitan un correo real. Hoy el tema SNS solo tiene la dirección de relleno `alertanino@example.com`, sin confirmar.
 
-## 14. Hoja de ruta
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🗺️ 14. Hoja de ruta
 
 1. Configurar los correos reales del presupuesto (5 USD) y de la alarma.
 2. Una fuente oficial con datos vigentes del piloto (SENAMHI o COEN) y correlación explicable entre registros.
@@ -243,7 +302,9 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 4. Albergues y centros de salud desde una fuente oficial.
 5. Notificaciones de alertas por zona.
 
-## 15. Equipo y licencia
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 👥 15. Equipo y licencia
 
 - **Equipo:** por completar.
 - **Licencia:** [MIT](LICENSE).

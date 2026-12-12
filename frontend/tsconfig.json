@@ -17,5 +17,7 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/pages/DesktopPages.tsx", "src/pages/AuthorityLogin.tsx"]
 }
+

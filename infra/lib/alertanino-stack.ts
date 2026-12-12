@@ -389,6 +389,8 @@ export class AlertaNinoStack extends cdk.Stack {
           apigateway.CorsHttpMethod.GET,
           apigateway.CorsHttpMethod.POST,
           apigateway.CorsHttpMethod.PATCH,
+          apigateway.CorsHttpMethod.PUT,
+          apigateway.CorsHttpMethod.DELETE,
           apigateway.CorsHttpMethod.OPTIONS,
         ],
         allowOrigins: allowedWebOrigins,
@@ -536,6 +538,32 @@ export class AlertaNinoStack extends cdk.Stack {
     authRoute('/api/incident-requests/{id}',  apigateway.HttpMethod.GET,   'GetRequestInt',     getRequestFn);
     authRoute('/api/admin/incidents',         apigateway.HttpMethod.GET,   'AdminListInt',      adminListFn);
     authRoute('/api/admin/incidents/{id}',    apigateway.HttpMethod.PATCH, 'AdminUpdateInt',    adminUpdateFn);
+
+    // ── Alertas en vivo (todo el Perú) y correcciones del administrador ──
+    const liveOverridesTable = new dynamodb.Table(this, 'LiveOverridesTable', {
+      tableName: 'trama-live-overrides',
+      partitionKey: { name: 'alertId', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      timeToLiveAttribute: 'expiresAt',
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
+    const liveEnv = { REGION: 'us-east-2', LIVE_OVERRIDES_TABLE_NAME: liveOverridesTable.tableName, ADMIN_GROUP: adminGroupName };
+    const liveAlertsFn = new lambdaNodejs.NodejsFunction(this, 'LiveAlerts', {
+      ...lambdaDefaults, functionName: 'trama-liveAlerts',
+      entry: path.join(__dirname, '../lambda/handlers/liveAlerts.ts'), environment: liveEnv,
+    });
+    const adminLiveAlertFn = new lambdaNodejs.NodejsFunction(this, 'AdminLiveAlert', {
+      ...lambdaDefaults, functionName: 'trama-adminLiveAlert',
+      entry: path.join(__dirname, '../lambda/handlers/adminLiveAlert.ts'), environment: liveEnv,
+    });
+    liveOverridesTable.grantReadData(liveAlertsFn);
+    liveOverridesTable.grantReadWriteData(adminLiveAlertFn);
+    httpApi.addRoutes({
+      path: '/api/live-alerts', methods: [apigateway.HttpMethod.GET],
+      integration: new apigatewayIntegrations.HttpLambdaIntegration('LiveAlertsInt', liveAlertsFn),
+    });
+    authRoute('/api/admin/live-alerts/{id}', apigateway.HttpMethod.PUT,    'AdminLivePutInt',    adminLiveAlertFn);
+    authRoute('/api/admin/live-alerts/{id}', apigateway.HttpMethod.DELETE, 'AdminLiveDeleteInt', adminLiveAlertFn);
 
     new cdk.CfnOutput(this, 'IncidentRequestsTableName', {
       value: requestsTable.tableName,

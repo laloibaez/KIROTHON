@@ -23,15 +23,17 @@ export function useOnline() {
 
 interface ListState<T> { items: T[]; loading: boolean; error: string | null; updatedAt: Date | null }
 
-/** Incidentes consolidados del piloto (GET /api/incidents, todas las páginas hasta 300). */
-export function useIncidents(pollMs = 60000) {
+/** Incidentes consolidados (GET /api/incidents). Lambayeque: hasta 300; todo el Perú: hasta 800. */
+export function useIncidents(scope: 'peru' | 'lambayeque' = 'peru', pollMs = 60000) {
   const [s, set] = useState<ListState<IncidentSummary>>({ items: [], loading: true, error: null, updatedAt: null });
   const refresh = useCallback(async () => {
     try {
       const all: IncidentSummary[] = [];
       let token: string | null = null;
-      for (let page = 0; page < 3; page++) {
-        const q = new URLSearchParams({ dept: 'Lambayeque', limit: '100' });
+      const maxPages = scope === 'peru' ? 8 : 3;
+      for (let page = 0; page < maxPages; page++) {
+        const q = new URLSearchParams({ limit: '100' });
+        if (scope === 'lambayeque') q.set('dept', 'Lambayeque');
         if (token) q.set('nextToken', token);
         const r: { items: IncidentSummary[]; nextToken: string | null } = await request(`/api/incidents?${q}`);
         all.push(...r.items);
@@ -42,7 +44,7 @@ export function useIncidents(pollMs = 60000) {
     } catch (e) {
       set(prev => ({ ...prev, loading: false, error: errorText(e), updatedAt: new Date() }));
     }
-  }, []);
+  }, [scope]);
   useEffect(() => {
     void refresh();
     const id = setInterval(refresh, pollMs);

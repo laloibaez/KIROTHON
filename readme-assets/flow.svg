@@ -1,0 +1,35 @@
+<svg width="900" height="150" viewBox="0 0 900 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fuentes &gt; Ingesta &gt; Ficha &gt; Mapa &gt; Alerta">
+  <rect width="900" height="150" rx="14" fill="#0a0d14"/><rect x="1" y="1" width="898" height="148" rx="13" fill="none" stroke="#222b3a" stroke-width="2"/>
+  <line x1="75" y1="70" x2="825" y2="70" stroke="#2b3445" stroke-width="4" stroke-dasharray="10 8"/>
+  <circle cx="75" cy="70" r="26" fill="none" stroke="#58a6ff" stroke-width="3" opacity="0">
+    <animate attributeName="r" values="26;42" dur="6.0s" begin="0.0s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.9;0;0" keyTimes="0;0.16;1" dur="6.0s" begin="0.0s" repeatCount="indefinite"/></circle>
+  <circle cx="75" cy="70" r="26" fill="#10131c" stroke="#58a6ff" stroke-width="3"/>
+  <text x="75" y="79" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="26" fill="#22e6a8">1</text>
+  <text x="75" y="128" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#c9d1d9">Fuentes</text>
+  <circle cx="262" cy="70" r="26" fill="none" stroke="#58a6ff" stroke-width="3" opacity="0">
+    <animate attributeName="r" values="26;42" dur="6.0s" begin="1.2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.9;0;0" keyTimes="0;0.16;1" dur="6.0s" begin="1.2s" repeatCount="indefinite"/></circle>
+  <circle cx="262" cy="70" r="26" fill="#10131c" stroke="#58a6ff" stroke-width="3"/>
+  <text x="262" y="79" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="26" fill="#22e6a8">2</text>
+  <text x="262" y="128" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#c9d1d9">Ingesta</text>
+  <circle cx="450" cy="70" r="26" fill="none" stroke="#58a6ff" stroke-width="3" opacity="0">
+    <animate attributeName="r" values="26;42" dur="6.0s" begin="2.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.9;0;0" keyTimes="0;0.16;1" dur="6.0s" begin="2.4s" repeatCount="indefinite"/></circle>
+  <circle cx="450" cy="70" r="26" fill="#10131c" stroke="#58a6ff" stroke-width="3"/>
+  <text x="450" y="79" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="26" fill="#22e6a8">3</text>
+  <text x="450" y="128" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#c9d1d9">Ficha</text>
+  <circle cx="638" cy="70" r="26" fill="none" stroke="#58a6ff" stroke-width="3" opacity="0">
+    <animate attributeName="r" values="26;42" dur="6.0s" begin="3.6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.9;0;0" keyTimes="0;0.16;1" dur="6.0s" begin="3.6s" repeatCount="indefinite"/></circle>
+  <circle cx="638" cy="70" r="26" fill="#10131c" stroke="#58a6ff" stroke-width="3"/>
+  <text x="638" y="79" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="26" fill="#22e6a8">4</text>
+  <text x="638" y="128" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#c9d1d9">Mapa</text>
+  <circle cx="825" cy="70" r="26" fill="none" stroke="#58a6ff" stroke-width="3" opacity="0">
+    <animate attributeName="r" values="26;42" dur="6.0s" begin="4.8s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.9;0;0" keyTimes="0;0.16;1" dur="6.0s" begin="4.8s" repeatCount="indefinite"/></circle>
+  <circle cx="825" cy="70" r="26" fill="#10131c" stroke="#58a6ff" stroke-width="3"/>
+  <text x="825" y="79" text-anchor="middle" font-family="Impact,'Arial Narrow','Franklin Gothic Heavy','Segoe UI',Arial,sans-serif" font-size="26" fill="#22e6a8">5</text>
+  <text x="825" y="128" text-anchor="middle" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#c9d1d9">Alerta</text>
+  <circle r="6" fill="#22e6a8"><animateMotion path="M75 70 H825" dur="6.0s" repeatCount="indefinite"/></circle>
+</svg>

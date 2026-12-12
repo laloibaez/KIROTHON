@@ -34,7 +34,8 @@ describe('Stack Trama', () => {
   });
 
   it('tablas: reportes, incidentes, hashes, fuentes y solicitudes', () => {
-    t.resourceCountIs('AWS::DynamoDB::Table', 5);
+    t.resourceCountIs('AWS::DynamoDB::Table', 6);
+    t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-live-overrides' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-source-status' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-photo-hashes' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'alertanino-reports' });

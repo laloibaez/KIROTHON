@@ -89,6 +89,12 @@ const createIncidentRequest = (body: Record<string, unknown>) => call<{ request:
 export const getIncidentRequest = (id: string) => call<ServerRequest>(`/api/incident-requests/${encodeURIComponent(id)}`);
 export const loadMyRequests = async (): Promise<RequestView[]> => (await call<{ items: ServerRequest[] }>('/api/incident-requests?limit=50')).items;
 export const loadAdminIncidents = async (): Promise<AdminIncident[]> => (await call<{ items: AdminIncident[] }>('/api/admin/incidents?limit=100&includeRetired=true')).items;
+/** Corrección del administrador sobre una alerta en vivo. */
+export const saveLiveOverride = (id: string, body: Record<string, unknown>) =>
+  call<{ ok: true }>(`/api/admin/live-alerts/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) });
+export const clearLiveOverride = (id: string) =>
+  call<{ ok: true }>(`/api/admin/live-alerts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
 /** Cambio directo: sin foto ni verificación por IA. */
 export const saveAdminChange = (id: string, change: AdminChange) => call<AdminIncident>(`/api/admin/incidents/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(change) });
 

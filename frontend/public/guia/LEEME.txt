@@ -1,0 +1,5 @@
+FOTOS REALES PARA LA GUÍA «QUÉ HACER» (/prevencion)
+1. Copia aquí la foto (inundacion.jpg, huaico.jpg, lluvias.jpg, sismo.jpg).
+2. En src/lib/guide.ts, dentro del peligro, agrega:
+   photo: { src: '/guia/inundacion.jpg', alt: 'Descripción', credit: 'Foto: INDECI' }
+3. Respeta la licencia y deja siempre el crédito.

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Activity, CloudRain, TriangleAlert, Newspaper, Siren, ExternalLink, RefreshCw, CircleCheck, CircleX, LoaderCircle, Pencil, MapPinOff } from 'lucide-react';
+import { Activity, CloudRain, TriangleAlert, Newspaper, Siren, ExternalLink, RefreshCw, CircleCheck, CircleX, LoaderCircle, Pencil, MapPinOff, MapPin } from 'lucide-react';
 import { Badge } from './Badge';
+import { Card } from './Card';
 import { IconChip } from './IconChip';
 import { EmptyState } from './EmptyState';
 import { FilterChips, Chip } from './FilterChips';
@@ -15,28 +16,35 @@ export function LiveAlertRow({ a, selected, onSelect, onEdit }: { a: LiveAlert; 
   const Icon = KIND_ICON[a.kind];
   const noPlace = a.precision === 'sin_ubicacion' || a.lat === null;
   return (
-    <div className={`rounded-card border p-3 transition-colors duration-fast ${selected ? 'border-primary bg-primary-soft ring-1 ring-primary' : 'border-border bg-card hover:border-primary'}`}>
-      <button type="button" onClick={() => onSelect?.(a)} aria-pressed={selected} className="w-full text-left flex items-start gap-3 min-h-touch">
-        <IconChip size="sm" tone={TONE[a.severity]}><Icon size={16} /></IconChip>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-text leading-snug">{a.title}</span>
-          <span className="block text-xs text-text-soft">{LIVE_KIND_LABELS[a.kind]} · {a.place ?? 'Perú'}{a.metric ? ` · ${a.metric}` : ''}</span>
-          <span className="block text-xs text-text-soft">{timeAgo(a.time)} · {a.source}</span>
-          {a.summary && <span className="block text-xs text-text mt-1 line-clamp-3">{a.summary}</span>}
+    <Card accent={TONE[a.severity]} selected={selected} padding="none" className="h-full flex flex-col overflow-hidden">
+      <button type="button" onClick={() => onSelect?.(a)} aria-pressed={selected} className="text-left p-4 grid gap-2 flex-1 hover:bg-primary-soft/40 transition-colors duration-fast">
+        <span className="flex items-center gap-2">
+          <IconChip size="sm" tone={TONE[a.severity]}><Icon size={16} /></IconChip>
+          <span className="text-xs font-semibold uppercase tracking-wide text-text-soft flex-1 min-w-0 truncate">{LIVE_KIND_LABELS[a.kind]}</span>
+          <Badge variant={TONE[a.severity]}>{LIVE_SEVERITY_LABELS[a.severity]}</Badge>
         </span>
-        <Badge variant={TONE[a.severity]}>{LIVE_SEVERITY_LABELS[a.severity]}</Badge>
+        <span className="block text-sm font-bold text-text leading-snug">{a.title}</span>
+        {a.metric && <span className="inline-flex w-fit rounded-full bg-primary-soft text-primary text-sm font-bold px-3 py-1 tabular-nums">{a.metric}</span>}
+        {a.summary && <span className="block text-xs text-text-soft line-clamp-3">{a.summary}</span>}
+        <span className="flex items-center gap-1.5 text-xs text-text-soft mt-auto pt-1">
+          <MapPin size={12} className="shrink-0" aria-hidden="true" /><span className="truncate">{a.place ?? 'Perú'}</span><span aria-hidden="true">·</span><span className="whitespace-nowrap">{timeAgo(a.time)}</span>
+        </span>
       </button>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 pl-11">
-        {a.edited && <Badge variant="verified">Corregida por administración</Badge>}
-        {noPlace && <span className="inline-flex items-center gap-1 text-xs text-text-soft"><MapPinOff size={12} aria-hidden="true" />Sin ubicación en el mapa</span>}
-        {a.url && <a href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary min-h-touch">Ver fuente <ExternalLink size={12} aria-hidden="true" /></a>}
-        {onEdit && <button onClick={() => onEdit(a)} className="inline-flex items-center gap-1 text-xs font-semibold text-primary min-h-touch"><Pencil size={12} aria-hidden="true" />Corregir</button>}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 border-t border-border bg-bg/60">
+        <span className="text-xs text-text-soft">{a.source}</span>
+        {a.edited && <Badge variant="verified">Corregida</Badge>}
+        {noPlace && <span className="inline-flex items-center gap-1 text-xs text-text-soft"><MapPinOff size={12} aria-hidden="true" />Sin punto en el mapa</span>}
+        <span className="ml-auto flex items-center gap-3">
+          {a.url && <a href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary min-h-touch">Fuente <ExternalLink size={12} aria-hidden="true" /></a>}
+          {onEdit && <button onClick={() => onEdit(a)} className="inline-flex items-center gap-1 text-xs font-semibold text-primary min-h-touch"><Pencil size={12} aria-hidden="true" />Corregir</button>}
+        </span>
       </div>
-    </div>
+    </Card>
   );
 }
 
-export function LiveAlertList({ alerts, selectedId, onSelect, onEdit, loading, max = 400 }: { alerts: LiveAlert[]; selectedId?: string | null; onSelect?: (a: LiveAlert) => void; onEdit?: (a: LiveAlert) => void; loading?: boolean; max?: number }) {
+/** Alertas en cards, con filtro por tipo. `columns` = 2 para páginas anchas. */
+export function LiveAlertList({ alerts, selectedId, onSelect, onEdit, loading, max = 400, columns = 1 }: { alerts: LiveAlert[]; selectedId?: string | null; onSelect?: (a: LiveAlert) => void; onEdit?: (a: LiveAlert) => void; loading?: boolean; max?: number; columns?: 1 | 2 }) {
   const [kind, setKind] = useState<'all' | LiveKind>('all');
   const count = (k: LiveKind) => alerts.filter(a => a.kind === k).length;
   const chips: Chip<'all' | LiveKind>[] = [
@@ -45,12 +53,13 @@ export function LiveAlertList({ alerts, selectedId, onSelect, onEdit, loading, m
   ];
   const shown = useMemo(() => alerts.filter(a => kind === 'all' || a.kind === kind).slice(0, max), [alerts, kind, max]);
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-3">
       <FilterChips chips={chips} value={kind} onChange={setKind} label="Filtrar alertas por tipo" />
-      <ul className="grid gap-2 overflow-y-auto max-h-[22rem] pr-1">
-        {shown.length === 0 && <li><EmptyState icon={<Activity size={24} />} title={loading ? 'Consultando fuentes…' : 'Sin alertas en este alcance'} text={loading ? undefined : 'Las fuentes no reportan nada para esta zona ahora. Se revisa sola cada 5 minutos.'} /></li>}
-        {shown.map(a => <li key={a.id}><LiveAlertRow a={a} selected={a.id === selectedId} onSelect={onSelect} onEdit={onEdit} /></li>)}
-      </ul>
+      {shown.length === 0
+        ? <EmptyState icon={<Activity size={24} />} title={loading ? 'Consultando fuentes…' : 'Sin alertas con este filtro'} text={loading ? undefined : 'Prueba otro lugar o tipo. Las fuentes se leen solas cada 5 minutos.'} />
+        : <ul className={`grid gap-3 overflow-y-auto max-h-[28rem] pr-1 ${columns === 2 ? 'sm:grid-cols-2' : ''}`}>
+            {shown.map(a => <li key={a.id}><LiveAlertRow a={a} selected={a.id === selectedId} onSelect={onSelect} onEdit={onEdit} /></li>)}
+          </ul>}
     </div>
   );
 }

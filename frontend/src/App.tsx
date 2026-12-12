@@ -10,7 +10,6 @@ import ReportFlow from './pages/ReportFlow';
 import { AlertsPage, HelpPage, ProfilePage, PendingPage } from './pages/SecondaryPages';
 import MyRequests from './pages/MyRequests';
 import Admin from './pages/Admin';
-import AddIncidentFlow from './components/AddIncidentFlow';
 import SessionModal from './components/SessionModal';
 import { Button } from './components/Button';
 import { useSession } from './lib/session';
@@ -58,7 +57,7 @@ function CitizenApp({ path }: { path: string }) {
   const pending = usePendingCount();
   const session = useSession();
   const [gate, setGate] = useState<'closed' | 'login' | 'add' | 'account'>('closed');
-  const startAdd = () => setGate(session ? 'add' : 'login');
+  const startAdd = () => navigate('/reportar');
 
   // Reintento automático de la cola: al recuperar conexión y cada 30 s.
   useEffect(() => {
@@ -88,7 +87,7 @@ function CitizenApp({ path }: { path: string }) {
       ? <Monitor incidents={incidents.items} reports={reports.items} error={incidents.error} updatedAt={incidents.updatedAt} source={source} onRefresh={() => { void incidents.refresh(); void reports.refresh(); }} onOpen={open} />
       : <MapPage incidents={incidents.items} reports={reports.items} error={incidents.error} onOpen={open} />;
   } else if (path === '/reportar') {
-    content = <ReportFlow onExit={() => navigate('/mapa')} onOpenMap={() => { void reports.refresh(); navigate('/mapa'); }} onQueued={pending.refresh} />;
+    content = <ReportFlow onExit={() => navigate('/mapa')} onOpenMap={() => { void reports.refresh(); navigate('/mapa'); }} onQueued={pending.refresh} onLogin={() => setGate('login')} />;
   } else if (path === '/alertas') {
     tab = 'alertas'; content = <AlertsPage incidents={incidents.items} reports={reports.items} onOpen={open} />;
   } else if (path === '/prevencion') {
@@ -116,9 +115,8 @@ function CitizenApp({ path }: { path: string }) {
 
   const gates = (
     <>
-      {gate === 'login' && <SessionModal onClose={() => setGate('closed')} onSignedIn={() => setGate('add')} purpose="Para agregar un incidente inicia sesión. Tendrás que tomar una foto desde Trama; se publica tras verificarla con IA." />}
+      {gate === 'login' && <SessionModal onClose={() => setGate('closed')} onSignedIn={() => setGate('closed')} purpose="Inicia sesión para publicar tu reporte como incidente verificado en el mapa. Sin cuenta, tu reporte llega igual a las autoridades." />}
       {gate === 'account' && <SessionModal onClose={() => setGate('closed')} />}
-      {gate === 'add' && <AddIncidentFlow onClose={() => setGate('closed')} onApproved={id => { setGate('closed'); navigate(`/incidentes/${encodeURIComponent(id)}`); }} />}
     </>
   );
 
@@ -135,7 +133,7 @@ function CitizenApp({ path }: { path: string }) {
       <div className="min-h-[100dvh] flex flex-col">
         <TopBar nav={nav} active={path === '/reportar' ? 'reportar' : path === '/prevencion' ? 'prevencion' : tab ?? undefined} onNavigate={navigate}
           subtitle={<span className="hidden lg:inline">Lambayeque, Perú</span>}
-          actions={ACCOUNTS_ENABLED && <Button size="sm" onClick={startAdd}><FilePlus2 size={16} aria-hidden="true" />Agregar incidente</Button>} />
+          actions={ACCOUNTS_ENABLED && <Button size="sm" onClick={startAdd}><FilePlus2 size={16} aria-hidden="true" />Reportar incidente</Button>} />
         <main className="flex-1"><div key={path} className="animate-fade-up">{content}</div></main>
         {gates}
       </div>

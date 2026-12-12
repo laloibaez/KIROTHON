@@ -12,7 +12,13 @@ import { useLiveAlerts } from '../lib/liveFeeds';
 import { useScope, alertInScope } from '../hooks/useScope';
 import { LiveAlertList, LiveSourcesStrip } from '../components/LiveAlertsPanel';
 import { ScopeToggle } from '../components/ScopeToggle';
-import { ShieldAlert } from 'lucide-react';
+import { PlaceSearch } from '../components/PlaceSearch';
+import { useSearch, matchAlert } from '../hooks/useSearch';
+import { ShieldAlert, Camera, TriangleAlert as WarnIcon } from 'lucide-react';
+import { useRef, useCallback } from 'react';
+import { Modal } from '../components/Modal';
+import { useAvatar, saveAvatar, removeAvatar } from '../lib/avatar';
+import { deleteAccount, signOut } from '../lib/session';
 import { IncidentSummary, PublicReport, CATEGORY_LABELS } from '../types';
 import { StatCard } from '../components/StatCard';
 import { FilterChips, Chip } from '../components/FilterChips';
@@ -49,7 +55,8 @@ export function AlertsPage({ incidents, reports, onOpen }: { incidents: Incident
   const [filter, setFilter] = useState<AlertFilter>('all');
   const scope = useScope();
   const live = useLiveAlerts();
-  const liveAlerts = live.items.filter(a => alertInScope(a, scope));
+  const search = useSearch();
+  const liveAlerts = live.items.filter(a => alertInScope(a, scope) && matchAlert(a, search));
   const save = (m: number) => { setRadius(m); try { localStorage.setItem('trama-zone-m', String(m)); } catch { /* storage bloqueado */ } };
   const byDate = [...incidents].sort((a, b) => String(b.eventDate ?? '').localeCompare(String(a.eventDate ?? '')));
   const avisos = byDate.filter(i => i.category === 'aviso');
@@ -79,13 +86,14 @@ export function AlertsPage({ incidents, reports, onOpen }: { incidents: Incident
         <StatCard tone="high" icon={<TriangleAlert size={20} />} value={eventos.filter(e => e.category === 'emergencia').length} title="Emergencias" />
         <StatCard tone="primary" icon={<Users size={20} />} value={vecinos.length} title="Vecinos" />
       </div>
+      <PlaceSearch />
       <ScopeToggle className="justify-self-start max-w-full overflow-x-auto" />
       <PreventionLink />
       <Card as="section">
         <h2 className="text-sm font-semibold text-text mb-1">Alertas en vivo</h2>
         <p className="text-xs text-text-soft mb-2">Sismos, lluvia pronosticada, eventos naturales, reportes COEN y noticias de todo el Perú. Se leen solas cada 5 minutos.</p>
         <div className="mb-3"><LiveSourcesStrip sources={live.sources} updatedAt={live.updatedAt} loading={live.loading} onRefresh={() => void live.refresh()} /></div>
-        <LiveAlertList alerts={liveAlerts} loading={live.loading} onSelect={() => navigate('/mapa')} />
+        <LiveAlertList alerts={liveAlerts} loading={live.loading} columns={2} onSelect={() => navigate('/mapa')} />
       </Card>
       <WeatherPanel compact />
       <Card>
@@ -202,20 +210,21 @@ export function ProfilePage({ pending, onPending, onAdd, onAccount }: { pending:
       {ACCOUNTS_ENABLED && (
         <Card accent="primary">
           <div className="flex items-center gap-3 mb-3">
-            <IconChip>{session ? <User size={20} /> : <LogIn size={20} />}</IconChip>
+            {session ? <AvatarPicker user={session.user} /> : <IconChip><LogIn size={20} /></IconChip>}
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-text">{session ? session.user : 'Cuenta de Trama'}</h2>
-              <p className="text-xs text-text-soft">{session ? (session.role === 'admin' ? 'Administración' : 'Ciudadano') : 'Inicia sesión para agregar incidentes o pedir su retiro.'}</p>
+              <p className="text-xs text-text-soft">{session ? (session.role === 'admin' ? 'Administración' : 'Ciudadano') : 'Inicia sesión para publicar incidentes verificados o pedir su retiro.'}</p>
             </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button onClick={onAdd}><FilePlus2 size={16} aria-hidden="true" />Agregar incidente</Button>
+            <Button onClick={onAdd}><FilePlus2 size={16} aria-hidden="true" />Reportar incidente</Button>
             <Button variant="secondary" onClick={() => (session ? navigate('/mis-solicitudes') : onAccount())}><ListChecks size={16} aria-hidden="true" />Mis solicitudes</Button>
             {session?.role === 'admin' && <Button variant="secondary" onClick={() => navigate('/admin')}><ShieldCheck size={16} aria-hidden="true" />Administración</Button>}
             <Button variant="ghost" onClick={onAccount}>{session ? 'Cuenta y sesión' : 'Iniciar sesión'}</Button>
           </div>
         </Card>
       )}
+      {ACCOUNTS_ENABLED && session && <DangerZone />}
       <Card>
         <h2 className="text-sm font-semibold mb-2 text-text">Tema</h2>
         <ThemeToggle />
@@ -246,6 +255,69 @@ export function ProfilePage({ pending, onPending, onAdd, onAccount }: { pending:
         <p className="text-xs mt-1 text-text-soft">Si hay riesgo para la vida, llama primero. Trama no reemplaza a los servicios de emergencia.</p>
       </Card>
     </Page>
+  );
+}
+
+/** Foto de perfil con botón de cámara. Se guarda solo en este dispositivo. */
+function AvatarPicker({ user }: { user: string }) {
+  const img = useAvatar(user);
+  const ref = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState('');
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    try { await saveAvatar(user, f); setErr(''); } catch (x) { setErr(x instanceof Error ? x.message : 'No se pudo guardar la foto.'); }
+  };
+  return (
+    <div className="relative shrink-0">
+      <button type="button" onClick={() => ref.current?.click()} aria-label="Cambiar foto de perfil" className="block w-16 h-16 rounded-full overflow-hidden border-2 border-primary bg-primary-soft flex items-center justify-center text-primary">
+        {img ? <img src={img} alt="Tu foto de perfil" className="w-full h-full object-cover" /> : <span className="text-2xl font-bold">{user.slice(0, 1).toUpperCase()}</span>}
+      </button>
+      <span aria-hidden="true" className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-primary-fg flex items-center justify-center ring-2 ring-card"><Camera size={14} /></span>
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={pick} aria-label="Elegir foto de perfil" />
+      {img && <button type="button" onClick={() => removeAvatar(user)} className="block text-xs text-text-soft underline mt-2 min-h-touch">Quitar</button>}
+      {err && <p role="alert" className="text-xs text-high-fg absolute top-full left-0 w-48">{err}</p>}
+    </div>
+  );
+}
+
+/** Eliminar cuenta: pide escribir «confirmar». */
+function DangerZone() {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const session = useSession();
+  const ok = text.trim().toLowerCase() === 'confirmar';
+  const close = useCallback(() => { if (!busy) { setOpen(false); setText(''); setErr(''); } }, [busy]);
+  const run = async () => {
+    setBusy(true); setErr('');
+    try { const u = session?.user; await deleteAccount(); if (u) removeAvatar(u); signOut(); navigate('/'); }
+    catch (e) { setErr(e instanceof Error ? e.message : 'No se pudo eliminar la cuenta.'); setBusy(false); }
+  };
+  return (
+    <>
+      <Card accent="high">
+        <h2 className="text-sm font-semibold text-text mb-1">Eliminar cuenta</h2>
+        <p className="text-xs text-text-soft mb-2">Borra tu cuenta de Trama para siempre. No se puede deshacer.</p>
+        <Button variant="danger" onClick={() => setOpen(true)}><Trash2 size={16} aria-hidden="true" />Eliminar mi cuenta</Button>
+      </Card>
+      {open && (
+        <Modal title="¿Eliminar tu cuenta?" onClose={close} footer={
+          <div className="flex gap-2 justify-end">
+            <Button variant="ghost" onClick={close} disabled={busy}>Retroceder</Button>
+            <Button variant="danger" onClick={run} disabled={!ok} loading={busy}><Trash2 size={16} aria-hidden="true" />Eliminar definitivamente</Button>
+          </div>}>
+          <div className="grid gap-3">
+            <p className="flex items-start gap-2 text-sm text-text"><WarnIcon size={16} className="mt-0.5 shrink-0 text-high" aria-hidden="true" />Se elimina <strong>{session?.user}</strong> y ya no podrás entrar con ella. Los incidentes ya publicados se quedan en el mapa.</p>
+            <label className="block text-sm font-semibold text-text">Escribe <span className="font-mono">confirmar</span> para continuar
+              <input value={text} onChange={e => setText(e.target.value)} autoComplete="off" autoCapitalize="none" className="w-full mt-1 rounded-card border border-border bg-card text-text px-4 min-h-12 text-base sm:text-sm focus:border-primary" />
+            </label>
+            {err && <p role="alert" className="text-xs text-high-fg">{err}</p>}
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 

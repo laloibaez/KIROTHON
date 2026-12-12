@@ -4,7 +4,7 @@
 
 **Emergencias e inundaciones en un solo mapa, con su fuente a la vista.**
 
-![Estado](https://img.shields.io/badge/estado-listo%20para%20presentar-007D71?style=for-the-badge) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E?style=for-the-badge&logo=amazonaws) ![Pruebas](https://img.shields.io/badge/pruebas-125%20pasan-007D71?style=for-the-badge) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F?style=for-the-badge)
+![Estado](https://img.shields.io/badge/estado-listo%20para%20presentar-007D71?style=for-the-badge) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E?style=for-the-badge&logo=amazonaws) ![Pruebas](https://img.shields.io/badge/pruebas-174%20pasan-007D71?style=for-the-badge) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F?style=for-the-badge)
 
 ![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=white) ![CDK](https://img.shields.io/badge/AWS_CDK-TypeScript-FF9900?logo=amazonaws&logoColor=white) ![Lambda](https://img.shields.io/badge/Lambda-Node.js_22-FF9900?logo=awslambda&logoColor=white) ![DynamoDB](https://img.shields.io/badge/DynamoDB-4053D6?logo=amazondynamodb&logoColor=white) ![Cognito](https://img.shields.io/badge/Cognito-DD344C?logo=amazonaws&logoColor=white)
 
@@ -125,7 +125,7 @@ flowchart LR
 │   ├── lambda/handlers/        # Una Lambda por ruta o tarea
 │   ├── lambda/utils/           # Contrato público, upsert, revisión de fotos, SINPAD
 │   ├── scripts/                # loadSanaIncident, testSinpad, e2ePhotos, writeExamples, seed
-│   ├── test/                   # Jest (125 pruebas)
+│   ├── test/                   # Jest (174 pruebas)
 │   └── examples/               # Respuestas reales de la API
 ├── docs/guion-demo.md
 ├── deploy.ps1                  # Despliegue completo (con -SoloVerificar)
@@ -155,6 +155,7 @@ flowchart LR
 | `VITE_API_URL` | frontend (build) | URL de la API. Si falta, la app muestra un error y no arranca. |
 | `VITE_USER_POOL_ID` | frontend (build) | User Pool de Cognito del panel de autoridades. Si falta, el panel no deja entrar. |
 | `VITE_USER_POOL_CLIENT_ID` | frontend (build) | App client de Cognito. |
+| `VITE_WS_URL` | frontend (build) | WebSocket (`wss://…/prod`) para reportes y alertas en tiempo real. Sin ella, el panel consulta cada 15 s. |
 | `INCIDENTS_TABLE_NAME`, `REGION` | scripts | Tabla y región de `loadSanaIncident`. |
 
 Contexto de CDK (`-c clave=valor` o `infra/cdk.json`): `sinpadSchedule` (`ENABLED` / `DISABLED`), `useBedrock` (`true` / `false`), `alertEmail` y `budgetEmail`. Sin `budgetEmail` no se crea el presupuesto.
@@ -256,7 +257,7 @@ Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, 
 ## 🧪 11. Pruebas
 
 ```bash
-cd infra && npx jest                     # 125 pruebas: contrato, privacidad, fotos, upsert, SINPAD, CDK
+cd infra && npx jest                     # 174 pruebas: contrato, privacidad, fotos, upsert, SINPAD, CDK
 cd frontend && node scripts/contrast.cjs # contraste de los tokens
 API_URL=... npx tsx infra/scripts/e2ePhotos.ts  # fotos ok / vieja / sin metadatos / editada contra la API real
 ```
@@ -301,6 +302,32 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 3. Endpoint de confirmaciones vecinales ("Yo también lo veo") con una confirmación por persona.
 4. Albergues y centros de salud desde una fuente oficial.
 5. Notificaciones de alertas por zona.
+
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 👤 Cuentas, zonas y alertas
+
+| Qué | Cómo funciona |
+|---|---|
+| **Reportar incidente** | Un solo flujo (foto de cámara o galería, tipo, descripción y lugar en el mapa). Sin cuenta es anónimo; con sesión usa `POST /api/reports` y guarda la cuenta solo como `authorId` interno (nunca sale en la API pública ni en el panel). Todo reporte llega al panel de autoridades en tiempo real. |
+| **Zonas** | Departamento → provincia → distrito (ubigeo INEI, 1.873 distritos). La misma lista se usa al reportar, al filtrar el mapa, el monitor y las alertas, en el perfil y en la administración. Cada reporte guarda su distrito, estimado por coordenadas. |
+| **Alertas en tarjetas** | Nivel (color, ícono y texto), título, zona, fecha, descripción e imagen. Se muestran las de las autoridades, las de fuentes en vivo, avisos, eventos y reportes vecinales. |
+| **Perfil** | Nombre, zona, foto (JPG, PNG o WebP; se valida el formato real en el servidor; máximo 2 MB guardados) y cierre de sesión. Los datos viven en la tabla `trama-profiles`, no en el User Pool. |
+| **Eliminar cuenta** | Pide escribir `CONFIRMAR`. `DELETE /api/me` borra la cuenta del token (nunca otra), el perfil y la foto, y quita `authorId` de sus reportes, que se conservan sin autor. |
+| **Enviar alertas** (`/admin`, grupo `trama-admin`) | Título, mensaje, nivel, zonas destino (o todo el Perú), imagen opcional y vista previa. Llega por WebSocket a quien tenga esa zona en su perfil; sin sesión se ve al abrir o recargar la página (consulta cada minuto). |
+| **Usuarios registrados** (`/admin`) | Total, lista, búsqueda por nombre o correo y filtro por zona. Se valida el grupo en el backend en cada ruta `/api/admin/*`. |
+
+Rutas nuevas: `GET/PUT/DELETE /api/me`, `POST /api/me/photo-upload`, `POST /api/reports` (JWT), `GET /api/alerts?zone=` (público), `GET/POST /api/admin/alerts`, `DELETE /api/admin/alerts/{id}`, `POST /api/admin/alerts/upload-url` y `GET /api/admin/users` (solo `trama-admin`).
+
+> [!NOTE]
+> La zona de una alerta o de un perfil se compara por prefijo: quien eligió «Lambayeque» recibe los avisos de cualquiera de sus distritos, y un aviso dirigido al distrito de Chiclayo llega a quien eligió ese distrito, su provincia o su departamento.
+
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
+## 🗺️ Créditos de datos
+
+- **Zonas (departamento → provincia → distrito):** «Peru - Subnational Administrative Boundaries» (COD-AB), publicado por [OCHA en HDX](https://data.humdata.org/dataset/cod-ab-per) con datos del **Instituto Geográfico Nacional (IGN)**. Licencia [CC BY-IGO](http://creativecommons.org/licenses/by/3.0/igo/legalcode). Trama simplifica los polígonos (tolerancia de unos 165 m) y corrige tildes de algunos nombres. El resultado está en `infra/lambda/zones/` y se regenera con `infra/scripts/buildZones.ts`. La zona de un reporte es una **estimación por coordenadas** y puede errar cerca del límite entre dos distritos.
+- **Mapa base:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), con [Leaflet](https://leafletjs.com).
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 

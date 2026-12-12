@@ -157,3 +157,8 @@ export async function pollUntilFinal(first: ServerRequest, onPhase: (p: Phase) =
   if (current.status === 'approved') notifyDataChanged();
   return current;
 }
+
+export interface AdminUser { username: string; email: string | null; status: string; enabled: boolean; createdAt: string | null; lastModifiedAt: string | null; role: 'admin' | 'autoridad' | 'ciudadano' }
+/** Usuarios registrados (solo administración). Pagina de a 60. */
+export const loadAdminUsers = async (nextToken?: string) =>
+  call<{ items: AdminUser[]; count: number; nextToken: string | null }>(`/api/admin/users?limit=60${nextToken ? `&nextToken=${encodeURIComponent(nextToken)}` : ''}`);

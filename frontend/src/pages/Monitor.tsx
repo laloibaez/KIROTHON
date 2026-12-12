@@ -5,6 +5,8 @@ import { Button } from '../components/Button';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { MapView, PERU_VIEW, LAMBAYEQUE_VIEW } from '../components/MapView';
 import { ScopeToggle } from '../components/ScopeToggle';
+import { PlaceSearch } from '../components/PlaceSearch';
+import { useSearch, matchAlert, matchIncident, searchView } from '../hooks/useSearch';
 import { LiveAlertList, LiveSourcesStrip } from '../components/LiveAlertsPanel';
 import { useLiveAlerts } from '../lib/liveFeeds';
 import { useScope, alertInScope, incidentInScope } from '../hooks/useScope';
@@ -43,17 +45,18 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
   const [selAlert, setSelAlert] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('alertas');
   const scope = useScope();
+  const search = useSearch();
   const isAdmin = useSession()?.role === 'admin';
   const live = useLiveAlerts();
-  const alerts = useMemo(() => live.items.filter(a => alertInScope(a, scope)), [live.items, scope]);
-  const view = scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW;
+  const alerts = useMemo(() => live.items.filter(a => alertInScope(a, scope) && matchAlert(a, search)), [live.items, scope, search]);
+  const view = searchView(search) ?? (scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW);
   const editAlert = isAdmin ? (a: LiveAlert) => navigate(`/admin?alerta=${encodeURIComponent(a.id)}`) : undefined;
   const pickAlert = (a: LiveAlert) => { setSelAlert(a.id); setSelId(null); setSelRep(null); };
 
-  const sorted = useMemo(() => incidents.filter(i => incidentInScope(i, scope)).sort((a, b) => {
+  const sorted = useMemo(() => incidents.filter(i => incidentInScope(i, scope) && matchIncident(i, search)).sort((a, b) => {
     const rank = (i: IncidentSummary) => ({ high: 0, amber: 1, neutral: 2 })[incidentPriority(i)];
     return rank(a) - rank(b) || String(b.eventDate ?? '').localeCompare(String(a.eventDate ?? ''));
-  }), [incidents, scope]);
+  }), [incidents, scope, search]);
 
   const q = query.trim().toLowerCase();
   const shown = useMemo(() => sorted.filter(i =>
@@ -100,6 +103,7 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
         </div>
       </section>
 
+      <PlaceSearch />
       <LiveSourcesStrip sources={live.sources} updatedAt={live.updatedAt} loading={live.loading} onRefresh={() => void live.refresh()} />
       {source && <SourceStatusBanner status={source} />}
       {error && <p role="alert" className="text-sm rounded-card p-3 bg-high-bg text-high-fg border border-high">No se pudieron cargar los incidentes: {error}</p>}

@@ -121,6 +121,13 @@ export async function resendCode(email: string): Promise<void> {
 }
 export function signOut() { saveTokens(null); }
 
+/** Elimina la cuenta del usuario en Cognito (irreversible) y cierra la sesión. */
+export async function deleteAccount(): Promise<void> {
+  const access = await getAccessToken();
+  await cognito('DeleteUser', { AccessToken: access });
+  saveTokens(null);
+}
+
 /** Access token vigente; lo renueva si vence en menos de un minuto. */
 export async function getAccessToken(): Promise<string> {
   if (!tokens) throw new AuthError('Necesitas iniciar sesión.');

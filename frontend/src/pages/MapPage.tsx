@@ -7,6 +7,8 @@ import { MapView, PERU_VIEW, LAMBAYEQUE_VIEW } from '../components/MapView';
 import { useLiveAlerts } from '../lib/liveFeeds';
 import { useScope, setScope, alertInScope, incidentInScope } from '../hooks/useScope';
 import { useSession } from '../lib/session';
+import { PlaceSearch } from '../components/PlaceSearch';
+import { useSearch, matchAlert, matchIncident, searchView, isSearching } from '../hooks/useSearch';
 import { navigate } from '../router';
 import { IncidentCategory, IncidentSummary, PublicReport, LiveAlert, CATEGORY_LABELS, TYPE_LABELS, LIVE_KIND_LABELS, LIVE_SEVERITY_LABELS } from '../types';
 import { incidentPriority, reportPriority, timeAgo, distanceMeters } from '../lib/priority';
@@ -30,30 +32,28 @@ interface Props {
 /** Mapa del celular: buscador, filtros, aviso cercano y tarjeta inferior. */
 export default function MapPage({ incidents, reports, error, onOpen }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<IncidentSummary | null>(null);
   const [selectedReport, setSelectedReport] = useState<PublicReport | null>(null);
   const [pos, setPos] = useState<[number, number] | null>(null);
   const [selAlert, setSelAlert] = useState<LiveAlert | null>(null);
   const scope = useScope();
+  const search = useSearch();
   const live = useLiveAlerts();
   const isAdmin = useSession()?.role === 'admin';
-  const view = scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW;
-  const alerts = useMemo(() => (filter === 'all' || filter === 'live' ? live.items.filter(a => alertInScope(a, scope)) : []), [live.items, scope, filter]);
+  const view = searchView(search) ?? (scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW);
+  const alerts = useMemo(() => (filter === 'all' || filter === 'live' ? live.items.filter(a => alertInScope(a, scope) && matchAlert(a, search)) : []), [live.items, scope, filter, search]);
   const editAlert = isAdmin ? (a: LiveAlert) => navigate(`/admin?alerta=${encodeURIComponent(a.id)}`) : undefined;
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(p => setPos([p.coords.latitude, p.coords.longitude]), () => setPos(null), { timeout: 6000 });
   }, []);
 
-  const q = query.trim().toLowerCase();
   const shown = useMemo(() => incidents.filter(i =>
-    filter !== 'live' && incidentInScope(i, scope) && (filter === 'all' || i.category === filter) &&
-    (!q || [i.title, i.district, i.province, i.locationLabel].some(v => v?.toLowerCase().includes(q)))), [incidents, filter, q, scope]);
+    filter !== 'live' && incidentInScope(i, scope) && matchIncident(i, search) && (filter === 'all' || i.category === filter)), [incidents, filter, scope, search]);
   const shownReports = filter === 'all' || filter === 'pendiente' ? reports.filter(r => r.status !== 'resolved') : [];
 
   const nearby = pos ? shown.find(i => i.category === 'emergencia' && i.lat !== null && i.lng !== null && distanceMeters(pos[0], pos[1], i.lat, i.lng) < 3000) : undefined;
-  const noMatch = q && shown.length === 0;
+  const noMatch = isSearching(search) && shown.length === 0 && alerts.length === 0;
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden">
@@ -66,11 +66,7 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
       </div>
 
       <div className="absolute top-0 inset-x-0 z-map-ui px-3 pt-3 flex flex-col gap-2 pointer-events-none">
-        <label className="flex items-center gap-2 rounded-full px-4 shadow-card-hover pointer-events-auto border border-border surface-glass min-h-touch">
-          <Search size={16} className="text-text-soft" aria-hidden="true" />
-          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar distrito o lugar" aria-label="Buscar distrito o lugar"
-            className="flex-1 bg-transparent text-sm outline-none min-h-touch text-text placeholder:text-text-soft" />
-        </label>
+        <PlaceSearch className="pointer-events-auto" />
         <div className="flex gap-2 overflow-x-auto no-scrollbar pointer-events-auto" role="group" aria-label="Alcance">
           {([['peru', 'Todo el Perú', Globe], ['lambayeque', 'Chiclayo', MapPin]] as const).map(([id, label, Icon]) => (
             <button key={id} onClick={() => setScope(id)} aria-pressed={scope === id}
@@ -95,7 +91,7 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
             No se pudieron cargar los incidentes: {error}
           </p>
         )}
-        {noMatch && <p className="pointer-events-auto rounded-card px-3 py-2 text-xs bg-card text-text border border-border">Sin coincidencias para “{query}”. Puede que la zona no tenga datos todavía.</p>}
+        {noMatch && <p className="pointer-events-auto rounded-card px-3 py-2 text-xs bg-card text-text border border-border">Sin coincidencias para “{search.text}”. Puede que la zona no tenga datos todavía.</p>}
         {nearby && !selected && (
           <button onClick={() => setSelected(nearby)} className="flex items-start gap-2 rounded-card px-3 py-2 shadow-card text-left pointer-events-auto border border-high bg-high-bg min-h-touch">
             <Navigation size={16} className="mt-0.5 shrink-0 text-high-fg" aria-hidden="true" />

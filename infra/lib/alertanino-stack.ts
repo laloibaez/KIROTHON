@@ -565,6 +565,18 @@ export class AlertaNinoStack extends cdk.Stack {
     authRoute('/api/admin/live-alerts/{id}', apigateway.HttpMethod.PUT,    'AdminLivePutInt',    adminLiveAlertFn);
     authRoute('/api/admin/live-alerts/{id}', apigateway.HttpMethod.DELETE, 'AdminLiveDeleteInt', adminLiveAlertFn);
 
+    // ── Usuarios registrados (solo lectura, solo administración) ──
+    const adminUsersFn = new lambdaNodejs.NodejsFunction(this, 'AdminUsers', {
+      ...lambdaDefaults, functionName: 'trama-adminUsers',
+      entry: path.join(__dirname, '../lambda/handlers/adminUsers.ts'),
+      environment: { REGION: 'us-east-2', USER_POOL_ID: userPool.userPoolId, ADMIN_GROUP: adminGroupName, AUTHORITY_GROUP: authorityGroupName },
+    });
+    adminUsersFn.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['cognito-idp:ListUsers', 'cognito-idp:ListUsersInGroup'],
+      resources: [userPool.userPoolArn],
+    }));
+    authRoute('/api/admin/users', apigateway.HttpMethod.GET, 'AdminUsersInt', adminUsersFn);
+
     new cdk.CfnOutput(this, 'IncidentRequestsTableName', {
       value: requestsTable.tableName,
       description: 'DynamoDB table for citizen add/remove requests',

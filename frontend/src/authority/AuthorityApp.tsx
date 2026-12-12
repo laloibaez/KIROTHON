@@ -2,7 +2,7 @@
  * Panel de autoridades — módulo SEPARADO (carga diferida en /autoridades).
  * No hay enlace desde la app ciudadana. noindex. Login Cognito; sin modo demo.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/Button';
@@ -98,9 +98,11 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const seen = useRef<Set<string> | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const all: AReport[] = [];
       let next: string | null = null;
@@ -111,13 +113,27 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
         all.push(...r.items); next = r.nextToken;
         if (!next) break;
       }
+      // Marca como «nuevos» los reportes que llegaron desde la lectura anterior (no la primera).
+      const ids = new Set(all.map(r => r.reportId));
+      if (seen.current) {
+        const added = all.filter(r => !seen.current!.has(r.reportId)).map(r => r.reportId);
+        if (added.length) setFresh(prev => new Set([...prev, ...added]));
+      }
+      seen.current = ids;
       setItems(all); setError(''); setUpdatedAt(new Date());
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) { onLogout(); return; }
       setError(errorText(e));
     } finally { setLoading(false); }
   }, [token, onLogout]);
-  useEffect(() => { void load(); const id = setInterval(load, 30000); return () => clearInterval(id); }, [load]);
+  // Tiempo casi real: cada 10 s, y al volver a la pestaña o recuperar conexión.
+  useEffect(() => {
+    void load();
+    const id = setInterval(() => { if (!document.hidden) void load(true); }, 10000);
+    const wake = () => { if (!document.hidden) void load(true); };
+    document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake); window.addEventListener('focus', wake);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', wake); window.removeEventListener('online', wake); window.removeEventListener('focus', wake); };
+  }, [load]);
 
   return (
     <div className="min-h-[100dvh] flex flex-col">
@@ -125,20 +141,20 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
         actions={<Button variant="ghost" size="sm" onClick={onLogout}><LogOut size={14} aria-hidden="true" />Salir</Button>} />
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 md:px-6 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <p className="text-xs text-text-soft">Última consulta: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {items.length} reportes</p>
-          <Button variant="secondary" size="sm" onClick={load} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
+          <p className="text-xs text-text-soft flex items-center gap-2"><span className="inline-block w-2 h-2 rounded-full bg-verified animate-pulse" aria-hidden="true" />En vivo, se actualiza cada 10 s · Última consulta: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {items.length} reportes</p>
+          <Button variant="secondary" size="sm" onClick={() => void load()} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
         </div>
         {error && <p role="alert" className="text-sm rounded-card p-3 mb-4 bg-high-bg text-high-fg">{error}</p>}
         {view === 'estadisticas' ? <Stats items={items} />
           : view === 'historial' ? <History items={items} />
           : view === 'puntos' ? <HelpManage />
-          : <Reports items={items} setItems={setItems} token={token} onLogout={onLogout} />}
+          : <Reports items={items} setItems={setItems} token={token} onLogout={onLogout} fresh={fresh} onSeen={id => setFresh(p => { const n = new Set(p); n.delete(id); return n; })} />}
       </main>
     </div>
   );
 }
 
-function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setItems: (f: (p: AReport[]) => AReport[]) => void; token: string; onLogout: () => void }) {
+function Reports({ items, setItems, token, onLogout, fresh, onSeen }: { items: AReport[]; setItems: (f: (p: AReport[]) => AReport[]) => void; token: string; onLogout: () => void; fresh: Set<string>; onSeen: (id: string) => void }) {
   const [selId, setSelId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
   const [err, setErr] = useState('');
@@ -196,10 +212,10 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
           {sorted.length === 0 && <li className="text-sm text-text-soft p-3">No hay reportes en este estado.</li>}
           {sorted.map(r => (
             <li key={r.reportId}>
-              <Card onClick={() => setSelId(r.reportId)} selected={r.reportId === selId} padding="sm" className="shadow-none">
+              <Card onClick={() => { setSelId(r.reportId); onSeen(r.reportId); }} selected={r.reportId === selId} padding="sm" className="shadow-none">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate text-text">{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'}</p>
+                    <p className="text-sm font-semibold truncate text-text">{fresh.has(r.reportId) && <Badge variant="primary" className="mr-1.5">Nuevo</Badge>}{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'}</p>
                     <p className="text-xs truncate text-text-soft">{r.description}</p>
                     <p className="text-xs text-text-soft">{timeAgo(r.createdAt)} · {REPORT_STATUS_LABELS[r.status]}</p>
                   </div>

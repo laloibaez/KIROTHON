@@ -1,0 +1,6 @@
+{
+  "_ruta": "PATCH /api/admin/incidents/sana-2026-12-07",
+  "expectedVersion": 1,
+  "action": "retire",
+  "reason": "Registro duplicado de otro incidente"
+}

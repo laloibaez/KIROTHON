@@ -1,0 +1,396 @@
+{
+  "aviso": {
+    "id": "senamhi-aviso-506-2026",
+    "number": "506",
+    "maxLevel": "ROJO",
+    "title": "PRECIPITACIONES EN LA COSTA NORTE Y SIERRA",
+    "emitted": "lunes, 07 de diciembre de 2026",
+    "start": "miércoles, 09 de diciembre de 2026 a las 00:00 horas",
+    "end": "viernes, 11 de diciembre de 2026 a las 23:59 horas",
+    "duration": "72 horas",
+    "statementCostaNorte": "En la costa norte,se esperan lluvias de moderada a extrema intensidad, principalmente en Tumbes y en sectores de la costa interior de Piura.",
+    "departmentsByDay": [
+      [
+        "ANCASH",
+        "AYACUCHO",
+        "CAJAMARCA",
+        "HUANCAVELICA",
+        "HUANUCO",
+        "JUNIN",
+        "LA LIBERTAD",
+        "LAMBAYEQUE",
+        "LIMA",
+        "PASCO",
+        "PIURA",
+        "TUMBES"
+      ],
+      [
+        "ANCASH",
+        "CAJAMARCA",
+        "LA LIBERTAD",
+        "LAMBAYEQUE",
+        "LIMA",
+        "PIURA",
+        "TUMBES"
+      ],
+      [
+        "ANCASH",
+        "CAJAMARCA",
+        "LA LIBERTAD",
+        "LAMBAYEQUE",
+        "LIMA",
+        "PIURA",
+        "TUMBES"
+      ]
+    ],
+    "lambayequeListed": [
+      true,
+      true,
+      true
+    ],
+    "shapes": [
+      "https://idesep.senamhi.gob.pe/geoserver/g_aviso/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=g_aviso:view_aviso&outputFormat=SHAPE-ZIP&viewparams=qry:506_1_2026&cql_filter=cod_even%3C%3E13&format_options=filename:shp_aviso_506_1_2026.zip",
+      "https://idesep.senamhi.gob.pe/geoserver/g_aviso/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=g_aviso:view_aviso&outputFormat=SHAPE-ZIP&viewparams=qry:506_2_2026&cql_filter=cod_even%3C%3E13&format_options=filename:shp_aviso_506_2_2026.zip",
+      "https://idesep.senamhi.gob.pe/geoserver/g_aviso/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=g_aviso:view_aviso&outputFormat=SHAPE-ZIP&viewparams=qry:506_3_2026&cql_filter=cod_even%3C%3E13&format_options=filename:shp_aviso_506_3_2026.zip"
+    ],
+    "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=aviso-meteorologico-detalle&a=2026&b=506&c=022&d=SENA",
+    "capture": {
+      "capturedAt": "2026-12-12T00:33:20.340Z",
+      "sha256": "c4b1f875e54500c3b855eea936a0d11d8aa89708f80fba0307258f7d5245e802",
+      "bytes": 403451
+    },
+    "note": "Nivel máximo del aviso. El nivel que aplica a cada zona de Lambayeque está en la capa cartográfica (shape) y no se interpreta aquí."
+  },
+  "estaciones": {
+    "list": [
+      {
+        "nom": "CAYALTI",
+        "cate": "CP",
+        "lat": -6.8808,
+        "lon": -79.547,
+        "ico": "M",
+        "cod": "106042",
+        "estado": "REAL"
+      },
+      {
+        "nom": "CERRO DE ARENA",
+        "cate": "CO",
+        "lat": -5.92461,
+        "lon": -80.20463,
+        "ico": "M",
+        "cod": "105122",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "CHICLAYO",
+        "cate": "EMA",
+        "lat": -6.78611,
+        "lon": -79.85301,
+        "ico": "M",
+        "cod": "106137",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "CHUMBEMENIQUE",
+        "cate": "EMA",
+        "lat": -6.86428,
+        "lon": -79.37714,
+        "ico": "M",
+        "cod": "106146",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "CUEVA BLANCA",
+        "cate": "PLU",
+        "lat": -6.1313,
+        "lon": -79.4045,
+        "ico": "M",
+        "cod": "106060",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "EL CHOLOCAL",
+        "cate": "EAMA",
+        "lat": -6.23381,
+        "lon": -79.74471,
+        "ico": "M",
+        "cod": "106142",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "EL VIRREY",
+        "cate": "EMA",
+        "lat": -5.53579,
+        "lon": -79.98416,
+        "ico": "M",
+        "cod": "472F50DA",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "EL VIRREY",
+        "cate": "PLU",
+        "lat": -5.5337,
+        "lon": -79.98233,
+        "ico": "M",
+        "cod": "105013",
+        "estado": "REAL"
+      },
+      {
+        "nom": "INCAHUASI",
+        "cate": "CP",
+        "lat": -6.23389,
+        "lon": -79.31806,
+        "ico": "M",
+        "cod": "106037",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "JAYANCA",
+        "cate": "CO",
+        "lat": -6.33159,
+        "lon": -79.76869,
+        "ico": "M",
+        "cod": "106047",
+        "estado": "REAL"
+      },
+      {
+        "nom": "LA ESTANCIA",
+        "cate": "EAMA",
+        "lat": -5.90559,
+        "lon": -79.81241,
+        "ico": "M",
+        "cod": "105138",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "LAMBAYEQUE",
+        "cate": "EMA",
+        "lat": -6.73438,
+        "lon": -79.90983,
+        "ico": "M",
+        "cod": "106148",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "LAMBAYEQUE",
+        "cate": "CP",
+        "lat": -6.73438,
+        "lon": -79.90894,
+        "ico": "M",
+        "cod": "106108",
+        "estado": "REAL"
+      },
+      {
+        "nom": "OYOTUN",
+        "cate": "CO",
+        "lat": -6.86394,
+        "lon": -79.32062,
+        "ico": "M",
+        "cod": "106109",
+        "estado": "REAL"
+      },
+      {
+        "nom": "PASABAR",
+        "cate": "EAMA",
+        "lat": -5.83714,
+        "lon": -79.81911,
+        "ico": "M",
+        "cod": "4726F67E",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "PASABAR",
+        "cate": "CP",
+        "lat": -5.83722,
+        "lon": -79.81908,
+        "ico": "M",
+        "cod": "105076",
+        "estado": "REAL"
+      },
+      {
+        "nom": "PASAJE SUR",
+        "cate": "CO",
+        "lat": -5.91741,
+        "lon": -79.97184,
+        "ico": "M",
+        "cod": "105121",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "PUCHACA",
+        "cate": "HLG",
+        "lat": -6.37317,
+        "lon": -79.46697,
+        "ico": "H",
+        "cod": "200801",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "PUCHACA",
+        "cate": "CO",
+        "lat": -6.37361,
+        "lon": -79.46951,
+        "ico": "M",
+        "cod": "106120",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "PUENTE LA LECHE",
+        "cate": "HLM",
+        "lat": -6.45222,
+        "lon": -79.855,
+        "ico": "H",
+        "cod": "214600",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "REQUE",
+        "cate": "CO",
+        "lat": -6.88613,
+        "lon": -79.8355,
+        "ico": "M",
+        "cod": "106046",
+        "estado": "REAL"
+      },
+      {
+        "nom": "REQUE",
+        "cate": "EMA",
+        "lat": -6.88613,
+        "lon": -79.8355,
+        "ico": "M",
+        "cod": "106147",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "SIPAN",
+        "cate": "CO",
+        "lat": -6.80141,
+        "lon": -79.60002,
+        "ico": "M",
+        "cod": "106036",
+        "estado": "REAL"
+      },
+      {
+        "nom": "TINAJONES",
+        "cate": "CP",
+        "lat": -6.65493,
+        "lon": -79.4279,
+        "ico": "M",
+        "cod": "106049",
+        "estado": "DIFERIDO"
+      },
+      {
+        "nom": "TINAJONES",
+        "cate": "EMA",
+        "lat": -6.65489,
+        "lon": -79.42792,
+        "ico": "M",
+        "cod": "47E2F720",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "TONGORRAPE",
+        "cate": "EMA",
+        "lat": -6.06692,
+        "lon": -79.68203,
+        "ico": "M",
+        "cod": "47201542",
+        "estado": "AUTOMATICA"
+      },
+      {
+        "nom": "VISTA FLORIDA",
+        "cate": "EMA",
+        "lat": -6.72775,
+        "lon": -79.78088,
+        "ico": "M",
+        "cod": "106140",
+        "estado": "AUTOMATICA"
+      }
+    ],
+    "readings": [
+      {
+        "cod": "200801",
+        "nombre": "PUCHACA",
+        "categoria": "HLG",
+        "estado": "DIFERIDO",
+        "lat": -6.37317,
+        "lon": -79.46697,
+        "url": "https://www.senamhi.gob.pe/mapas/mapa-estaciones-ms/map_red_graf.php?cod=200801",
+        "httpStatus": 200,
+        "capturedAt": "2026-12-12T00:33:24.671Z",
+        "sha256": "953c0495e734fbecbbbec489a9cba612a90058b20a779f5d47c03bc660526afa",
+        "header": null,
+        "last": null,
+        "rowsRead": 0,
+        "note": "La página de datos exige un desafío Cloudflare Turnstile: no se puede leer desde un script y Trama no lo evita. Solo enlace."
+      },
+      {
+        "cod": "214600",
+        "nombre": "PUENTE LA LECHE",
+        "categoria": "HLM",
+        "estado": "DIFERIDO",
+        "lat": -6.45222,
+        "lon": -79.855,
+        "url": "https://www.senamhi.gob.pe/mapas/mapa-estaciones-ms/map_red_graf.php?cod=214600",
+        "httpStatus": 200,
+        "capturedAt": "2026-12-12T00:33:26.513Z",
+        "sha256": "3e2bbfb79306a005f4156a76333ea99ec7d329c1928befa269f3d12ef7a497ae",
+        "header": null,
+        "last": null,
+        "rowsRead": 0,
+        "note": "La página de datos exige un desafío Cloudflare Turnstile: no se puede leer desde un script y Trama no lo evita. Solo enlace."
+      }
+    ]
+  },
+  "reports": [
+    {
+      "source": "senamhi-aviso",
+      "institution": "SENAMHI",
+      "procedencia": "aviso",
+      "accessible": true,
+      "method": "Página de detalle del aviso (HTML)",
+      "attempts": [
+        {
+          "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=aviso-meteorologico-detalle&a=2026&b=506&c=022&d=SENA",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:33:20.340Z"
+        }
+      ],
+      "saved": 1,
+      "dateRange": [
+        "2026-12-09",
+        "2026-12-11"
+      ],
+      "notes": []
+    },
+    {
+      "source": "senamhi-estaciones",
+      "institution": "SENAMHI",
+      "procedencia": "contexto",
+      "accessible": true,
+      "method": "Lista de estaciones embebida en la página pública y página de datos de cada estación",
+      "attempts": [
+        {
+          "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=estaciones",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:33:22.700Z"
+        },
+        {
+          "url": "https://www.senamhi.gob.pe/mapas/mapa-estaciones-ms/map_red_graf.php?cod=200801",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:33:24.671Z"
+        },
+        {
+          "url": "https://www.senamhi.gob.pe/mapas/mapa-estaciones-ms/map_red_graf.php?cod=214600",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:33:26.513Z"
+        }
+      ],
+      "saved": 0,
+      "dateRange": null,
+      "notes": [
+        "27 estaciones en la lista; 2 hidrológicas de los ríos pedidos; 0 con lectura legible."
+      ]
+    }
+  ]
+}

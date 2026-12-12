@@ -31,12 +31,14 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
 
   const names: Record<string, string> = {};
   const values: Record<string, unknown> = {};
-  let filter: string | undefined;
+  let filter = 'attribute_not_exists(retiredAt)';
   if (q.category) {
     names['#cat'] = 'category';
     values[':cat'] = q.category;
-    filter = '#cat = :cat';
+    filter = `#cat = :cat AND ${filter}`;
   }
+  const hasNames = Object.keys(names).length > 0;
+  const hasValues = Object.keys(values).length > 0;
 
   try {
     const result = q.dept
@@ -54,8 +56,8 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
       : await ddb.send(new ScanCommand({
           TableName: INCIDENTS_TABLE,
           FilterExpression: filter,
-          ExpressionAttributeNames: filter ? names : undefined,
-          ExpressionAttributeValues: filter ? values : undefined,
+          ExpressionAttributeNames: hasNames ? names : undefined,
+          ExpressionAttributeValues: hasValues ? values : undefined,
           Limit: q.limit,
           ExclusiveStartKey: q.startKey,
         }));

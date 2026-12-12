@@ -1,5 +1,5 @@
 import { useEffect, useState, ReactNode } from 'react';
-import { Bell, Phone, WifiOff, RefreshCw, Navigation, Home, HeartPulse, ChevronRight, X, Trash2 } from 'lucide-react';
+import { Bell, Phone, WifiOff, RefreshCw, Navigation, Home, HeartPulse, ChevronRight, X, Trash2, LifeBuoy, User, CloudOff, FilePlus2, ListChecks, ShieldCheck, LogIn } from 'lucide-react';
 import L from 'leaflet';
 import { Marker } from 'react-leaflet';
 import { Card } from '../components/Card';
@@ -14,12 +14,17 @@ import { HelpPoint, SAMPLE_HELP_POINTS } from '../lib/sampleData';
 import { PendingReport, listPending, removePending } from '../lib/offlineQueue';
 import { flushQueue, MAX_ATTEMPTS } from '../lib/submitReport';
 import { useOnline } from '../hooks/useApp';
+import { PageHeader } from '../components/PageHeader';
+import { IconChip } from '../components/IconChip';
+import { EmptyState } from '../components/EmptyState';
+import { useSession } from '../lib/session';
+import { ACCOUNTS_ENABLED } from '../config';
+import { navigate } from '../router';
 
-const Page = ({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) => (
+const Page = ({ title, sub, icon, children }: { title: string; sub?: string; icon?: ReactNode; children: ReactNode }) => (
   <div className="max-w-lg md:max-w-3xl mx-auto w-full px-4 pt-5 pb-28 md:pb-8">
-    <h1 className="text-2xl font-bold text-text">{title}</h1>
-    {sub && <p className="text-sm text-text-soft">{sub}</p>}
-    <div className="grid gap-3 mt-4">{children}</div>
+    <PageHeader title={title} sub={sub} icon={icon} />
+    <div className="grid gap-3 mt-4 stagger">{children}</div>
   </div>
 );
 
@@ -35,7 +40,7 @@ export function AlertsPage({ incidents, onOpen }: { incidents: IncidentSummary[]
   const avisos = byDate.filter(i => i.category === 'aviso');
   const eventos = byDate.filter(i => i.category !== 'aviso');
   const Row = ({ i }: { i: IncidentSummary }) => (
-    <Card onClick={() => onOpen(i)}>
+    <Card onClick={() => onOpen(i)} accent={i.category === 'aviso' ? 'amber' : i.category === 'emergencia' ? 'high' : 'neutral'}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text">{i.title}</p>
@@ -50,7 +55,7 @@ export function AlertsPage({ incidents, onOpen }: { incidents: IncidentSummary[]
     </Card>
   );
   return (
-    <Page title="Tus alertas" sub="Novedades de las zonas que sigues">
+    <Page title="Tus alertas" sub="Novedades de las zonas que sigues" icon={<Bell size={26} />}>
       <Card>
         <div className="flex items-center gap-2 mb-2"><Bell size={16} className="text-primary" aria-hidden="true" /><span className="text-sm font-semibold text-text">Zona de interés: {radius >= 1000 ? `${radius / 1000} km` : `${radius} m`}</span></div>
         <div className="flex gap-2" role="radiogroup" aria-label="Radio de la zona">
@@ -62,9 +67,9 @@ export function AlertsPage({ incidents, onOpen }: { incidents: IncidentSummary[]
         <p className="text-xs mt-2 text-text-soft">Las notificaciones push todavía no están disponibles. Verás las novedades al abrir Trama.</p>
       </Card>
       <h2 className="text-sm font-semibold text-text mt-2">Avisos preventivos</h2>
-      {avisos.length === 0 ? <p className="text-sm text-text-soft">No hay avisos preventivos vigentes en el piloto.</p> : avisos.map(i => <Row key={i.incidentId} i={i} />)}
+      {avisos.length === 0 ? <EmptyState icon={<Bell size={26} />} title="Sin avisos preventivos" text="No hay avisos vigentes en el piloto." /> : avisos.map(i => <Row key={i.incidentId} i={i} />)}
       <h2 className="text-sm font-semibold text-text mt-2">Eventos registrados</h2>
-      {eventos.length === 0 ? <p className="text-sm text-text-soft">Sin eventos registrados.</p> : eventos.map(i => <Row key={i.incidentId} i={i} />)}
+      {eventos.length === 0 ? <EmptyState icon={<Bell size={26} />} title="Sin eventos registrados" /> : eventos.map(i => <Row key={i.incidentId} i={i} />)}
     </Page>
   );
 }
@@ -81,7 +86,7 @@ export function HelpPage() {
   const [sel, setSel] = useState<HelpPoint | null>(null);
   const shown = SAMPLE_HELP_POINTS.filter(p => filter === 'all' || p.kind === filter);
   return (
-    <Page title="Puntos de ayuda" sub="Consulta disponibilidad antes de ir">
+    <Page title="Puntos de ayuda" sub="Consulta disponibilidad antes de ir" icon={<LifeBuoy size={26} />}>
       <p className="text-xs rounded-card p-2 bg-amber-bg text-amber-fg">Estos puntos son de <strong>ejemplo</strong>. Aún no hay una fuente oficial de albergues conectada.</p>
       <div className="flex gap-2" role="group" aria-label="Filtrar puntos">
         {([['all', 'Todos'], ['shelter', 'Albergues'], ['health', 'Centros de salud']] as const).map(([id, label]) => (
@@ -132,9 +137,27 @@ const EMERGENCY = [
   { n: 'INDECI', tel: '115' },
 ];
 
-export function ProfilePage({ pending, onPending }: { pending: number; onPending: () => void }) {
+export function ProfilePage({ pending, onPending, onAdd, onAccount }: { pending: number; onPending: () => void; onAdd: () => void; onAccount: () => void }) {
+  const session = useSession();
   return (
-    <Page title="Perfil" sub="Tus preferencias en este dispositivo">
+    <Page title="Perfil" sub="Tu cuenta y tus preferencias en este dispositivo" icon={<User size={26} />}>
+      {ACCOUNTS_ENABLED && (
+        <Card accent="primary">
+          <div className="flex items-center gap-3 mb-3">
+            <IconChip>{session ? <User size={20} /> : <LogIn size={20} />}</IconChip>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-text">{session ? session.user : 'Cuenta de Trama'}</h2>
+              <p className="text-xs text-text-soft">{session ? (session.role === 'admin' ? 'Administración' : 'Ciudadano') : 'Inicia sesión para agregar incidentes o pedir su retiro.'}</p>
+            </div>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button onClick={onAdd}><FilePlus2 size={16} aria-hidden="true" />Agregar incidente</Button>
+            <Button variant="secondary" onClick={() => (session ? navigate('/mis-solicitudes') : onAccount())}><ListChecks size={16} aria-hidden="true" />Mis solicitudes</Button>
+            {session?.role === 'admin' && <Button variant="secondary" onClick={() => navigate('/admin')}><ShieldCheck size={16} aria-hidden="true" />Administración</Button>}
+            <Button variant="ghost" onClick={onAccount}>{session ? 'Cuenta y sesión' : 'Iniciar sesión'}</Button>
+          </div>
+        </Card>
+      )}
       <Card>
         <h2 className="text-sm font-semibold mb-2 text-text">Tema</h2>
         <ThemeToggle />
@@ -184,13 +207,13 @@ export function PendingPage({ onBack, onChanged }: { onBack: () => void; onChang
   };
   const discard = async (id: string) => { await removePending(id); await load(); onChanged(); };
   return (
-    <Page title="Reportes pendientes" sub={`${items.length} en este dispositivo`}>
+    <Page title="Reportes pendientes" sub={`${items.length} en este dispositivo`} icon={<CloudOff size={26} />}>
       {!online && (
         <Card><div className="flex gap-2 items-start"><WifiOff size={18} className="text-amber" aria-hidden="true" />
           <div><p className="text-sm font-semibold text-text">Sin conexión</p>
             <p className="text-xs text-text-soft">Tus reportes están guardados aquí. Todavía no llegaron al servidor.</p></div></div></Card>
       )}
-      {items.length === 0 && <p className="text-sm text-text-soft">No tienes reportes pendientes.</p>}
+      {items.length === 0 && <EmptyState icon={<CloudOff size={26} />} title="No tienes reportes pendientes" />}
       {items.map(i => (
         <Card key={i.id}>
           <p className="text-sm font-medium text-text">{i.description.slice(0, 90)}</p>

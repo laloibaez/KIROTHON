@@ -1,0 +1,371 @@
+{
+  "method": "Promedio de NUM_POSX/NUM_POSY de los registros SINPAD del mismo distrito (consulta de estadísticas, 2003-2024). Coordenada estimada, no es el lugar del evento.",
+  "capture": {
+    "url": "https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/EMERGENCIAS_SINPAD/MapServer/0/query?where=DEPARTAMENTO%3D%27LAMBAYEQUE%27+AND+NUM_POSX+IS+NOT+NULL+AND+NUM_POSY+IS+NOT+NULL&groupByFieldsForStatistics=COD_UBIGEO%2CDISTRITO%2CPROVINCIA&outStatistics=%5B%7B%22statisticType%22%3A%22count%22%2C%22onStatisticField%22%3A%22OBJECTID%22%2C%22outStatisticFieldName%22%3A%22n%22%7D%2C%7B%22statisticType%22%3A%22avg%22%2C%22onStatisticField%22%3A%22NUM_POSX%22%2C%22outStatisticFieldName%22%3A%22x%22%7D%2C%7B%22statisticType%22%3A%22avg%22%2C%22onStatisticField%22%3A%22NUM_POSY%22%2C%22outStatisticFieldName%22%3A%22y%22%7D%5D&f=json",
+    "capturedAt": "2026-12-12T00:27:19.261Z",
+    "httpStatus": 200,
+    "sha256": "74fed465f54f45d652ee76dadbda90c8a1de360ef64f7e9c713ee2612d4f6d48"
+  },
+  "items": [
+    {
+      "ubigeo": "140306",
+      "distrito": "Morrope",
+      "provincia": "Lambayeque",
+      "key": "MORROPE",
+      "n": 47,
+      "lng": -79.9993,
+      "lat": -6.5287
+    },
+    {
+      "ubigeo": "140307",
+      "distrito": "Motupe",
+      "provincia": "Lambayeque",
+      "key": "MOTUPE",
+      "n": 51,
+      "lng": -79.7159,
+      "lat": -6.1543
+    },
+    {
+      "ubigeo": "140308",
+      "distrito": "Olmos",
+      "provincia": "Lambayeque",
+      "key": "OLMOS",
+      "n": 79,
+      "lng": -79.7595,
+      "lat": -5.9687
+    },
+    {
+      "ubigeo": "140311",
+      "distrito": "San Jose",
+      "provincia": "Lambayeque",
+      "key": "SAN JOSE",
+      "n": 24,
+      "lng": -79.9663,
+      "lat": -6.7698
+    },
+    {
+      "ubigeo": "140108",
+      "distrito": "Monsefu",
+      "provincia": "Chiclayo",
+      "key": "MONSEFU",
+      "n": 12,
+      "lng": -79.8717,
+      "lat": -6.8726
+    },
+    {
+      "ubigeo": "140102",
+      "distrito": "Chongoyape",
+      "provincia": "Chiclayo",
+      "key": "CHONGOYAPE",
+      "n": 15,
+      "lng": -79.385,
+      "lat": -6.6433
+    },
+    {
+      "ubigeo": "140204",
+      "distrito": "Manuel Antonio Mesones Muro",
+      "provincia": "Ferreñafe",
+      "key": "MANUEL ANTONIO MESONES MURO",
+      "n": 7,
+      "lng": -79.7362,
+      "lat": -6.6453
+    },
+    {
+      "ubigeo": "140101",
+      "distrito": "Chiclayo",
+      "provincia": "Chiclayo",
+      "key": "CHICLAYO",
+      "n": 118,
+      "lng": -79.8371,
+      "lat": -6.773
+    },
+    {
+      "ubigeo": "140304",
+      "distrito": "Jayanca",
+      "provincia": "Lambayeque",
+      "key": "JAYANCA",
+      "n": 109,
+      "lng": -79.8076,
+      "lat": -6.3774
+    },
+    {
+      "ubigeo": "140309",
+      "distrito": "Pacora",
+      "provincia": "Lambayeque",
+      "key": "PACORA",
+      "n": 29,
+      "lng": -79.8426,
+      "lat": -6.4323
+    },
+    {
+      "ubigeo": "140117",
+      "distrito": "Patapo",
+      "provincia": "Chiclayo",
+      "key": "PATAPO",
+      "n": 15,
+      "lng": -79.6351,
+      "lat": -6.7404
+    },
+    {
+      "ubigeo": "140115",
+      "distrito": "Saña",
+      "provincia": "Chiclayo",
+      "key": "SANA",
+      "n": 41,
+      "lng": -79.5887,
+      "lat": -6.9279
+    },
+    {
+      "ubigeo": "140119",
+      "distrito": "Pucala",
+      "provincia": "Chiclayo",
+      "key": "PUCALA",
+      "n": 58,
+      "lng": -79.6111,
+      "lat": -6.781
+    },
+    {
+      "ubigeo": "140206",
+      "distrito": "Pueblo Nuevo",
+      "provincia": "Ferreñafe",
+      "key": "PUEBLO NUEVO",
+      "n": 18,
+      "lng": -79.7964,
+      "lat": -6.6383
+    },
+    {
+      "ubigeo": "140106",
+      "distrito": "La Victoria",
+      "provincia": "Chiclayo",
+      "key": "LA VICTORIA",
+      "n": 36,
+      "lng": -79.8367,
+      "lat": -6.7883
+    },
+    {
+      "ubigeo": "140120",
+      "distrito": "Tuman",
+      "provincia": "Chiclayo",
+      "key": "TUMAN",
+      "n": 30,
+      "lng": -79.7074,
+      "lat": -6.7524
+    },
+    {
+      "ubigeo": "140204",
+      "distrito": "M. A. Mesones Muro",
+      "provincia": "Ferreñafe",
+      "key": "M. A. MESONES MURO",
+      "n": 6,
+      "lng": -79.739,
+      "lat": -6.6458
+    },
+    {
+      "ubigeo": "140104",
+      "distrito": "Eten Puerto",
+      "provincia": "Chiclayo",
+      "key": "ETEN PUERTO",
+      "n": 16,
+      "lng": -79.8673,
+      "lat": -6.9263
+    },
+    {
+      "ubigeo": "140109",
+      "distrito": "Nueva Arica",
+      "provincia": "Chiclayo",
+      "key": "NUEVA ARICA",
+      "n": 20,
+      "lng": -79.3434,
+      "lat": -6.8731
+    },
+    {
+      "ubigeo": "140105",
+      "distrito": "Jose Leonardo Ortiz",
+      "provincia": "Chiclayo",
+      "key": "JOSE LEONARDO ORTIZ",
+      "n": 12,
+      "lng": -79.8383,
+      "lat": -6.7587
+    },
+    {
+      "ubigeo": "140105",
+      "distrito": "Jose L. Ortiz",
+      "provincia": "Chiclayo",
+      "key": "JOSE L. ORTIZ",
+      "n": 49,
+      "lng": -79.8405,
+      "lat": -6.7587
+    },
+    {
+      "ubigeo": "140310",
+      "distrito": "Salas",
+      "provincia": "Lambayeque",
+      "key": "SALAS",
+      "n": 70,
+      "lng": -79.574,
+      "lat": -6.2156
+    },
+    {
+      "ubigeo": "140111",
+      "distrito": "Picsi",
+      "provincia": "Chiclayo",
+      "key": "PICSI",
+      "n": 21,
+      "lng": -79.7709,
+      "lat": -6.7202
+    },
+    {
+      "ubigeo": "140305",
+      "distrito": "Mochumi",
+      "provincia": "Lambayeque",
+      "key": "MOCHUMI",
+      "n": 36,
+      "lng": -79.8695,
+      "lat": -6.5478
+    },
+    {
+      "ubigeo": "140203",
+      "distrito": "Incahuasi",
+      "provincia": "Ferreñafe",
+      "key": "INCAHUASI",
+      "n": 53,
+      "lng": -79.3265,
+      "lat": -6.2314
+    },
+    {
+      "ubigeo": "140302",
+      "distrito": "Chochope",
+      "provincia": "Lambayeque",
+      "key": "CHOCHOPE",
+      "n": 21,
+      "lng": -79.6465,
+      "lat": -6.1574
+    },
+    {
+      "ubigeo": "140202",
+      "distrito": "Cañaris",
+      "provincia": "Ferreñafe",
+      "key": "CANARIS",
+      "n": 77,
+      "lng": -79.2773,
+      "lat": -6.0516
+    },
+    {
+      "ubigeo": "140303",
+      "distrito": "Illimo",
+      "provincia": "Lambayeque",
+      "key": "ILLIMO",
+      "n": 37,
+      "lng": -79.8564,
+      "lat": -6.4716
+    },
+    {
+      "ubigeo": "140103",
+      "distrito": "Eten",
+      "provincia": "Chiclayo",
+      "key": "ETEN",
+      "n": 16,
+      "lng": -79.8663,
+      "lat": -6.9057
+    },
+    {
+      "ubigeo": "140112",
+      "distrito": "Pimentel",
+      "provincia": "Chiclayo",
+      "key": "PIMENTEL",
+      "n": 51,
+      "lng": -79.925,
+      "lat": -6.8262
+    },
+    {
+      "ubigeo": "140118",
+      "distrito": "Pomalca",
+      "provincia": "Chiclayo",
+      "key": "POMALCA",
+      "n": 25,
+      "lng": -79.7771,
+      "lat": -6.7691
+    },
+    {
+      "ubigeo": "140205",
+      "distrito": "Pitipo",
+      "provincia": "Ferreñafe",
+      "key": "PITIPO",
+      "n": 27,
+      "lng": -79.741,
+      "lat": -6.538
+    },
+    {
+      "ubigeo": "140116",
+      "distrito": "Cayalti",
+      "provincia": "Chiclayo",
+      "key": "CAYALTI",
+      "n": 32,
+      "lng": -79.5583,
+      "lat": -6.8919
+    },
+    {
+      "ubigeo": "140201",
+      "distrito": "Ferreñafe",
+      "provincia": "Ferreñafe",
+      "key": "FERRENAFE",
+      "n": 10,
+      "lng": -79.7899,
+      "lat": -6.6394
+    },
+    {
+      "ubigeo": "140301",
+      "distrito": "Lambayeque",
+      "provincia": "Lambayeque",
+      "key": "LAMBAYEQUE",
+      "n": 58,
+      "lng": -79.91,
+      "lat": -6.7027
+    },
+    {
+      "ubigeo": "140114",
+      "distrito": "Santa Rosa",
+      "provincia": "Chiclayo",
+      "key": "SANTA ROSA",
+      "n": 20,
+      "lng": -79.922,
+      "lat": -6.8816
+    },
+    {
+      "ubigeo": "140312",
+      "distrito": "Tucume",
+      "provincia": "Lambayeque",
+      "key": "TUCUME",
+      "n": 12,
+      "lng": -79.8631,
+      "lat": -6.5068
+    },
+    {
+      "ubigeo": "140110",
+      "distrito": "Oyotun",
+      "provincia": "Chiclayo",
+      "key": "OYOTUN",
+      "n": 18,
+      "lng": -79.2984,
+      "lat": -6.8442
+    },
+    {
+      "ubigeo": "140113",
+      "distrito": "Reque",
+      "provincia": "Chiclayo",
+      "key": "REQUE",
+      "n": 16,
+      "lng": -79.8182,
+      "lat": -6.8653
+    },
+    {
+      "ubigeo": "140107",
+      "distrito": "Lagunas",
+      "provincia": "Chiclayo",
+      "key": "LAGUNAS",
+      "n": 31,
+      "lng": -79.6387,
+      "lat": -7.0045
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, INCIDENTS_TABLE } from '../utils/incidentsDynamo';
 import { ok, error } from '../utils/response';
-import { BadRequest, parseIncidentId, toPublicDetail } from '../utils/incidentPublic';
+import { BadRequest, parseIncidentId, toPublicDetail, toRetiredNotice } from '../utils/incidentPublic';
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   let id: string;
@@ -40,6 +40,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     }
 
     if (!item) return error('Incidente no encontrado', 404);
+    if (item.retiredAt) return ok(toRetiredNotice(item), 410);
     return ok(toPublicDetail(item));
   } catch (err) {
     console.error('getIncident error:', err instanceof Error ? err.name : 'unknown');

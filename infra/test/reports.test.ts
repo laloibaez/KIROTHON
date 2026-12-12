@@ -9,7 +9,8 @@ import { toPublicReport } from '../lambda/utils/reportPublic';
 import { encodeCursor } from '../lambda/utils/incidentPublic';
 
 type Res = { statusCode: number; body: string };
-const ev = (qs?: Record<string, string>) => ({ queryStringParameters: qs }) as never;
+const claims = (groups?: string[]) => ({ requestContext: { authorizer: { jwt: { claims: { sub: 'u-1', ...(groups ? { 'cognito:groups': groups } : {}) } } } } });
+const ev = (qs?: Record<string, string>, groups: string[] = ['trama-autoridad']) => ({ queryStringParameters: qs, ...claims(groups) }) as never;
 const run = async (p: Promise<unknown>) => { const r = (await p) as Res; return { status: r.statusCode, body: JSON.parse(r.body) }; };
 
 const FULL = {
@@ -91,6 +92,14 @@ describe('GET /authority/reports (privado)', () => {
     expect(r.body.items[0].photoKey).toBe(FULL.photoKey);
     expect(typeof r.body.nextToken).toBe('string');
     expect(send.mock.calls[0][0].input.ProjectionExpression).toBeUndefined();
+  });
+
+  it('sin sesión → 401; ciudadana → 403; admin → 200', async () => {
+    expect((await run(authorityList({ queryStringParameters: {} } as never))).status).toBe(401);
+    expect((await run(authorityList(ev({}, [])))).status).toBe(403);
+    expect(send).not.toHaveBeenCalled();
+    send.mockResolvedValueOnce({ Items: [FULL] });
+    expect((await run(authorityList(ev({}, ['trama-admin'])))).status).toBe(200);
   });
 
   it.each([

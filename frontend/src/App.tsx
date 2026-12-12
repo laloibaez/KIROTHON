@@ -8,12 +8,20 @@ import Monitor from './pages/Monitor';
 import IncidentDetail from './pages/IncidentDetail';
 import ReportFlow from './pages/ReportFlow';
 import { AlertsPage, HelpPage, ProfilePage, PendingPage } from './pages/SecondaryPages';
+import MyRequests from './pages/MyRequests';
+import Admin from './pages/Admin';
+import AddIncidentFlow from './components/AddIncidentFlow';
+import SessionModal from './components/SessionModal';
+import { Button } from './components/Button';
+import { useSession } from './lib/session';
+import { ACCOUNTS_ENABLED } from './config';
 import { useIncidents, usePublicReports, useMediaQuery, useOnline, useSourceStatus } from './hooks/useApp';
 import { usePath, navigate, match } from './router';
 import { missingCitizenEnv } from './config';
 import { countPending, QUEUE_EVENT } from './lib/offlineQueue';
 import { flushQueue } from './lib/submitReport';
 import { IncidentSummary } from './types';
+import { FilePlus2 } from 'lucide-react';
 
 // Panel de autoridades: bundle aparte, solo se descarga al entrar a /autoridades.
 const AuthorityApp = lazy(() => import('./authority/AuthorityApp'));
@@ -45,6 +53,9 @@ function CitizenApp({ path }: { path: string }) {
   const reports = usePublicReports();
   const source = useSourceStatus();
   const pending = usePendingCount();
+  const session = useSession();
+  const [gate, setGate] = useState<'closed' | 'login' | 'add' | 'account'>('closed');
+  const startAdd = () => setGate(session ? 'add' : 'login');
 
   // Reintento automático de la cola: al recuperar conexión y cada 30 s.
   useEffect(() => {
@@ -80,7 +91,11 @@ function CitizenApp({ path }: { path: string }) {
   } else if (path === '/ayuda') {
     tab = 'ayuda'; content = <HelpPage />;
   } else if (path === '/perfil') {
-    tab = 'perfil'; content = <ProfilePage pending={pending.n} onPending={() => navigate('/pendientes')} />;
+    tab = 'perfil'; content = <ProfilePage pending={pending.n} onPending={() => navigate('/pendientes')} onAdd={startAdd} onAccount={() => setGate('account')} />;
+  } else if (path === '/mis-solicitudes') {
+    tab = 'perfil'; content = <MyRequests onBack={() => navigate('/perfil')} onOpenIncident={id => navigate(`/incidentes/${encodeURIComponent(id)}`)} />;
+  } else if (path === '/admin') {
+    tab = 'perfil'; content = <Admin onBack={() => navigate('/perfil')} onOpen={id => navigate(`/incidentes/${encodeURIComponent(id)}`)} />;
   } else if (path === '/pendientes') {
     tab = 'perfil'; content = <PendingPage onBack={() => navigate('/perfil')} onChanged={pending.refresh} />;
   } else {
@@ -94,6 +109,14 @@ function CitizenApp({ path }: { path: string }) {
 
   const tabHref: Record<NavTab, string> = { mapa: '/mapa', alertas: '/alertas', reportar: '/reportar', ayuda: '/ayuda', perfil: '/perfil' };
 
+  const gates = (
+    <>
+      {gate === 'login' && <SessionModal onClose={() => setGate('closed')} onSignedIn={() => setGate('add')} purpose="Para agregar un incidente inicia sesión. Tendrás que tomar una foto desde Trama; se publica tras verificarla con IA." />}
+      {gate === 'account' && <SessionModal onClose={() => setGate('closed')} />}
+      {gate === 'add' && <AddIncidentFlow onClose={() => setGate('closed')} onApproved={id => { setGate('closed'); navigate(`/incidentes/${encodeURIComponent(id)}`); }} />}
+    </>
+  );
+
   if (wide) {
     const nav = [
       { id: 'mapa', label: 'Monitor', href: '/mapa' },
@@ -105,8 +128,10 @@ function CitizenApp({ path }: { path: string }) {
     return (
       <div className="min-h-[100dvh] flex flex-col">
         <TopBar nav={nav} active={path === '/reportar' ? 'reportar' : tab ?? undefined} onNavigate={navigate}
-          subtitle={<span className="hidden lg:inline">Lambayeque, Perú · piloto</span>} />
+          subtitle={<span className="hidden lg:inline">Lambayeque, Perú · piloto</span>}
+          actions={ACCOUNTS_ENABLED && <Button size="sm" onClick={startAdd}><FilePlus2 size={16} aria-hidden="true" />Agregar incidente</Button>} />
         <main className="flex-1">{content}</main>
+        {gates}
       </div>
     );
   }
@@ -114,6 +139,7 @@ function CitizenApp({ path }: { path: string }) {
   return (
     <div className="min-h-[100dvh]">
       <main>{content}</main>
+      {gates}
       {path !== '/reportar' && <BottomNav active={tab} onChange={t => navigate(tabHref[t])} badge={{ perfil: pending.n }} />}
     </div>
   );

@@ -2,11 +2,16 @@ import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE_NAME } from '../utils/dynamo';
 import { ok, error } from '../utils/response';
+import { getCaller, isStaff } from '../trama/auth';
 
 const VALID_STATUSES = ['attended', 'resolved'];
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   try {
+    const caller = getCaller(event);
+    if (!caller) return error('Necesitas iniciar sesión.', 401);
+    if (!isStaff(caller)) return error('Tu cuenta no tiene permisos para esta acción.', 403);
+
     const reportId = event.pathParameters?.id;
     if (!reportId) return error('reportId es requerido', 400);
 

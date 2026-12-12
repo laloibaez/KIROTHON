@@ -21,10 +21,15 @@
 
   body {
     background-color: var(--color-bg);
+    background-image: var(--page-bg);
+    background-repeat: no-repeat;
     color: var(--color-text);
     margin: 0;
     min-height: 100dvh;
   }
+
+  h1, h2, h3 { letter-spacing: -0.015em; }
+  ::selection { background: var(--color-primary); color: var(--color-primary-fg); }
 
   :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
@@ -81,3 +86,28 @@ path.trama-zone.neutral { stroke: var(--color-neutral) !important; fill: var(--c
 .toast-leave { animation: toastOut var(--motion-base) ease forwards; }
 @keyframes toastIn  { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes toastOut { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 8px); } }
+
+.surface-glass { background: var(--glass-bg); -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px); }
+.hero-weave {
+  background-image:
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.04) 0 1px, transparent 1px 22px);
+}
+.stagger > * { animation: fade-up var(--motion-base) ease both; }
+.stagger > *:nth-child(2) { animation-delay: 40ms; }
+.stagger > *:nth-child(3) { animation-delay: 80ms; }
+.stagger > *:nth-child(4) { animation-delay: 120ms; }
+.stagger > *:nth-child(n+5) { animation-delay: 160ms; }
+.skeleton { position: relative; overflow: hidden; background: var(--color-border); border-radius: var(--radius-md); }
+.skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent); animation: shimmer 1.4s infinite; }
+[data-theme='dark'] .skeleton::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent); }
+.trama-marker { position: relative; transition: transform var(--motion-fast) ease; }
+.trama-marker:hover { transform: scale(1.12); }
+.trama-marker.high:not(.is-report)::after {
+  content: ''; position: absolute; inset: -6px; border-radius: var(--radius-pill);
+  border: 2px solid var(--color-high); opacity: 0; animation: pulse-ring 2.2s ease-out infinite; pointer-events: none;
+}
+@keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 0.7; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *, .skeleton::after, .trama-marker.high::after { animation: none !important; }
+}

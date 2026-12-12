@@ -33,8 +33,8 @@ describe('Stack Trama', () => {
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /reports', AuthorizationType: 'NONE' });
   });
 
-  it('tablas: reportes, incidentes y hashes de fotos', () => {
-    t.resourceCountIs('AWS::DynamoDB::Table', 4);
+  it('tablas: reportes, incidentes, hashes, fuentes y solicitudes', () => {
+    t.resourceCountIs('AWS::DynamoDB::Table', 5);
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-source-status' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-photo-hashes' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'alertanino-reports' });
@@ -53,6 +53,12 @@ describe('Stack Trama', () => {
 
   it('alarma si la ingesta falla, conectada al tema SNS', () => {
     t.hasResourceProperties('AWS::CloudWatch::Alarm', { AlarmName: 'trama-sinpad-ingest-errors', MetricName: 'Errors', Threshold: 1 });
+  });
+
+  it('rutas autenticadas de solicitudes y administración', () => {
+    for (const k of ['POST /api/uploads', 'POST /api/incident-requests', 'GET /api/incident-requests', 'GET /api/incident-requests/{id}', 'GET /api/admin/incidents', 'PATCH /api/admin/incidents/{id}']) {
+      t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: k, AuthorizationType: 'JWT' });
+    }
   });
 
   it('ruta pública de estado de fuentes', () => {

@@ -7,6 +7,7 @@ import { PriorityBadge } from '../components/PriorityBadge';
 import { MapView } from '../components/MapView';
 import { IncidentSummary, PublicReport, CATEGORY_LABELS, INCIDENT_STATUS_LABELS } from '../types';
 import { incidentPriority, timeAgo, PRIORITY_LABEL, isClosed } from '../lib/priority';
+import { IconChip } from '../components/IconChip';
 import { SourceStatusBanner, SourceStatus } from '../components/SourceStatusBanner';
 
 interface Props {
@@ -40,7 +41,7 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
     <div className="max-w-7xl mx-auto w-full px-6 py-5">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
         <div>
-          <h1 className="text-3xl font-bold text-text">Monitor de incidentes</h1>
+          <h1 className="text-3xl lg:text-4xl font-bold text-text">Monitor de incidentes</h1>
           <p className="text-sm text-text-soft">Registros oficiales y reportes vecinales, ordenados por prioridad informativa.</p>
         </div>
         <div className="flex items-center gap-3">
@@ -53,12 +54,12 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
       {error && <p role="alert" className="text-sm rounded-card p-3 mb-4 bg-high-bg text-high-fg border border-high">No se pudieron cargar los incidentes: {error}</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-        {kpi.map(({ Icon, n, t, s }) => (
-          <Card key={t}>
+        {kpi.map(({ Icon, n, t, s }, k) => (
+          <Card key={t} accent={(['high', 'amber', 'primary'] as const)[k]} className="hover:shadow-card-hover">
             <div className="flex items-center gap-3">
-              <Icon size={20} className="text-primary" aria-hidden="true" />
+              <IconChip size="lg" tone={(['high', 'amber', 'primary'] as const)[k]}><Icon size={24} /></IconChip>
               <div>
-                <p className="text-2xl font-bold leading-none text-text">{n}</p>
+                <p className="text-3xl font-bold leading-none text-text">{n}</p>
                 <p className="text-xs font-medium mt-1 text-text">{t}</p>
                 <p className="text-xs text-text-soft">{s}</p>
               </div>
@@ -81,13 +82,13 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
 
         <Card padding="none" className="flex flex-col">
           <h2 className="text-sm font-semibold px-4 pt-4 pb-2 text-text">Incidentes recientes</h2>
-          <ul className="overflow-y-auto px-2 pb-2 max-h-[26rem]">
+          <ul className="overflow-y-auto px-2 pb-2 max-h-[26rem] stagger">
             {sorted.length === 0 && !error && <li className="p-4 text-sm text-text-soft">Sin datos disponibles para esta zona.</li>}
             {sorted.map(i => {
               const on = i.incidentId === selId;
               return (
                 <li key={i.incidentId} className="mb-1">
-                  <Card onClick={() => setSelId(i.incidentId)} selected={on} padding="sm" className="shadow-none">
+                  <Card onClick={() => setSelId(i.incidentId)} selected={on} padding="sm" className="shadow-none" accent={incidentPriority(i)}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold truncate text-text">{i.title}</p>

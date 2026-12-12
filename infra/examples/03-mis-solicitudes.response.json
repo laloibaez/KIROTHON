@@ -1,0 +1,9 @@
+{
+  "_ruta": "GET /api/incident-requests?limit=20",
+  "_estado": 200,
+  "items": [
+    { "requestId": "req-3a3d06d827508f54119bf166", "type": "alta", "status": "approved", "resultMessage": "Tu aporte fue verificado y se publicó en el mapa.", "result": { "incidentId": "ciudadano-monsefu-2026-12-11-3a3d06d8", "action": "created" }, "createdAt": "2026-12-11T17:20:00.000Z", "updatedAt": "2026-12-11T17:20:06.300Z" }
+  ],
+  "count": 1,
+  "nextToken": null
+}

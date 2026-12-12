@@ -11,6 +11,7 @@ import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ok, error } from '../utils/response';
+import { getCaller, isStaff } from '../trama/auth';
 import { BadRequest, encodeCursor } from '../utils/incidentPublic';
 import { parseReportQuery, sortReports, PRIVATE_REPORTS_MAX } from '../utils/reportPublic';
 import { queryReports } from '../utils/reportQuery';
@@ -41,6 +42,10 @@ async function withPhotoUrl(item: Record<string, unknown>): Promise<Record<strin
 }
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
+  const caller = getCaller(event);
+  if (!caller) return error('Necesitas iniciar sesión.', 401);
+  if (!isStaff(caller)) return error('Tu cuenta no tiene permisos para esta acción.', 403);
+
   let q, startKey;
   try {
     q = parseReportQuery(event.queryStringParameters, PRIVATE_REPORTS_MAX);

@@ -1,0 +1,11 @@
+{
+  "_estado": 200,
+  "requestId": "req-3a3d06d827508f54119bf166",
+  "photoKey": "requests/9b2f…-sub-de-cognito/req-3a3d06d827508f54119bf166/photo.jpg",
+  "uploadUrl": "https://alertanino-photos-123456789012.s3.us-east-2.amazonaws.com/requests/…?X-Amz-Signature=…",
+  "method": "PUT",
+  "headers": { "Content-Type": "image/jpeg" },
+  "expiresIn": 300,
+  "maxBytes": 5242880,
+  "_siguiente": "PUT uploadUrl con el cuerpo binario de la foto y el mismo Content-Type. Luego POST /api/incident-requests con el mismo clientRequestId y photoKey."
+}

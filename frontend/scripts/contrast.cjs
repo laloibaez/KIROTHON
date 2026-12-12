@@ -28,6 +28,8 @@ const PAIRS = [
   ['color-primary-fg', 'color-primary'], ['color-primary', 'color-card'], ['color-primary', 'color-bg'], ['color-primary', 'color-primary-soft'],
   ['color-high-fg', 'color-high-bg'], ['color-amber-fg', 'color-amber-bg'], ['color-neutral-fg', 'color-neutral-bg'], ['color-verified-fg', 'color-verified-bg'],
   ['color-on-high', 'color-high'], ['color-on-amber', 'color-amber'], ['color-on-neutral', 'color-neutral'],
+  ['color-on-hero', 'color-hero-from'], ['color-on-hero', 'color-hero-to'],
+  ['color-primary-fg', 'color-brand-from'], ['color-primary-fg', 'color-brand-to'],
 ];
 
 let fail = 0;

@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-12-11T23:32:14.663Z",
+  "url": "https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/EMERGENCIAS_SINPAD/MapServer/0?f=json",
+  "httpStatus": 200,
+  "elapsedMs": 1733,
+  "bytes": 264105,
+  "features": null,
+  "origin": "equipo local (no AWS)",
+  "note": "Metadatos de la capa EMERGENCIAS_SINPAD: campos, tipos y valores de FENOMENO."
+}

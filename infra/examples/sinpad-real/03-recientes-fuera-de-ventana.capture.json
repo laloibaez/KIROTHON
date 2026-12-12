@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-12-11T23:32:16.841Z",
+  "url": "https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/EMERGENCIAS_SINPAD/MapServer/0/query?where=DEPARTAMENTO%3D%27LAMBAYEQUE%27+AND+FENOMENO+IN+%28%27INUNDACION%27%2C%27ANIEGO%27%2C%27INUNDACI%C3%93N+POR+DESBORDE+DE+CANALES%27%2C%27INUNDACI%C3%93N+POR+DESBORDE+DE+RIO%27%2C%27INUNDACI%C3%93N+POR+DESBORDE+EN+LA+RUPTURA+DE+DIQUES%27%2C%27INUNDACI%C3%93N+POR+DESBORDE+LAGO+O+LAGUNA%27%2C%27RIADA+%28CRECIDA+DE+RIO%29+%28AVENID%27%2C%27LLUVIAS+INTENSAS%27%2C%27PRECIPITACIONES+-+LLUVIA%27%2C%27PRECIPITACIONES+PLUVIALES+%28MED%27%2C%27TEMPORALES+%28VIENTOS+CON+LLUVIAS%29%27%2C%27HUAICOS%27%2C%27ALUVIONES%27%2C%27DERRUMBE%27%2C%27DERRUMBE+CERROS%27%2C%27DESLIZAMIENTO%27%29&f=json&outFields=*&returnGeometry=true&outSR=4326&orderByFields=FECHA+DESC&resultRecordCount=5",
+  "httpStatus": 200,
+  "elapsedMs": 464,
+  "bytes": 18723,
+  "features": 5,
+  "origin": "equipo local (no AWS)",
+  "note": "Los 5 registros más recientes de los tipos acordados en Lambayeque, sin ventana de fechas. Son anteriores a la ventana de 90 días: muestra real del formato, no se publican como actuales."
+}

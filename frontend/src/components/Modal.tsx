@@ -20,9 +20,9 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-modal flex items-end sm:items-center justify-center p-4 bg-scrim" onClick={onClose}>
+    <div className="fixed inset-0 z-modal flex items-end sm:items-center justify-center p-0 sm:p-4 bg-scrim animate-fade-in" onClick={onClose}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className="w-full max-w-md rounded-card border border-border bg-card p-5 shadow-card-hover outline-none" onClick={e => e.stopPropagation()}>
+        className="w-full max-w-md max-h-[100dvh] overflow-y-auto rounded-t-xl2 sm:rounded-xl2 border border-border bg-card p-6 shadow-card-hover outline-none animate-fade-up" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between mb-3">
           <h2 className="text-lg font-semibold text-text">{title}</h2>
           <button onClick={onClose} aria-label="Cerrar" className="min-h-touch min-w-touch flex items-center justify-center -mt-2 -mr-2 text-text-soft hover:text-text">

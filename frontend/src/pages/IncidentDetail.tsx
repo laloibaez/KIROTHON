@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Eye, TrendingDown, Share2, Info, FileText, ExternalLink, Link2 } from 'lucide-react';
+import { ArrowLeft, Eye, TrendingDown, Share2, Info, FileText, ExternalLink, Link2, Flag } from 'lucide-react';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
@@ -9,6 +9,13 @@ import { CATEGORY_LABELS, INCIDENT_STATUS_LABELS, BACKING_LABELS, IncidentDetail
 import { incidentPriority, formatDateTime, timeAgo } from '../lib/priority';
 import { incidentConfidence } from '../lib/confidence';
 import { useIncident, useLocalFlags } from '../hooks/useApp';
+import { useSession } from '../lib/session';
+import { ACCOUNTS_ENABLED } from '../config';
+import { navigate } from '../router';
+import RetiredIncident from './RetiredIncident';
+import RemovalFlow from '../components/RemovalFlow';
+import SessionModal from '../components/SessionModal';
+import { CardSkeleton } from '../components/Skeleton';
 
 interface Props { id: string; onBack: () => void; backLabel: string }
 
@@ -31,8 +38,10 @@ const KIND: Record<Event['kind'], { label: string; variant: 'verified' | 'demo' 
 };
 
 export default function IncidentDetail({ id, onBack, backLabel }: Props) {
-  const { data, loading, error, notFound } = useIncident(id);
+  const { data, retired, loading, error, notFound } = useIncident(id);
   const [share, setShare] = useState(false);
+  const session = useSession();
+  const [removal, setRemoval] = useState<'closed' | 'login' | 'form'>('closed');
   const { flags, set } = useLocalFlags();
 
   const back = (
@@ -41,7 +50,8 @@ export default function IncidentDetail({ id, onBack, backLabel }: Props) {
     </button>
   );
 
-  if (loading) return <div className="max-w-5xl mx-auto px-4 py-4">{back}<p className="mt-6 text-sm text-text-soft" role="status">Cargando la ficha…</p></div>;
+  if (retired) return <RetiredIncident notice={retired} onMap={() => navigate('/mapa')} />;
+  if (loading) return <div className="max-w-5xl mx-auto px-4 py-4">{back}<div className="mt-6 grid gap-3 max-w-2xl" role="status" aria-label="Cargando la ficha"><CardSkeleton rows={4} /><CardSkeleton /></div></div>;
   if (!data) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-4">{back}
@@ -160,10 +170,19 @@ export default function IncidentDetail({ id, onBack, backLabel }: Props) {
               ))}
             </ul>
           </Card>
+          {ACCOUNTS_ENABLED && (
+            <Card as="section" accent="amber">
+              <h2 className="text-sm font-semibold mb-1 flex items-center gap-2 text-text"><Flag size={16} aria-hidden="true" />¿Ya no es vigente?</h2>
+              <p className="text-xs text-text-soft mb-2">Toma una foto nueva del lugar. Si la verificación con IA la respalda, el incidente se retira. El enlace se conserva con su historial.</p>
+              <Button variant="secondary" fullWidth onClick={() => setRemoval(session ? 'form' : 'login')}>Solicitar retiro</Button>
+            </Card>
+          )}
           {data.illustrationLabel && <p className="text-xs text-text-soft">{data.illustrationLabel}</p>}
         </aside>
       </div>
 
+      {removal === 'login' && <SessionModal onClose={() => setRemoval('closed')} onSignedIn={() => setRemoval('form')} purpose="Para solicitar el retiro de un incidente inicia sesión. Tendrás que tomar una foto desde Trama." />}
+      {removal === 'form' && <RemovalFlow incidentId={data.incidentId} incidentTitle={data.title} onClose={() => setRemoval('closed')} onRetired={() => setRemoval('closed')} />}
       {share && <ShareModal title={data.title} url={url} isDemo={data.isDemo} onClose={() => setShare(false)} />}
     </div>
   );

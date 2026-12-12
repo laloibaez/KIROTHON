@@ -138,3 +138,14 @@ export const PHOTO_STATUS_LABELS: Record<PhotoStatus, string> = {
   sospechosa: 'Foto sospechosa',
   rechazada: 'Foto rechazada',
 };
+
+/** Cuerpo del HTTP 410 de GET /api/incidents/{id}: incidente retirado. */
+export interface RetiredNotice {
+  incidentId: string;
+  slug?: string;
+  title?: string;
+  retired: true;
+  retiredAt?: string;
+  retirementReason?: string;
+  history: { date?: string; event?: string }[];
+}

@@ -52,7 +52,7 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
       </div>
 
       <div className="absolute top-0 inset-x-0 z-map-ui px-3 pt-3 flex flex-col gap-2 pointer-events-none">
-        <label className="flex items-center gap-2 rounded-card px-3 shadow-card pointer-events-auto border border-border bg-card min-h-touch">
+        <label className="flex items-center gap-2 rounded-full px-4 shadow-card-hover pointer-events-auto border border-border surface-glass min-h-touch">
           <Search size={16} className="text-text-soft" aria-hidden="true" />
           <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar distrito o lugar" aria-label="Buscar distrito o lugar"
             className="flex-1 bg-transparent text-sm outline-none min-h-touch text-text placeholder:text-text-soft" />

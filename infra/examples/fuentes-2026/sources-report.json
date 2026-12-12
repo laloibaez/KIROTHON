@@ -1,0 +1,164 @@
+{
+  "builtAt": "2026-12-12T00:50:43.233Z",
+  "reports": [
+    {
+      "source": "indeci-coen",
+      "institution": "INDECI · COEN",
+      "procedencia": "oficial",
+      "accessible": true,
+      "method": "API pública de medios del portal (/wp-json/wp/v2/media, búsqueda «lambayeque», PDF desde 2026-01-01) + URL directa del informe N.º 1012",
+      "attempts": [
+        {
+          "url": "https://portal.indeci.gob.pe/wp-json/wp/v2/media?search=lambayeque&per_page=30&page=1&after=2026-01-01T00:00:00&mime_type=application/pdf&_fields=id,date,slug,source_url",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:17:41.174Z"
+        },
+        {
+          "url": "https://portal.indeci.gob.pe/wp-json/wp/v2/media?search=lambayeque&per_page=30&page=2&after=2026-01-01T00:00:00&mime_type=application/pdf&_fields=id,date,slug,source_url",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:17:42.939Z"
+        },
+        {
+          "url": "https://portal.indeci.gob.pe/wp-json/wp/v2/media?search=lambayeque&per_page=30&page=3&after=2026-01-01T00:00:00&mime_type=application/pdf&_fields=id,date,slug,source_url",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:17:45.034Z"
+        }
+      ],
+      "saved": 28,
+      "dateRange": [
+        "2026-01-12",
+        "2026-12-07"
+      ],
+      "notes": [
+        "28 PDF leídos → 16 incidentes.",
+        "La API de medios solo devuelve PDF cargados desde el 27/11/2026, aunque declara 218 resultados; los anteriores no se listan y la carpeta /wp-content/uploads/2026/03/ responde 403.",
+        "Cuadros de daños con varias columnas: no se interpretan (ver PDF)."
+      ]
+    },
+    {
+      "source": "prensa",
+      "institution": "La República, Agencia Andina, RPP",
+      "procedencia": "prensa",
+      "accessible": true,
+      "method": "Captura HTML de cada nota; hechos redactados a mano en collect2026/press-facts.json",
+      "attempts": [
+        {
+          "url": "https://larepublica.pe/sociedad/2026/12/07/lambayeque-en-emergencia-por-lluvias-precipitaciones-desbordan-canales-e-inundan-calles-en-varios-distritos-356440",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:27:49.777Z"
+        },
+        {
+          "url": "https://larepublica.pe/sociedad/2026/12/10/lluvias-por-el-nino-continuan-golpeando-varias-regiones-puentes-destruidos-inundaciones-y-millones-de-personas-en-riesgo-669940",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:27:51.999Z"
+        },
+        {
+          "url": "https://andina.pe/agencia/noticia-emergencia-lambayeque-lluvias-intensas-inundan-cerca-del-90-viviendas-pacora-1102864.aspx",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:28:55.676Z"
+        },
+        {
+          "url": "https://rpp.pe/peru/lambayeque/lambayeque-desborde-del-canal-taymi-nuevo-y-lluvias-en-pitipo-noticia-1721602",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:29:11.727Z"
+        }
+      ],
+      "saved": 5,
+      "dateRange": [
+        "2026-12-06",
+        "2026-12-10"
+      ],
+      "notes": [
+        "4 notas capturadas, 5 hechos, 2 vinculados a un incidente oficial."
+      ]
+    },
+    {
+      "source": "senamhi-aviso",
+      "institution": "SENAMHI",
+      "procedencia": "aviso",
+      "accessible": true,
+      "method": "Página de detalle del aviso (HTML)",
+      "attempts": [
+        {
+          "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=aviso-meteorologico-detalle&a=2026&b=506&c=022&d=SENA",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:33:20.340Z"
+        }
+      ],
+      "saved": 1,
+      "dateRange": [
+        "2026-12-09",
+        "2026-12-11"
+      ],
+      "notes": []
+    },
+    {
+      "source": "senamhi-estaciones",
+      "institution": "SENAMHI",
+      "procedencia": "contexto",
+      "accessible": true,
+      "method": "Lista de estaciones embebida en la página pública y página de datos de cada estación",
+      "attempts": [
+        {
+          "url": "https://www.senamhi.gob.pe/main.php?dp=lambayeque&p=estaciones",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:33:22.700Z"
+        },
+        {
+          "url": "https://www.senamhi.gob.pe/mapas/mapa-estaciones-ms/map_red_graf.php?cod=200801",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:33:24.671Z"
+        },
+        {
+          "url": "https://www.senamhi.gob.pe/mapas/mapa-estaciones-ms/map_red_graf.php?cod=214600",
+          "httpStatus": 200,
+          "capturedAt": "2026-12-12T00:33:26.513Z"
+        }
+      ],
+      "saved": 0,
+      "dateRange": null,
+      "notes": [
+        "27 estaciones en la lista; 2 hidrológicas de los ríos pedidos; 0 con lectura legible."
+      ]
+    },
+    {
+      "source": "sutran",
+      "institution": "SUTRAN",
+      "procedencia": "contexto",
+      "accessible": false,
+      "method": "API del mapa de alertas (api.sigea.sutran.gob.pe/public/alerts)",
+      "attempts": [
+        {
+          "url": "https://api.sigea.sutran.gob.pe/public/alerts",
+          "httpStatus": 403,
+          "capturedAt": "2026-12-12T00:50:43.233Z"
+        }
+      ],
+      "saved": 0,
+      "dateRange": null,
+      "notes": [
+        "403 en consulta directa. Solo enlace."
+      ]
+    },
+    {
+      "source": "cenepred-sigrid",
+      "institution": "CENEPRED",
+      "procedencia": "contexto",
+      "accessible": false,
+      "method": "ArcGIS REST MapServer",
+      "attempts": [
+        {
+          "url": "https://sigrid.cenepred.gob.pe/arcgis/rest/services/sigrid/Cartografia_Peligros/MapServer?f=json",
+          "httpStatus": 200,
+          "error": "Token Required (499)",
+          "capturedAt": "2026-12-12T00:50:43.233Z"
+        }
+      ],
+      "saved": 0,
+      "dateRange": null,
+      "notes": [
+        "Exige token. Solo enlace."
+      ]
+    }
+  ]
+}

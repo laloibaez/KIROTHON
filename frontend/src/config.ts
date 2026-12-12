@@ -16,3 +16,11 @@ export function missingAuthorityEnv(): string[] {
   if (!USER_POOL_CLIENT_ID) m.push('VITE_USER_POOL_CLIENT_ID');
   return m;
 }
+
+/** Grupo de Cognito con permisos de administración (solo decide qué opciones se muestran; el servidor lo vuelve a comprobar). */
+export const ADMIN_GROUP = import.meta.env.VITE_ADMIN_GROUP || 'trama-admin';
+export const COGNITO_REGION = import.meta.env.VITE_COGNITO_REGION || USER_POOL_ID.split('_')[0] || 'us-east-2';
+/** Solo para pruebas locales con un Cognito simulado. */
+export const COGNITO_ENDPOINT = import.meta.env.VITE_COGNITO_ENDPOINT || `https://cognito-idp.${COGNITO_REGION}.amazonaws.com/`;
+/** Cuentas ciudadanas y administración: necesitan API y Cognito. */
+export const ACCOUNTS_ENABLED = Boolean(API_URL && USER_POOL_ID && USER_POOL_CLIENT_ID);

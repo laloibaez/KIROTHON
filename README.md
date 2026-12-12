@@ -176,6 +176,16 @@ Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, 
 | `401` | ruta privada sin token o con token inválido | `{"message":"Unauthorized"}` |
 | `404` | el incidente no existe | `{"error":"Incidente no encontrado"}` |
 
+## 9b. Altas, retiros y administración (rama trama-frontend-api)
+
+- **Ciudadanía con cuenta:** «Agregar incidente» (Perfil o barra superior) y «Solicitar retiro» (ficha). La foto se toma dentro de Trama, se sube a S3 con URL firmada y una IA de visión (Bedrock, `us.amazon.nova-lite-v1:0`) decide. Resultado en «Mis solicitudes» (`/mis-solicitudes`). Contrato completo en [`infra/examples/README.md`](infra/examples/README.md).
+- **Administración** (`/admin`, grupo Cognito `trama-admin`): editar título y estado, retirar y restaurar, con historial y auditoría. No usa foto ni IA.
+- **Autoridades** (`/autoridades`): ahora exige el grupo `trama-autoridad` (o `trama-admin`) además del JWT, porque el User Pool admite registro ciudadano.
+- Un incidente retirado responde **410** con motivo e historial; la app muestra «Incidente retirado».
+- Dar permisos: `aws cognito-idp admin-add-user-to-group --user-pool-id <id> --username <correo> --group-name trama-admin` (o `trama-autoridad`).
+- Variables de build opcionales: `VITE_ADMIN_GROUP` (por defecto `trama-admin`). Sin `VITE_USER_POOL_ID` y `VITE_USER_POOL_CLIENT_ID` las cuentas quedan desactivadas y la app lo avisa.
+- Sin probar en AWS real: URL firmada y CORS de S3, claims reales de grupos y acceso al modelo en Bedrock.
+
 ## 10. Diseño
 
 - **Tokens:** todos están en `frontend/src/styles/tokens.css` (colores de los dos temas, radios, sombras, Inter, espacios, capas, movimiento). Tailwind solo lee esas variables. Ningún componente escribe colores a mano.

@@ -71,7 +71,7 @@ describe('GET /api/incidents — contrato', () => {
     expect(cmd).toBeInstanceOf(QueryCommand);
     expect(cmd.input.IndexName).toBe('dept-eventDate-index');
     expect(cmd.input.Limit).toBe(10);
-    expect(cmd.input.FilterExpression).toBe('#cat = :cat');
+    expect(cmd.input.FilterExpression).toBe('#cat = :cat AND attribute_not_exists(retiredAt)');
   });
 
   it('sin dept usa Scan y nextToken null al final', async () => {

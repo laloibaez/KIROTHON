@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { request, errorText } from '../lib/api';
-import { IncidentDetail, IncidentSummary, PublicReport } from '../types';
+import { IncidentDetail, IncidentSummary, PublicReport, RetiredNotice } from '../types';
+import { DATA_CHANGED_EVENT } from '../lib/writes';
 import type { SourceStatus } from '../components/SourceStatusBanner';
 
 export function useMediaQuery(query: string) {
@@ -41,7 +42,13 @@ export function useIncidents(pollMs = 60000) {
       set(prev => ({ ...prev, loading: false, error: errorText(e), updatedAt: new Date() }));
     }
   }, []);
-  useEffect(() => { void refresh(); const id = setInterval(refresh, pollMs); return () => clearInterval(id); }, [refresh, pollMs]);
+  useEffect(() => {
+    void refresh();
+    const id = setInterval(refresh, pollMs);
+    const onChange = () => { void refresh(); };
+    window.addEventListener(DATA_CHANGED_EVENT, onChange);
+    return () => { clearInterval(id); window.removeEventListener(DATA_CHANGED_EVENT, onChange); };
+  }, [refresh, pollMs]);
   return { ...s, refresh };
 }
 
@@ -61,15 +68,26 @@ export function usePublicReports(pollMs = 60000) {
 }
 
 export function useIncident(id: string) {
-  const [s, set] = useState<{ data: IncidentDetail | null; loading: boolean; error: string | null; notFound: boolean }>({ data: null, loading: true, error: null, notFound: false });
+  const [s, set] = useState<{ data: IncidentDetail | null; retired: RetiredNotice | null; loading: boolean; error: string | null; notFound: boolean }>({ data: null, retired: null, loading: true, error: null, notFound: false });
+  const [rev, setRev] = useState(0);
+  useEffect(() => {
+    const on = () => setRev(n => n + 1);
+    window.addEventListener(DATA_CHANGED_EVENT, on);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, on);
+  }, []);
   useEffect(() => {
     let alive = true;
-    set({ data: null, loading: true, error: null, notFound: false });
+    set({ data: null, retired: null, loading: true, error: null, notFound: false });
     request<IncidentDetail>(`/api/incidents/${encodeURIComponent(id)}`)
-      .then(d => alive && set({ data: d, loading: false, error: null, notFound: false }))
-      .catch(e => alive && set({ data: null, loading: false, error: errorText(e), notFound: (e as { status?: number }).status === 404 }));
+      .then(d => alive && set({ data: d, retired: null, loading: false, error: null, notFound: false }))
+      .catch(e => {
+        if (!alive) return;
+        const status = (e as { status?: number }).status;
+        if (status === 410) set({ data: null, retired: (e as { body?: RetiredNotice }).body ?? { incidentId: id, retired: true, history: [] }, loading: false, error: null, notFound: false });
+        else set({ data: null, retired: null, loading: false, error: errorText(e), notFound: status === 404 });
+      });
     return () => { alive = false; };
-  }, [id]);
+  }, [id, rev]);
   return s;
 }
 

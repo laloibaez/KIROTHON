@@ -159,9 +159,14 @@ export class AlertaNinoStack extends cdk.Stack {
     // ═══════════════════════════════════════════════════════════════════════
     // Cognito
     // ═══════════════════════════════════════════════════════════════════════
+    const citizenSignUp = (this.node.tryGetContext('citizenSignUp') ?? 'true') !== 'false';
+    const adminGroupName: string = this.node.tryGetContext('adminGroup') || 'trama-admin';
+    const authorityGroupName: string = this.node.tryGetContext('authorityGroup') || 'trama-autoridad';
+
     const userPool = new cognito.UserPool(this, 'AuthorityPool', {
       userPoolName: 'alertanino-authorities',
-      selfSignUpEnabled: false,
+      selfSignUpEnabled: citizenSignUp,
+      autoVerify: { email: true },
       signInAliases: { email: true },
       passwordPolicy: {
         minLength: 8,
@@ -180,6 +185,15 @@ export class AlertaNinoStack extends cdk.Stack {
       idTokenValidity:     cdk.Duration.hours(8),
     });
 
+    new cognito.CfnUserPoolGroup(this, 'TramaAdminGroup', {
+      userPoolId: userPool.userPoolId, groupName: adminGroupName,
+      description: 'Administración de Trama: edición directa, retiro y restauración de incidentes',
+    });
+    new cognito.CfnUserPoolGroup(this, 'TramaAuthorityGroup', {
+      userPoolId: userPool.userPoolId, groupName: authorityGroupName,
+      description: 'Autoridades: panel /autoridades',
+    });
+
     // ═══════════════════════════════════════════════════════════════════════
     // Lambda — configuración base compartida
     // ═══════════════════════════════════════════════════════════════════════
@@ -189,6 +203,8 @@ export class AlertaNinoStack extends cdk.Stack {
       ALERT_TOPIC_ARN:  alertTopic.topicArn,
       REGION:           'us-east-2',
       USE_BEDROCK:      this.node.tryGetContext('useBedrock') || 'false',
+      ADMIN_GROUP:      adminGroupName,
+      AUTHORITY_GROUP:  authorityGroupName,
     };
 
     const lambdaDefaults: lambdaNodejs.NodejsFunctionProps = {
@@ -428,6 +444,110 @@ export class AlertaNinoStack extends cdk.Stack {
       path:    '/api/incidents/{id}',
       methods: [apigateway.HttpMethod.GET],
       integration: new apigatewayIntegrations.HttpLambdaIntegration('GetIncidentInt', getIncidentFn),
+    });
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Trama — escrituras ciudadanas, verificación con IA y administración (Paso 9)
+    // ═══════════════════════════════════════════════════════════════════════
+    const requestsTable = new dynamodb.Table(this, 'IncidentRequestsTable', {
+      tableName:    'trama-incident-requests',
+      partitionKey: { name: 'requestId', type: dynamodb.AttributeType.STRING },
+      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
+    requestsTable.addGlobalSecondaryIndex({
+      indexName:    'owner-createdAt-index',
+      partitionKey: { name: 'ownerSub',  type: dynamodb.AttributeType.STRING },
+      sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
+      projectionType: dynamodb.ProjectionType.ALL,
+    });
+
+    // Modelo visual. Por defecto Amazon Nova Lite mediante el perfil de inferencia «us.».
+    // Cambiar con: cdk deploy -c visionModelId=<modelo o perfil>
+    const visionModelId: string = this.node.tryGetContext('visionModelId') || 'us.amazon.nova-lite-v1:0';
+    const baseModelId = visionModelId.replace(/^(us|eu|apac|global)\./, '');
+
+    const writesEnv: Record<string, string> = {
+      INCIDENTS_TABLE_NAME: incidentsTable.tableName,
+      REQUESTS_TABLE_NAME:  requestsTable.tableName,
+      PHOTOS_BUCKET:        photosBucket.bucketName,
+      ADMIN_GROUP:          adminGroupName,
+      REGION:               'us-east-2',
+    };
+    const writesFn = (id: string, name: string, entry: string, extra: Partial<lambdaNodejs.NodejsFunctionProps> = {}) =>
+      new lambdaNodejs.NodejsFunction(this, id, {
+        ...lambdaDefaults,
+        functionName: name,
+        entry: path.join(__dirname, `../lambda/handlers/${entry}.ts`),
+        environment: writesEnv,
+        ...extra,
+      });
+
+    // Verificación asíncrona con Bedrock: sin reintentos automáticos (la solicitud
+    // queda en «error» y el ciudadano puede reenviar con otro clientRequestId).
+    const verifyRequestFn = writesFn('VerifyIncidentRequest', 'trama-verifyIncidentRequest', 'verifyIncidentRequest', {
+      timeout: cdk.Duration.seconds(60),
+      memorySize: 512,
+      retryAttempts: 0,
+      environment: { ...writesEnv, VISION_MODEL_ID: visionModelId, BEDROCK_REGION: 'us-east-2' },
+    });
+    const createUploadFn   = writesFn('CreateUploadUrl', 'trama-createUploadUrl', 'createUploadUrl');
+    const createRequestFn  = writesFn('CreateIncidentRequest', 'trama-createIncidentRequest', 'createIncidentRequest', {
+      environment: { ...writesEnv, VERIFY_FUNCTION_NAME: verifyRequestFn.functionName },
+    });
+    const listRequestsFn   = writesFn('ListIncidentRequests', 'trama-listIncidentRequests', 'listIncidentRequests');
+    const getRequestFn     = writesFn('GetIncidentRequest', 'trama-getIncidentRequest', 'getIncidentRequest');
+    const adminListFn      = writesFn('AdminListIncidents', 'trama-adminListIncidents', 'adminListIncidents');
+    const adminUpdateFn    = writesFn('AdminUpdateIncident', 'trama-adminUpdateIncident', 'adminUpdateIncident');
+
+    // Permisos mínimos por función
+    photosBucket.grantPut(createUploadFn, 'requests/*');
+    requestsTable.grantReadWriteData(createRequestFn);
+    incidentsTable.grantReadData(createRequestFn);
+    verifyRequestFn.grantInvoke(createRequestFn);
+    requestsTable.grantReadData(listRequestsFn);
+    requestsTable.grantReadData(getRequestFn);
+    requestsTable.grantReadWriteData(verifyRequestFn);
+    incidentsTable.grantReadWriteData(verifyRequestFn);
+    photosBucket.grantRead(verifyRequestFn, 'requests/*');
+    incidentsTable.grantReadData(adminListFn);
+    incidentsTable.grantReadWriteData(adminUpdateFn);
+
+    verifyRequestFn.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['bedrock:InvokeModel'],
+      resources: [
+        `arn:aws:bedrock:*::foundation-model/${baseModelId}`,
+        `arn:aws:bedrock:${this.region}:${this.account}:inference-profile/${visionModelId}`,
+      ],
+    }));
+
+    // Rutas autenticadas: el autorizador JWT verifica el token de Cognito y las
+    // Lambdas obtienen usuario y grupo de sus claims. La administración se valida
+    // además en el servidor (grupo ADMIN_GROUP).
+    const authRoute = (p: string, method: apigateway.HttpMethod, id: string, fn: lambda.IFunction) =>
+      httpApi.addRoutes({
+        path: p, methods: [method], authorizer: jwtAuthorizer,
+        integration: new apigatewayIntegrations.HttpLambdaIntegration(id, fn),
+      });
+    authRoute('/api/uploads',                 apigateway.HttpMethod.POST,  'CreateUploadInt',   createUploadFn);
+    authRoute('/api/incident-requests',       apigateway.HttpMethod.POST,  'CreateRequestInt',  createRequestFn);
+    authRoute('/api/incident-requests',       apigateway.HttpMethod.GET,   'ListRequestsInt',   listRequestsFn);
+    authRoute('/api/incident-requests/{id}',  apigateway.HttpMethod.GET,   'GetRequestInt',     getRequestFn);
+    authRoute('/api/admin/incidents',         apigateway.HttpMethod.GET,   'AdminListInt',      adminListFn);
+    authRoute('/api/admin/incidents/{id}',    apigateway.HttpMethod.PATCH, 'AdminUpdateInt',    adminUpdateFn);
+
+    new cdk.CfnOutput(this, 'IncidentRequestsTableName', {
+      value: requestsTable.tableName,
+      description: 'DynamoDB table for citizen add/remove requests',
+    });
+    new cdk.CfnOutput(this, 'VisionModelId', {
+      value: visionModelId,
+      description: 'Bedrock model or inference profile used for photo verification',
+    });
+    new cdk.CfnOutput(this, 'AdminGroupName', {
+      value: adminGroupName,
+      description: 'Cognito group allowed to use /api/admin/*',
     });
 
     // ═══════════════════════════════════════════════════════════════════════

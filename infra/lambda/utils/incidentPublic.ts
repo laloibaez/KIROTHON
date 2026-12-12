@@ -175,3 +175,12 @@ export function toPublicDetail(item: Rec): Rec {
       : [],
   };
 }
+
+/** Cuerpo del HTTP 410 de un incidente retirado. */
+export function toRetiredNotice(item: Rec): Rec {
+  return {
+    ...pickStrings(item, ['incidentId', 'slug', 'title', 'retiredAt', 'retirementReason']),
+    retired: true,
+    history: arr(item.history, publicHistory),
+  };
+}

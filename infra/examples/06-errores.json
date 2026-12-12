@@ -1,0 +1,10 @@
+{
+  "_formato": "Todas las rutas de escritura responden errores como { \"error\": \"mensaje mostrable en español\", \"code\": \"CODIGO\" }",
+  "401": { "error": "Necesitas iniciar sesión.", "code": "UNAUTHENTICATED" },
+  "403": { "error": "Tu cuenta no tiene permisos de administración.", "code": "FORBIDDEN" },
+  "400_foto": { "error": "La foto no corresponde a esta solicitud. Pide una URL de carga con el mismo clientRequestId.", "code": "PHOTO_MISMATCH" },
+  "404_incidente": { "error": "El incidente indicado no existe.", "code": "INCIDENT_NOT_FOUND" },
+  "409_retirado": { "error": "El incidente ya está retirado.", "code": "ALREADY_RETIRED" },
+  "409_duplicado": { "error": "Ya existe una solicitud con ese clientRequestId y datos distintos. Usa un clientRequestId nuevo.", "code": "DUPLICATE_DIFFERENT_PAYLOAD" },
+  "409_version": { "error": "El incidente cambió mientras lo editabas. Recarga y vuelve a intentarlo.", "code": "VERSION_CONFLICT" }
+}

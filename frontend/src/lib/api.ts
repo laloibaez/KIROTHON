@@ -11,16 +11,17 @@ export class NetworkError extends Error {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); this.name = 'ApiError'; }
+  constructor(public status: number, message: string, public body?: Record<string, unknown>) { super(message); this.name = 'ApiError'; }
 }
 
-async function readError(res: Response): Promise<string> {
+async function readError(res: Response): Promise<{ message: string; body?: Record<string, unknown> }> {
   try {
-    const j = (await res.json()) as { error?: unknown; message?: unknown };
-    if (typeof j.error === 'string') return j.error;
-    if (typeof j.message === 'string') return j.message;
+    const j = (await res.json()) as Record<string, unknown>;
+    if (typeof j.error === 'string') return { message: j.error, body: j };
+    if (typeof j.message === 'string') return { message: j.message, body: j };
+    return { message: `El servidor respondió ${res.status}`, body: j };
   } catch { /* sin cuerpo JSON */ }
-  return `El servidor respondió ${res.status}`;
+  return { message: `El servidor respondió ${res.status}` };
 }
 
 export async function request<T>(path: string, init: RequestInit & { token?: string; timeoutMs?: number } = {}): Promise<T> {
@@ -36,7 +37,7 @@ export async function request<T>(path: string, init: RequestInit & { token?: str
     const msg = e instanceof Error && e.name === 'TimeoutError' ? 'El servidor no respondió a tiempo' : 'Sin conexión con el servidor';
     throw new NetworkError(msg);
   }
-  if (!res.ok) throw new ApiError(res.status, await readError(res));
+  if (!res.ok) { const e = await readError(res); throw new ApiError(res.status, e.message, e.body); }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 

@@ -168,8 +168,8 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
       <Card padding="none" className="overflow-hidden h-[32rem]">
         <MapView reports={asPublic} zoom={12} />
       </Card>
-      <div className="grid gap-3 content-start">
-        <ul className="grid gap-1 max-h-[18rem] overflow-y-auto" aria-label="Reportes">
+      <div className="grid gap-3 content-start min-w-0">
+        <ul className="grid gap-1 max-h-[18rem] overflow-y-auto min-w-0" aria-label="Reportes">
           {sorted.length === 0 && <li className="text-sm text-text-soft p-3">No hay reportes.</li>}
           {sorted.map(r => (
             <li key={r.reportId}>

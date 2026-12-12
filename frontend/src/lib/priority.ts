@@ -38,7 +38,9 @@ export function timeAgo(iso?: string | null): string {
   if (mins < 60) return `hace ${mins} min`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `hace ${hrs} h`;
-  return `hace ${Math.floor(hrs / 24)} d`;
+  const days = Math.floor(hrs / 24);
+  if (days <= 30) return `hace ${days} d`;
+  return new Date(t).toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatDateTime(iso?: string | null): string {

@@ -36,8 +36,8 @@ Trama reúne en una ficha por incidente los registros oficiales y los aportes de
 | Para quién | Qué hace |
 |---|---|
 | **Ciudadanos** | Consultan el mapa, las fichas y las alertas sin cuenta, y envían reportes con foto y ubicación. La foto se revisa en el servidor. |
-| **Autoridades** | Entran a un panel aparte, en `/autoridades` y con Cognito. Ven los reportes en tiempo real (WebSocket), los crean, los editan con historial y los marcan como atendidos, resueltos o descartados. |
-| **Administración** | En `/admin` (grupo `trama-admin`) corrige incidentes y alertas en vivo, envía alertas por zona y consulta los usuarios registrados. |
+| **Autoridades** (`trama-autoridad`) | Entran al panel único, en `/autoridades` y con Cognito. Ven los reportes en tiempo real (WebSocket), los crean, los editan con historial y los marcan como atendidos, resueltos o descartados. También tienen estadísticas, historial y puntos de ayuda. |
+| **Administración** (`trama-admin`) | Entra al mismo panel y ve todo: además corrige incidentes oficiales y alertas en vivo, envía avisos por zona y consulta los usuarios registrados. `/admin` redirige a `/autoridades`. |
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
@@ -52,7 +52,7 @@ Trama reúne en una ficha por incidente los registros oficiales y los aportes de
 | API pública | `https://adu07ah5y1.execute-api.us-east-2.amazonaws.com/api/incidents` |
 
 > [!NOTE]
-> **Acceso de demo al panel de autoridades** (`/autoridades`, también entra a `/admin`): correo `kirothon2026@gmail.com` · contraseña `Kirothon2026!`. Se crea con `.\deploy.ps1 -CrearUsuarioAutoridad`. Cambia la contraseña después de la presentación.
+> **Cuenta de demo del panel** (`/autoridades`): se crea con `.\deploy.ps1 -CrearUsuarioAutoridad` y queda **solo en el grupo `trama-autoridad`** (nunca `trama-admin`). La contraseña no está en el repositorio: pásala con `-AutoridadPassword` o el script genera una al azar y la muestra una sola vez. Para dar administración a una persona: `aws cognito-idp admin-add-user-to-group --user-pool-id <pool> --username <correo> --group-name trama-admin`.
 
 > [!TIP]
 > Si ves una versión anterior, abre una ventana privada o usa <kbd>Ctrl</kbd>+<kbd>F5</kbd>.
@@ -68,11 +68,11 @@ Ejemplos reales de respuesta en [`infra/examples/`](infra/examples/). Guion de 3
 | **Fotos en el panel** | Miniatura completa y visor en grande, al elegirla y en el detalle. Se sirven con URL firmada temporal: el bucket sigue privado. |
 | **Zonas del Perú** | Departamento → provincia → distrito (ubigeo INEI, 1.873 distritos). Cada reporte guarda su distrito, estimado por coordenadas. La misma lista se usa al reportar, al filtrar, en el perfil y en la administración. |
 | **Reportar incidente** | Un solo flujo con cámara o galería, tipo, descripción y lugar. Con sesión, además puede pedir la publicación verificada con IA en el mapa. |
-| **Alertas por zona** | La administración envía alertas (título, mensaje, nivel, zonas, imagen y vista previa). Llegan en tiempo real a quien tenga esa zona en su perfil y se ven en tarjetas. |
+| **Alertas por zona** | La administración envía **avisos** (título, mensaje, nivel, zonas, imagen y vista previa). Llegan en tiempo real a quien tenga esa zona en su perfil y se ven en tarjetas. |
 | **Perfil y cuenta** | Nombre, zona y foto guardados en el servidor (JPG, PNG o WebP, formato real comprobado). «Eliminar cuenta» pide escribir `CONFIRMAR`, borra la cuenta, el perfil y la foto, y deja los reportes sin autor. |
 | **Alertas en vivo de todo el Perú** | Sismos, lluvia pronosticada, eventos naturales, reportes COEN y prensa en `GET /api/live-alerts`. Alcance «Todo el Perú» o «Chiclayo y Lambayeque». La administración puede corregir o retirar una alerta (`PUT`/`DELETE /api/admin/live-alerts/{id}`). |
 | **Búsqueda de lugares** | En el mapa, el monitor y Alertas: escribe un distrito o ciudad y el mapa va hasta ahí y muestra lo que está a menos de 25 km. |
-| **Usuarios registrados** | Pestaña «Usuarios registrados» en `/admin`: total, conteo por rol, lista con nombre, correo, zona, rol, estado y fecha de alta, búsqueda y filtros por rol y por zona (`GET /api/admin/users`, solo `trama-admin`). |
+| **Usuarios registrados** | Sección «Usuarios registrados» del panel (`/autoridades/usuarios`): total, conteo por rol, lista con nombre, correo, zona, rol, estado y fecha de alta, búsqueda y filtros por rol y por zona (`GET /api/admin/users`, solo `trama-admin`). |
 | **Solo año en curso** | El cliente descarta registros de años anteriores y la ingesta cubre desde el 1 de septiembre del año actual (mínimo 90 días). `TRAMA_SINPAD_DAYS` la fija a mano. |
 | **Clima** | Panel con temperatura, 5 días y lectura de lluvia (Open-Meteo, pronóstico de modelo) con enlace al aviso oficial de SENAMHI. En Monitor y en Alertas. |
 | **Reporte con dos puntos** | B = lugar del incidente (editable en el minimapa) y A = punto aproximado (~110 m) desde donde se envió. A se redondea en el dispositivo, solo lo ve la autoridad y nunca sale en la API pública. |
@@ -286,10 +286,21 @@ Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, 
 
 ## 🛠️ 9b. Altas, retiros y administración
 
+**Un solo panel, permisos por grupo.** La interfaz oculta lo que no corresponde y el servidor vuelve a validar cada ruta (403 con mensaje claro).
+
+| Sección del panel | `trama-autoridad` | `trama-admin` |
+|---|:-:|:-:|
+| Reportes (ver, **crear reporte** = incidente, editar, descartar) | ✔ | ✔ |
+| Estadísticas, Historial, Puntos de ayuda | ✔ | ✔ |
+| Incidentes oficiales (editar, retirar, restaurar) | — | ✔ |
+| Alertas: en vivo (corregir o retirar) y **enviar aviso** por zona | — | ✔ |
+| Usuarios registrados | — | ✔ |
+
+
 | Función | Detalle |
 |---|---|
 | **Ciudadanía con cuenta** | «Solicitar retiro» desde la ficha. La foto se toma dentro de Trama, se sube a S3 con URL firmada y una IA de visión (Bedrock, `us.amazon.nova-lite-v1:0`) decide. Resultado en «Mis solicitudes» (`/mis-solicitudes`). Contrato completo en [`infra/examples/README.md`](infra/examples/README.md). |
-| **Administración** (`/admin`, grupo `trama-admin`) | Pestañas «Incidentes oficiales» (editar título y estado, retirar y restaurar, con historial y auditoría), «Alertas en vivo» (corregir o retirar) y «Usuarios». No usa foto ni IA. |
+| **Administración** (`/autoridades`, grupo `trama-admin`) | Secciones «Incidentes oficiales» (editar título y estado, retirar y restaurar, con historial y auditoría), «Alertas» (en vivo: corregir o retirar; y «Enviar aviso» por zona) y «Usuarios registrados». No usa foto ni IA. |
 | **Autoridades** (`/autoridades`) | Exige el grupo `trama-autoridad` (o `trama-admin`) además del JWT, porque el User Pool admite registro ciudadano. |
 | **Incidente retirado** | Responde **410** con motivo e historial; la app muestra «Incidente retirado». |
 
@@ -312,7 +323,7 @@ Sin `VITE_USER_POOL_ID` y `VITE_USER_POOL_CLIENT_ID` las cuentas quedan desactiv
 | **Contraste** | `node scripts/contrast.cjs` revisa las parejas de colores contra 4,5:1 y todas pasan. |
 | **Celular (menos de 768 px)** | Barra inferior con Mapa, Alertas, Reportar, Ayuda y Perfil. |
 | **PC** | Barra superior, monitor con mapa y lista, y ficha con línea de tiempo y botón Compartir. |
-| **Rutas** | `/`, `/mapa`, `/incidentes/:id`, `/reportar`, `/alertas`, `/prevencion`, `/ayuda`, `/perfil`, `/pendientes`, `/mis-solicitudes`, `/admin` y `/autoridades` (con `/estadisticas`, `/historial` y `/puntos`). |
+| **Rutas** | `/`, `/mapa`, `/incidentes/:id`, `/reportar`, `/alertas`, `/prevencion`, `/ayuda`, `/perfil`, `/pendientes`, `/mis-solicitudes` y `/autoridades` (con `/incidentes`, `/alertas`, `/usuarios`, `/estadisticas`, `/historial` y `/puntos`). `/admin` redirige a `/autoridades`. |
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
@@ -333,7 +344,7 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 | Tema | Detalle |
 |---|---|
 | **Público** | El mapa, las fichas (`/api/incidents`), las alertas en vivo y la versión reducida de `/reports`. Coordenadas a 3 decimales (unos 110 m). Sin descripción libre, autor, IP, identificador de dispositivo, clave de foto ni GPS exacto. |
-| **Privado (Cognito)** | El panel de autoridades y la administración. `GET` y `POST /authority/reports`, `PATCH /reports/{id}` y `/api/admin/*` responden 401 sin token y 403 sin el grupo. El WebSocket rechaza tokens vencidos o ausentes. |
+| **Privado (Cognito)** | El panel único (autoridades y administración). `GET` y `POST /authority/reports`, `PATCH /reports/{id}` y `/api/admin/*` responden 401 sin token y 403 sin el grupo. El WebSocket rechaza tokens vencidos o ausentes. |
 | **Fotos** | El navegador lee los metadatos de la foto original con `exifr` antes de comprimir, y comprime con `preserveExif` (sin esa opción la compresión borra el EXIF). El servidor revisa la fecha de toma, el software de edición, la diferencia entre fecha de modificación y de toma, la distancia del GPS al reporte y el hash. La copia en `public/` sale sin EXIF ni GPS; el original queda en `photos/`, privado. |
 | **Foto de perfil** | Se guarda en el servidor (`avatars/`, privado) y se muestra con URL firmada. Se borra al eliminar la cuenta. |
 | **Reportes descartados** | Se conservan para el personal, con historial, pero no salen en `GET /reports`. |

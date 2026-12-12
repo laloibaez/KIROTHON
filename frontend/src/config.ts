@@ -21,6 +21,8 @@ export function missingAuthorityEnv(): string[] {
 
 /** Grupo de Cognito con permisos de administración (solo decide qué opciones se muestran; el servidor lo vuelve a comprobar). */
 export const ADMIN_GROUP = import.meta.env.VITE_ADMIN_GROUP || 'trama-admin';
+/** Grupo de Cognito del personal de autoridades (reportes, estadísticas, historial y puntos de ayuda). */
+export const AUTHORITY_GROUP = import.meta.env.VITE_AUTHORITY_GROUP || 'trama-autoridad';
 export const COGNITO_REGION = import.meta.env.VITE_COGNITO_REGION || USER_POOL_ID.split('_')[0] || 'us-east-2';
 /** Solo para pruebas locales con un Cognito simulado. */
 export const COGNITO_ENDPOINT = import.meta.env.VITE_COGNITO_ENDPOINT || `https://cognito-idp.${COGNITO_REGION}.amazonaws.com/`;

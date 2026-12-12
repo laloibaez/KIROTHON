@@ -13,7 +13,7 @@ import { useZoneFilter, useZones, zoneView } from '../lib/zones';
 import { ReportRow } from '../components/ReportRow';
 import { isOnMap, reportState, STATE_LABEL } from '../lib/reportState';
 import { focusReport, useFocusReport } from '../lib/focus';
-import { useSession } from '../lib/session';
+import { useSession, isAdminRole } from '../lib/session';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { useSearch, matchAlert, matchIncident, searchView, isSearching } from '../hooks/useSearch';
 import { navigate } from '../router';
@@ -50,12 +50,12 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
   const scope = useScope();
   const search = useSearch();
   const live = useLiveAlerts();
-  const isAdmin = useSession()?.role === 'admin';
+  const isAdmin = isAdminRole(useSession()?.role);
   const zone = useZoneFilter();
   const zones = useZones();
   const view = searchView(search) ?? zoneView(zones, zone) ?? (scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW);
   const alerts = useMemo(() => (filter === 'all' || filter === 'live' ? live.items.filter(a => alertInScope(a, scope) && matchAlert(a, search)) : []), [live.items, scope, filter, search]);
-  const editAlert = isAdmin ? (a: LiveAlert) => navigate(`/admin?alerta=${encodeURIComponent(a.id)}`) : undefined;
+  const editAlert = isAdmin ? (a: LiveAlert) => navigate(`/autoridades/alertas?alerta=${encodeURIComponent(a.id)}`) : undefined;
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(p => setPos([p.coords.latitude, p.coords.longitude]), () => setPos(null), { timeout: 6000 });

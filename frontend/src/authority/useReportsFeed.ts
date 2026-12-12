@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { request, ApiError, errorText } from '../lib/api';
 import { WS_URL } from '../config';
-import { freshToken } from '../lib/auth';
+import { idToken } from './token';
 import type { AuthorityReport } from '../types';
 
 export type AReport = AuthorityReport & { photoUrl?: string | null };
@@ -33,7 +33,7 @@ export function mergeReports(prev: AReport[], next: AReport[]): AReport[] {
   return [...map.values()];
 }
 
-export function useReportsFeed(token: string, onUnauthorized: () => void) {
+export function useReportsFeed(onUnauthorized: () => void) {
   const [items, setItems] = useState<AReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -41,8 +41,6 @@ export function useReportsFeed(token: string, onUnauthorized: () => void) {
   const [status, setStatus] = useState<FeedStatus>(WS_URL ? 'connecting' : 'polling');
   const [fresh, setFresh] = useState<AReport | null>(null);
   const inflight = useRef<Promise<void> | null>(null);
-  const tokenRef = useRef(token);
-  tokenRef.current = token;
   const unauthorized = useRef(onUnauthorized);
   unauthorized.current = onUnauthorized;
   const known = useRef<Set<string>>(new Set());
@@ -53,8 +51,7 @@ export function useReportsFeed(token: string, onUnauthorized: () => void) {
     if (manual) setLoading(true);
     const run = (async () => {
       try {
-        const tk = await freshToken(tokenRef.current);   // renueva el token vencido (Cognito)
-        if (!tk) { unauthorized.current(); return; }
+        const tk = await idToken();   // renueva el token vencido; 401 si la sesión venció
         const all: AReport[] = [];
         let next: string | null = null;
         for (let i = 0; i < 5; i++) {
@@ -70,7 +67,7 @@ export function useReportsFeed(token: string, onUnauthorized: () => void) {
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) { unauthorized.current(); return; }
         setError(e instanceof ApiError && e.status === 403
-          ? 'Tu cuenta no tiene permisos para ver los reportes del panel.'
+          ? 'Tu cuenta no tiene permiso para ver los reportes. Pide acceso a un administrador.'
           : `No se pudieron cargar los reportes: ${errorText(e)}`);
       } finally {
         setLoading(false);
@@ -105,9 +102,9 @@ export function useReportsFeed(token: string, onUnauthorized: () => void) {
       if (closed) return;
       setStatus(attempt === 0 ? 'connecting' : 'reconnecting');
       // Cada conexión usa un token vigente: si el guardado venció, Cognito lo renueva antes de abrir el socket.
-      const tk = await freshToken(tokenRef.current);
+      let tk: string;
+      try { tk = await idToken(); } catch { if (!closed) unauthorized.current(); return; }
       if (closed) return;
-      if (!tk) { unauthorized.current(); return; }
       try { ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(tk)}`); } catch { schedule(); return; }
       ws.onopen = () => {
         attempt = 0;

@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { IconChip } from './IconChip';
 import { inputCls } from './Field';
 import { ACCOUNTS_ENABLED } from '../config';
-import { AuthError, signIn, signUp, confirmSignUp, resendCode, signOut, useSession } from '../lib/session';
+import { AuthError, signIn, signUp, confirmSignUp, resendCode, signOut, useSession, isStaff } from '../lib/session';
 import { navigate } from '../router';
 
 interface Props {
@@ -48,7 +48,7 @@ export default function SessionModal({ onClose, purpose, onSignedIn }: Props) {
         <div className="flex flex-col items-center gap-2 text-center">
           <IconChip size="lg">{session ? <UserRound size={28} /> : <Mail size={28} />}</IconChip>
           {session ? (
-            <p className="text-sm text-text-soft leading-snug">Sesión iniciada como <strong className="text-text">{session.user}</strong><br />{session.role === 'admin' ? 'Administración' : 'Ciudadano'}</p>
+            <p className="text-sm text-text-soft leading-snug">Sesión iniciada como <strong className="text-text">{session.user}</strong><br />{session.role === 'admin' ? 'Administración' : session.role === 'authority' ? 'Autoridad' : 'Ciudadano'}</p>
           ) : (
             <p className="text-sm text-text-soft leading-snug">{purpose ?? 'Inicia sesión para elegir tu zona y recibir en tiempo real las alertas de las autoridades. Consultar el mapa y reportar un incidente no requiere cuenta.'}</p>
           )}
@@ -57,7 +57,7 @@ export default function SessionModal({ onClose, purpose, onSignedIn }: Props) {
           <div className="grid gap-2">
             {onSignedIn && <Button size="lg" fullWidth onClick={onSignedIn}>Continuar</Button>}
             <Button variant="secondary" fullWidth onClick={() => go('/mis-solicitudes')}><ListChecks size={16} aria-hidden="true" />Mis solicitudes</Button>
-            {session.role === 'admin' && <Button variant="secondary" fullWidth onClick={() => go('/admin')}><ShieldCheck size={16} aria-hidden="true" />Administración</Button>}
+            {isStaff(session.role) && <Button variant="secondary" fullWidth onClick={() => go('/autoridades')}><ShieldCheck size={16} aria-hidden="true" />Panel {session.role === 'admin' ? 'de administración' : 'de autoridades'}</Button>}
             <Button variant="ghost" fullWidth onClick={() => { signOut(); onClose(); }}><LogOut size={16} aria-hidden="true" />Cerrar sesión</Button>
           </div>
         ) : ACCOUNTS_ENABLED ? (

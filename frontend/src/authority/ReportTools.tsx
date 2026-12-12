@@ -13,7 +13,7 @@ import { Button } from '../components/Button';
 import { SheetModal } from '../components/SheetModal';
 import { inputCls } from '../components/Field';
 import { request, ApiError, errorText } from '../lib/api';
-import { freshToken } from '../lib/auth';
+import { idToken } from './token';
 import { readPhotoMeta, DeclaredPhotoMeta } from '../lib/photoMeta';
 import { formatDateTime } from '../lib/priority';
 import { LAMBAYEQUE } from '../components/MapView';
@@ -87,7 +87,7 @@ export function HistoryList({ r }: { r: AReport }) {
 }
 
 // ── Editar ───────────────────────────────────────────────────────────────────
-export function EditForm({ r, token, onSaved, onCancel, onLogout }: { r: AReport; token: string; onSaved: (r: AReport) => void; onCancel: () => void; onLogout: () => void }) {
+export function EditForm({ r, onSaved, onCancel, onLogout }: { r: AReport; onSaved: (r: AReport) => void; onCancel: () => void; onLogout: () => void }) {
   const [status, setStatus] = useState<ReportStatus>(r.status === 'new' ? 'classified' : r.status);
   const [type, setType] = useState<ReportType | ''>(r.type ?? '');
   const [urgency, setUrgency] = useState<number>(r.urgency ?? 3);
@@ -107,7 +107,7 @@ export function EditForm({ r, token, onSaved, onCancel, onLogout }: { r: AReport
     setBusy(true); setErr('');
     try {
       const updated = await request<AReport>(`/reports/${encodeURIComponent(r.reportId)}`, {
-        method: 'PATCH', token: (await freshToken(token)) ?? token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        method: 'PATCH', token: await idToken(), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       onSaved(updated);
     } catch (e) {
@@ -163,7 +163,7 @@ const pinIcon = L.divIcon({ className: '', html: '<div class="trama-marker high"
 function ClickToMove({ onMove }: { onMove: (p: [number, number]) => void }) { useMapEvents({ click: e => onMove([e.latlng.lat, e.latlng.lng]) }); return null; }
 function Recenter({ to }: { to: [number, number] }) { const m = useMap(); useEffect(() => { m.setView(to, m.getZoom()); }, [to, m]); return null; }
 
-export function CreateReportModal({ token, onClose, onCreated, onLogout }: { token: string; onClose: () => void; onCreated: (r: AReport) => void; onLogout: () => void }) {
+export function CreateReportModal({ onClose, onCreated, onLogout }: { onClose: () => void; onCreated: (r: AReport) => void; onLogout: () => void }) {
   const [type, setType] = useState<ReportType>('inundacion');
   const [urgency, setUrgency] = useState(3);
   const [description, setDescription] = useState('');
@@ -207,7 +207,7 @@ export function CreateReportModal({ token, onClose, onCreated, onLogout }: { tok
     if (!valid || busy) return;
     setBusy(true); setErr('');
     try {
-      const tk = (await freshToken(token)) ?? token;
+      const tk = await idToken();
       let photoKey: string | null = null;
       if (photo) {
         setPhase('Subiendo la foto…');

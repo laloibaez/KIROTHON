@@ -14,7 +14,6 @@ import { Toast } from './components/Toast';
 import { useAdminAlerts } from './lib/alerts';
 import { inZone, useZoneFilter } from './lib/zones';
 import MyRequests from './pages/MyRequests';
-import Admin from './pages/Admin';
 import SessionModal from './components/SessionModal';
 import { useSession } from './lib/session';
 import Prevention from './pages/Prevention';
@@ -38,6 +37,13 @@ function usePendingCount() {
 
 export default function App() {
   const path = usePath();
+  // /admin ya no existe: es el mismo panel. Se conserva ?alerta=<id> para abrir la alerta a corregir.
+  useEffect(() => {
+    if (path !== '/admin' && !path.startsWith('/admin/')) return;
+    const alerta = new URLSearchParams(window.location.search).get('alerta');
+    navigate(alerta ? `/autoridades/alertas?alerta=${encodeURIComponent(alerta)}` : '/autoridades', { replace: true });
+  }, [path]);
+  if (path === '/admin' || path.startsWith('/admin/')) return null;
   if (path === '/autoridades' || path.startsWith('/autoridades/')) {
     return (
       <Suspense fallback={<p className="p-6 text-sm text-text-soft" role="status">Cargando…</p>}>
@@ -107,8 +113,6 @@ function CitizenApp({ path }: { path: string }) {
     tab = 'perfil'; content = <ProfilePage pending={pending.n} onPending={() => navigate('/pendientes')} onAccount={() => setGate('account')} />;
   } else if (path === '/mis-solicitudes') {
     tab = 'perfil'; content = <MyRequests onBack={() => navigate('/perfil')} onOpenIncident={id => navigate(`/incidentes/${encodeURIComponent(id)}`)} />;
-  } else if (path === '/admin') {
-    tab = 'perfil'; content = <Admin onBack={() => navigate('/perfil')} onOpen={id => navigate(`/incidentes/${encodeURIComponent(id)}`)} />;
   } else if (path === '/pendientes') {
     tab = 'perfil'; content = <PendingPage onBack={() => navigate('/perfil')} onChanged={pending.refresh} />;
   } else {

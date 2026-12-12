@@ -1,14 +1,18 @@
 /**
- * Sesión de ciudadanos y administración (Cognito, flujo USER_PASSWORD_AUTH del cliente web).
+ * ÚNICA sesión de la app: ciudadanos, autoridades y administración (Cognito, flujo USER_PASSWORD_AUTH).
  * El rol sale del token solo para mostrar u ocultar opciones; el servidor lo comprueba en cada ruta.
- * Tokens en sessionStorage. El panel /autoridades usa su propia sesión (lib/auth.ts).
+ * Tokens en sessionStorage. El panel /autoridades (y /admin, que redirige ahí) usa esta misma sesión.
  */
 import { useSyncExternalStore } from 'react';
-import { ACCOUNTS_ENABLED, ADMIN_GROUP, COGNITO_ENDPOINT, USER_POOL_CLIENT_ID } from '../config';
+import { ACCOUNTS_ENABLED, ADMIN_GROUP, AUTHORITY_GROUP, COGNITO_ENDPOINT, USER_POOL_CLIENT_ID } from '../config';
 
 const STORE_KEY = 'trama.session.v1';
 
-export type Role = 'citizen' | 'admin';
+export type Role = 'citizen' | 'authority' | 'admin';
+
+/** Permisos de la interfaz (el servidor vuelve a comprobarlos en cada ruta). */
+export const isStaff = (role?: Role): boolean => role === 'authority' || role === 'admin';
+export const isAdminRole = (role?: Role): boolean => role === 'admin';
 export interface Session { user: string; role: Role }
 interface Tokens { access: string; id: string; refresh?: string; exp: number; user: string; role: Role }
 
@@ -91,7 +95,7 @@ function tokensFrom(result: Json, prevRefresh?: string): Tokens {
   const groups = Array.isArray(raw) ? raw.map(String) : [];
   const exp = Number(ac.exp ?? 0) * 1000 || Date.now() + Number(result.ExpiresIn ?? 3600) * 1000;
   return { access, id, refresh: (result.RefreshToken as string | undefined) ?? prevRefresh, exp,
-    user: String(claims.email ?? claims['cognito:username'] ?? 'cuenta'), role: groups.includes(ADMIN_GROUP) ? 'admin' : 'citizen' };
+    user: String(claims.email ?? claims['cognito:username'] ?? 'cuenta'), role: groups.includes(ADMIN_GROUP) ? 'admin' : groups.includes(AUTHORITY_GROUP) ? 'authority' : 'citizen' };
 }
 
 export async function signIn(user: string, password: string): Promise<Session> {

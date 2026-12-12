@@ -11,7 +11,7 @@ import { Toast } from '../components/Toast';
 import { Field, inputCls } from '../components/Field';
 import { ZoneSelect } from '../components/ZoneSelect';
 import { ACCOUNTS_ENABLED } from '../config';
-import { signOut, useSession } from '../lib/session';
+import { signOut, useSession, isStaff } from '../lib/session';
 import { authed, checkImage, putToStorage } from '../lib/authedApi';
 import { errorText } from '../lib/api';
 import { clearProfile, saveProfile, useProfile } from '../lib/profile';
@@ -58,7 +58,7 @@ export function ProfilePage({ pending, onPending, onAccount }: { pending: number
           <Card>
             <div className="grid gap-2 sm:grid-cols-2">
               <Button variant="secondary" onClick={() => navigate('/mis-solicitudes')}><ListChecks size={16} aria-hidden="true" />Mis solicitudes de retiro</Button>
-              {session.role === 'admin' && <Button variant="secondary" onClick={() => navigate('/admin')}><ShieldCheck size={16} aria-hidden="true" />Administración</Button>}
+              {isStaff(session.role) && <Button variant="secondary" onClick={() => navigate('/autoridades')}><ShieldCheck size={16} aria-hidden="true" />Panel de {session.role === 'admin' ? 'administración' : 'autoridades'}</Button>}
               <Button variant="ghost" onClick={() => { signOut(); clearProfile(); navigate('/'); }}><LogOut size={16} aria-hidden="true" />Cerrar sesión</Button>
             </div>
           </Card>

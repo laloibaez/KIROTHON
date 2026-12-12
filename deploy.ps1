@@ -15,7 +15,7 @@ param(
     [string]$AlertEmail = 'kirothon2026@gmail.com',
     [string]$BudgetEmail = 'kirothon2026@gmail.com',
     [string]$AutoridadEmail = 'kirothon2026@gmail.com',
-    [string]$AutoridadPassword = 'Kirothon2026!',
+    [string]$AutoridadPassword = '',
     [switch]$SoloVerificar,
     [switch]$Si,
     [switch]$CargarSana,
@@ -133,18 +133,24 @@ if ($CargarSana) {
 if ($CrearUsuarioAutoridad) {
     Paso 'Usuario de autoridades'
     $email = $AutoridadEmail
+    # Sin contraseña por defecto: o la pasas con -AutoridadPassword, o se genera una al azar y se muestra una sola vez.
     $plain = $AutoridadPassword
+    $generada = $false
+    if (-not $plain) {
+        $plain = 'A' + [guid]::NewGuid().ToString('N').Substring(0, 14) + 'z7!'
+        $generada = $true
+    }
     $temp = 'T' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '9!'
     $existe = aws cognito-idp admin-get-user --region $Region --user-pool-id $o.UserPoolId --username $email 2>$null
     if (-not $existe) {
         Run aws @('cognito-idp', 'admin-create-user', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--user-attributes', "Name=email,Value=$email", 'Name=email_verified,Value=true', '--temporary-password', $temp, '--message-action', 'SUPPRESS', '--output', 'text')
     }
     Run aws @('cognito-idp', 'admin-set-user-password', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--password', $plain, '--permanent')
-    foreach ($g in 'trama-autoridad', 'trama-admin') {
-        Run aws @('cognito-idp', 'admin-add-user-to-group', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--group-name', $g)
-    }
+    # La cuenta de demo es SOLO de autoridad. trama-admin se asigna a mano a personas concretas.
+    Run aws @('cognito-idp', 'admin-add-user-to-group', '--region', $Region, '--user-pool-id', $o.UserPoolId, '--username', $email, '--group-name', 'trama-autoridad')
+    Ok "Usuario creado: $email (grupo trama-autoridad)"
+    if ($generada) { Write-Host "  Contraseña generada (se muestra solo ahora, guárdala): $plain" -ForegroundColor Yellow }
     $plain = $null
-    Ok "Usuario creado: $email"
 }
 
 Write-Host ""

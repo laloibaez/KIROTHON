@@ -12,7 +12,7 @@ import { LiveAlertList, LiveSourcesStrip } from '../components/LiveAlertsPanel';
 import { useLiveAlerts } from '../lib/liveFeeds';
 import { useScope, alertInScope, incidentInScope } from '../hooks/useScope';
 import { useZoneFilter, setZoneFilter, useZones, zoneView } from '../lib/zones';
-import { useSession } from '../lib/session';
+import { useSession, isAdminRole } from '../lib/session';
 import { navigate } from '../router';
 import { StatCard } from '../components/StatCard';
 import { FilterChips, Chip } from '../components/FilterChips';
@@ -51,12 +51,12 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
   const scope = useScope();
   const zone = useZoneFilter();
   const search = useSearch();
-  const isAdmin = useSession()?.role === 'admin';
+  const isAdmin = isAdminRole(useSession()?.role);
   const live = useLiveAlerts();
   const alerts = useMemo(() => live.items.filter(a => alertInScope(a, scope) && matchAlert(a, search)), [live.items, scope, search]);
   const zones = useZones();
   const view = searchView(search) ?? zoneView(zones, zone) ?? (scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW);
-  const editAlert = isAdmin ? (a: LiveAlert) => navigate(`/admin?alerta=${encodeURIComponent(a.id)}`) : undefined;
+  const editAlert = isAdmin ? (a: LiveAlert) => navigate(`/autoridades/alertas?alerta=${encodeURIComponent(a.id)}`) : undefined;
   const pickAlert = (a: LiveAlert) => { setSelAlert(a.id); setSelId(null); setSelRep(null); };
 
   const sorted = useMemo(() => incidents.filter(i => incidentInScope(i, scope) && matchIncident(i, search)).sort((a, b) => {
@@ -152,7 +152,7 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
                 <h2 className="text-sm font-semibold text-text">Alertas en vivo</h2>
                 <p className="text-xs text-text-soft">Lo que reportan USGS, NASA, IGP, COEN, prensa y pronóstico de lluvia, tal como llega. {isAdmin ? 'Como administrador puedes corregir cualquier alerta.' : 'La administración corrige los datos erróneos.'}</p>
                 <LiveAlertList alerts={alerts} selectedId={selAlert} onSelect={pickAlert} onEdit={editAlert} loading={live.loading} />
-                {isAdmin && <Button variant="secondary" onClick={() => navigate('/admin')}><ShieldCheck size={14} aria-hidden="true" />Administrar alertas</Button>}
+                {isAdmin && <Button variant="secondary" onClick={() => navigate('/autoridades/alertas')}><ShieldCheck size={14} aria-hidden="true" />Administrar alertas</Button>}
               </div>
             )}
             {tab === 'incidentes' && (

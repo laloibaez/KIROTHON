@@ -1,18 +1,24 @@
 /**
- * Panel de autoridades — módulo SEPARADO (carga diferida en /autoridades).
- * No hay enlace desde la app ciudadana. noindex. Login Cognito; sin modo demo.
+ * Panel ÚNICO de autoridades y administración (carga diferida en /autoridades; /admin redirige aquí).
+ * Un solo inicio de sesión (lib/session.ts) y un solo menú: lateral en PC, desplegable en celular.
+ * Qué ve cada cuenta lo decide su grupo de Cognito (access.ts); el servidor valida cada ruta.
+ *  - «Crear reporte» (pestaña Reportes) crea un INCIDENTE reportado por el personal.
+ *  - «Enviar aviso» (pestaña Alertas) crea una ALERTA para la gente de una o varias zonas.
+ * No hay enlace desde la app ciudadana salvo para cuentas del personal. noindex.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route, AlertTriangle, Wifi, WifiOff, MapPin, Pencil, History as HistoryIcon, FilePlus2, Ban } from 'lucide-react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route, AlertTriangle, Wifi, WifiOff, MapPin, Pencil, History as HistoryIcon, FilePlus2, Ban, Menu, X, Lock } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { Toast } from '../components/Toast';
-import { TopBar } from '../components/TopBar';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { EnvErrorScreen } from '../components/EnvErrorScreen';
+import { EmptyState } from '../components/EmptyState';
+import { PageHeader } from '../components/PageHeader';
+import { IconChip } from '../components/IconChip';
 import { MapView, LAMBAYEQUE_VIEW } from '../components/MapView';
 import { TwoPointMap } from '../components/TwoPointMap';
 import { StatCard } from '../components/StatCard';
@@ -21,7 +27,7 @@ import { inZone, useZones, zoneView } from '../lib/zones';
 import { FilterChips, Chip } from '../components/FilterChips';
 import { isCurrentYear } from '../lib/season';
 import { missingAuthorityEnv } from '../config';
-import { signIn, readToken, saveToken, freshToken, signOut } from '../lib/auth';
+import { signIn, signOut, useSession, isStaff, Session } from '../lib/session';
 import { request, ApiError, errorText } from '../lib/api';
 import { reportPriority, timeAgo, formatDateTime, distanceMeters } from '../lib/priority';
 import { reportConfidence, evaluationLabel } from '../lib/confidence';
@@ -29,8 +35,12 @@ import { SAMPLE_HELP_POINTS, HelpPoint } from '../lib/sampleData';
 import { navigate, usePath } from '../router';
 import { useReportsFeed, AReport, FeedStatus } from './useReportsFeed';
 import { CreateReportModal, EditForm, HistoryList, PhotoThumb } from './ReportTools';
-import { AuthorityReport, ReportStatus, ReportType, TYPE_LABELS, REPORT_STATUS_LABELS, PHOTO_STATUS_LABELS, PublicReport } from '../types';
-
+import { idToken } from './token';
+import { SECTIONS, Section, ROLE_LABEL, canSee, sectionFor } from './access';
+import OfficialIncidents from './OfficialIncidents';
+import AlertsSection from './AlertsSection';
+import AdminUsers from './AdminUsers';
+import { ReportStatus, ReportType, TYPE_LABELS, REPORT_STATUS_LABELS, PHOTO_STATUS_LABELS, PublicReport } from '../types';
 
 function useNoIndex() {
   useEffect(() => {
@@ -46,31 +56,39 @@ function useNoIndex() {
 export default function AuthorityApp() {
   useNoIndex();
   const missing = missingAuthorityEnv();
-  const [token, setTokenState] = useState<string | null>(readToken);
-  const setToken = (t: string | null) => { if (t) saveToken(t); else signOut(); setTokenState(t); };
+  const session = useSession();
   if (missing.length) return <EnvErrorScreen missing={missing} />;
-  if (!token) return <Login onToken={setToken} />;
-  return <Panel token={token} onLogout={() => setToken(null)} />;
+  if (!session) return <Login />;
+  // Cuenta ciudadana: mensaje claro, nunca una pantalla vacía.
+  if (!isStaff(session.role)) return <NoAccess session={session} />;
+  return <Panel session={session} />;
 }
 
-function Login({ onToken }: { onToken: (t: string) => void }) {
+const AuthShell = ({ children }: { children: React.ReactNode }) => (
+  <div className="min-h-[100dvh] flex flex-col items-center justify-center px-4 bg-gradient-hero hero-weave">
+    <div className="absolute top-3 right-3"><ThemeToggle compact /></div>
+    <Logo size="lg" tone="hero" className="mb-6 animate-fade-up" />
+    {children}
+  </div>
+);
+
+/** Único inicio de sesión: sirve para autoridades y administración. */
+function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(''); setBusy(true);
-    try { onToken(await signIn(email.trim(), password)); } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    try { await signIn(email.trim(), password); } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   };
   const field = 'w-full rounded-card border border-border bg-card text-text px-3 min-h-touch text-sm';
   return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center px-4 bg-gradient-hero hero-weave">
-      <div className="absolute top-3 right-3"><ThemeToggle compact /></div>
-      <Logo size="lg" tone="hero" className="mb-6 animate-fade-up" />
+    <AuthShell>
       <Card padding="lg" className="w-full max-w-sm shadow-card-hover animate-fade-up">
         <h1 className="text-xl font-bold mb-1 text-text">Acceso de autoridades</h1>
-        <p className="text-sm mb-4 text-text-soft">Solo personal autorizado.</p>
+        <p className="text-sm mb-4 text-text-soft">Solo personal autorizado. Las cuentas de administración entran aquí también.</p>
         <form onSubmit={submit} className="grid gap-3">
           <label className="grid gap-1 text-sm text-text">Correo electrónico
             <input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} className={field} disabled={busy} />
@@ -83,16 +101,35 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
         </form>
         <button onClick={() => navigate('/')} className="mt-3 flex items-center gap-1 text-sm min-h-touch text-text-soft"><ArrowLeft size={14} aria-hidden="true" />Ir a Trama</button>
       </Card>
-    </div>
+    </AuthShell>
   );
 }
 
-const NAV = [
-  { id: 'reportes', label: 'Reportes', href: '/autoridades' },
-  { id: 'estadisticas', label: 'Estadísticas', href: '/autoridades/estadisticas' },
-  { id: 'historial', label: 'Historial', href: '/autoridades/historial' },
-  { id: 'puntos', label: 'Puntos de ayuda', href: '/autoridades/puntos' },
-];
+/** Cuenta sin grupo de personal (p. ej. ciudadana) que entra a /autoridades. */
+function NoAccess({ session }: { session: Session }) {
+  return (
+    <AuthShell>
+      <Card padding="lg" className="w-full max-w-sm shadow-card-hover animate-fade-up grid gap-3 text-center justify-items-center" >
+        <IconChip size="lg" tone="amber"><Lock size={22} /></IconChip>
+        <h1 className="text-lg font-bold text-text">Esta cuenta no tiene acceso al panel</h1>
+        <p role="alert" className="text-sm text-text-soft">La cuenta <strong className="text-text break-all">{session.user}</strong> es {ROLE_LABEL[session.role].toLowerCase()}. El panel es solo para autoridades y administración. Si debería entrar, pide a un administrador que te asigne el grupo.</p>
+        <div className="grid gap-2 w-full">
+          <Button fullWidth onClick={signOut}><LogOut size={16} aria-hidden="true" />Salir y usar otra cuenta</Button>
+          <Button variant="ghost" fullWidth onClick={() => navigate('/')}>Ir a Trama</Button>
+        </div>
+      </Card>
+    </AuthShell>
+  );
+}
+
+/** Sección existente pero sin permiso para esta cuenta (llegó por enlace o teclado). */
+function NoPermission({ section }: { section: Section }) {
+  return (
+    <div className="max-w-xl mx-auto"><EmptyState icon={<Lock size={26} />} title={`Sin permiso para «${section.label}»`}
+      text="Tu cuenta es de autoridad: esta sección es solo para administración. Si la necesitas, pide a un administrador que te dé acceso."
+      action={<Button variant="secondary" onClick={() => navigate('/autoridades')}>Ir a Reportes</Button>} /></div>
+  );
+}
 
 const STATUS_TEXT: Record<FeedStatus, string> = { live: 'En vivo', connecting: 'Conectando…', reconnecting: 'Reconectando…', polling: 'Actualización cada 15 s' };
 function LiveStatus({ status }: { status: FeedStatus }) {
@@ -104,36 +141,118 @@ function LiveStatus({ status }: { status: FeedStatus }) {
   );
 }
 
-function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
+/** Menú: lista de secciones + cuenta. Se usa en la barra lateral (PC) y en el cajón (celular). */
+function NavList({ items, active, session, onGo }: { items: Section[]; active: string; session: Session; onGo: (href: string) => void }) {
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      <nav aria-label="Secciones del panel" className="flex-1 min-h-0 overflow-y-auto p-3 grid gap-1 content-start">
+        {items.map(s => {
+          const on = s.id === active;
+          return (
+            <button key={s.id} onClick={() => onGo(s.href)} aria-current={on ? 'page' : undefined}
+              className={`flex items-center gap-3 px-3 min-h-touch rounded-card text-sm font-semibold text-left transition-colors duration-fast ${on ? 'text-primary bg-primary-soft' : 'text-text-soft hover:text-text hover:bg-bg'}`}>
+              <s.Icon size={18} aria-hidden="true" className="shrink-0" /><span className="truncate">{s.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <div className="shrink-0 border-t border-border p-3 grid gap-2">
+        <div className="min-w-0 px-1">
+          <p className="text-xs font-semibold text-text truncate" title={session.user}>{session.user}</p>
+          <Badge variant={session.role === 'admin' ? 'primary' : 'amber'}>{ROLE_LABEL[session.role]}</Badge>
+        </div>
+        <div className="flex items-center justify-between gap-2"><ThemeToggle compact /></div>
+        <Button variant="ghost" size="sm" fullWidth onClick={() => onGo('/')}><ArrowLeft size={14} aria-hidden="true" />Ir a Trama</Button>
+        <Button variant="secondary" size="sm" fullWidth onClick={signOut}><LogOut size={14} aria-hidden="true" />Salir</Button>
+      </div>
+    </div>
+  );
+}
+
+function Panel({ session }: { session: Session }) {
   const path = usePath();
-  const view = path.split('/')[2] || 'reportes';
-  const { items, setItems, loading, error, updatedAt, status, fresh, clearFresh, refresh } = useReportsFeed(token, onLogout);
+  const segment = path.split('/')[2] ?? '';
+  const section = sectionFor(segment);
+  const items = useMemo(() => SECTIONS.filter(s => canSee(s, session.role)), [session.role]);
+  const [drawer, setDrawer] = useState(false);
+  const onLogout = signOut;
+  const { items: reports, setItems, loading, error, updatedAt, status, fresh, clearFresh, refresh } = useReportsFeed(onLogout);
+
+  // Dirección desconocida → Reportes. El cajón se cierra al navegar y con Escape.
+  useEffect(() => { if (!section) navigate('/autoridades', { replace: true }); }, [section]);
+  useEffect(() => { setDrawer(false); }, [path]);
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawer]);
+  if (!section) return null;
+
+  const allowed = canSee(section, session.role);
+  const usesReports = section.id === 'reportes' || section.id === 'estadisticas' || section.id === 'historial';
+  const go = (href: string) => { setDrawer(false); navigate(href); };
+
+  let body: JSX.Element;
+  if (!allowed) body = <NoPermission section={section} />;
+  else if (section.id === 'reportes') body = <Reports items={reports} setItems={setItems} onLogout={onLogout} fresh={fresh} clearFresh={clearFresh} loadError={error} loading={loading} status={status} updatedAt={updatedAt} onRefresh={() => { void refresh(true); }} />;
+  else if (section.id === 'incidentes') body = <OfficialIncidents onOpen={id => navigate(`/incidentes/${encodeURIComponent(id)}`)} />;
+  else if (section.id === 'alertas') body = <AlertsSection />;
+  else if (section.id === 'usuarios') body = <AdminUsers />;
+  else if (section.id === 'estadisticas') body = <Stats items={reports} />;
+  else if (section.id === 'historial') body = <History items={reports} />;
+  else body = <HelpManage />;
 
   return (
-    <div className="min-h-[100dvh] flex flex-col">
-      <TopBar nav={NAV} active={view} onNavigate={navigate} homeHref="/autoridades" subtitle="Autoridades"
-        actions={<Button variant="ghost" size="sm" onClick={onLogout}><LogOut size={14} aria-hidden="true" />Salir</Button>} />
-      <main className={`flex-1 min-w-0 w-full ${view === 'reportes' ? '' : 'max-w-7xl mx-auto px-4 md:px-6 py-5'}`}>
-        {view !== 'reportes' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-text-soft">
-              <LiveStatus status={status} />
-              <span>Actualizado: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {items.length} reportes</span>
+    <div className="min-h-[100dvh] lg:flex">
+      {/* PC: menú lateral fijo */}
+      <aside aria-label="Menú del panel" className="hidden lg:flex flex-col w-60 shrink-0 sticky top-0 h-[100dvh] surface-glass border-r border-border">
+        <button onClick={() => go('/autoridades')} aria-label="Ir al inicio del panel" className="shrink-0 min-h-touch flex items-center gap-3 px-4 py-3 border-b border-border">
+          <Logo size="md" /><span className="text-sm text-text-soft border-l border-border pl-3">Panel</span>
+        </button>
+        <NavList items={items} active={section.id} session={session} onGo={go} />
+      </aside>
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Celular: barra con botón de menú */}
+        <header className="lg:hidden sticky top-0 z-nav surface-glass flex items-center gap-3 px-3 py-2 border-b border-border">
+          <button onClick={() => setDrawer(true)} aria-label="Abrir menú" aria-expanded={drawer} aria-controls="menu-panel" className="min-h-touch min-w-touch flex items-center justify-center rounded-card text-text hover:bg-bg"><Menu size={22} aria-hidden="true" /></button>
+          <Logo size="md" />
+          <span className="text-sm font-semibold text-text-soft truncate border-l border-border pl-3">{section.label}</span>
+        </header>
+        {drawer && (
+          <div className="lg:hidden fixed inset-0 z-modal" role="dialog" aria-modal="true" aria-label="Menú del panel">
+            <button aria-label="Cerrar menú" onClick={() => setDrawer(false)} className="absolute inset-0 bg-black/50 animate-fade-in" />
+            <div id="menu-panel" className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] bg-card border-r border-border shadow-card-hover flex flex-col animate-fade-in">
+              <div className="shrink-0 flex items-center justify-between px-4 py-2 border-b border-border">
+                <Logo size="md" />
+                <button onClick={() => setDrawer(false)} aria-label="Cerrar menú" className="min-h-touch min-w-touch flex items-center justify-center text-text-soft"><X size={20} aria-hidden="true" /></button>
+              </div>
+              <NavList items={items} active={section.id} session={session} onGo={go} />
             </div>
-            <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
           </div>
         )}
-        {error && (
-          <div role="alert" className={`text-sm rounded-card p-3 mb-4 bg-high-bg text-high-fg flex flex-wrap items-center justify-between gap-2 ${view === 'reportes' ? 'mx-3 md:mx-4 mt-3' : ''}`}>
-            <span className="flex items-center gap-2"><AlertTriangle size={16} aria-hidden="true" />{error}</span>
-            <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}>Reintentar</Button>
-          </div>
-        )}
-        {view === 'estadisticas' ? <Stats items={items} />
-          : view === 'historial' ? <History items={items} />
-          : view === 'puntos' ? <HelpManage />
-          : <Reports items={items} setItems={setItems} token={token} onLogout={onLogout} fresh={fresh} clearFresh={clearFresh} loadError={error} loading={loading} status={status} updatedAt={updatedAt} onRefresh={() => { void refresh(true); }} />}
-      </main>
+
+        <main className={`flex-1 min-w-0 w-full ${section.id === 'reportes' && allowed ? '' : 'max-w-7xl mx-auto px-4 md:px-6 py-5'}`}>
+          {!(section.id === 'reportes' && allowed) && <PageHeader title={section.title} sub={section.sub} icon={<section.Icon size={26} />} />}
+          {allowed && usesReports && section.id !== 'reportes' && (
+            <div className="flex flex-wrap items-center justify-between gap-3 my-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-text-soft">
+                <LiveStatus status={status} />
+                <span>Actualizado: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {reports.length} reportes</span>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
+            </div>
+          )}
+          {allowed && usesReports && error && (
+            <div role="alert" className={`text-sm rounded-card p-3 mb-4 bg-high-bg text-high-fg flex flex-wrap items-center justify-between gap-2 ${section.id === 'reportes' ? 'mx-3 md:mx-4 mt-3' : ''}`}>
+              <span className="flex items-center gap-2"><AlertTriangle size={16} aria-hidden="true" />{error}</span>
+              <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}>Reintentar</Button>
+            </div>
+          )}
+          <div className={section.id === 'reportes' && allowed ? '' : 'mt-4'}>{body}</div>
+        </main>
+      </div>
     </div>
   );
 }
@@ -142,8 +261,8 @@ const NEW_WINDOW_MS = 10 * 60_000;
 const isNewReport = (r: AReport) => Date.now() - new Date(r.createdAt).getTime() < NEW_WINDOW_MS;
 const zoneLabel = (r: AReport) => (r.zoneDistrito ? `${r.zoneDistrito} · ${r.zoneProvincia}` : 'Sin zona');
 
-function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadError, loading, status, updatedAt, onRefresh }: {
-  items: AReport[]; setItems: (f: (p: AReport[]) => AReport[]) => void; token: string; onLogout: () => void;
+function Reports({ items, setItems, onLogout, fresh, clearFresh, loadError, loading, status, updatedAt, onRefresh }: {
+  items: AReport[]; setItems: (f: (p: AReport[]) => AReport[]) => void; onLogout: () => void;
   fresh: AReport | null; clearFresh: () => void; loadError: string; loading: boolean;
   status: FeedStatus; updatedAt: Date | null; onRefresh: () => void;
 }) {
@@ -179,7 +298,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
     void (async () => {
       try {
         const r = await request<{ firstSeenAt: string | null }>(`/authority/reports/${encodeURIComponent(reportId)}/seen`, {
-          method: 'POST', token: (await freshToken(token)) ?? token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ createdAt }),
+          method: 'POST', token: await idToken(), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ createdAt }),
         });
         if (r.firstSeenAt) setItems(prev => prev.map(x => (x.reportId === reportId ? { ...x, firstSeenAt: r.firstSeenAt! } : x)));
       } catch (e) {
@@ -201,7 +320,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
   const patch = async (r: AReport, status: 'attended' | 'resolved'): Promise<boolean> => {
     try {
       const updated = await request<AReport>(`/reports/${encodeURIComponent(r.reportId)}`, {
-        method: 'PATCH', token: (await freshToken(token)) ?? token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, createdAt: r.createdAt }),
+        method: 'PATCH', token: await idToken(), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, createdAt: r.createdAt }),
       });
       setItems(prev => prev.map(x => (x.reportId === r.reportId ? { ...x, ...updated } : x)));
       setErr('');
@@ -241,8 +360,9 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
 
   return (
     <>
-      {creating && <CreateReportModal token={token} onClose={() => setCreating(false)} onCreated={onCreated} onLogout={onLogout} />}
+      {creating && <CreateReportModal onClose={() => setCreating(false)} onCreated={onCreated} onLogout={onLogout} />}
       <MapShell
+        className="lg:!h-[max(36rem,100dvh)]"
         panelLabel="Reportes"
         toolbar={<>
           <div className="mr-1 min-w-0">
@@ -278,7 +398,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
             {sel ? (
               <>
                 <button onClick={() => setSelId(null)} className="justify-self-start inline-flex items-center gap-1 text-sm font-semibold text-primary min-h-touch"><ArrowLeft size={14} aria-hidden="true" />Volver a la lista ({sorted.length})</button>
-                <Detail key={sel.reportId} r={sel} onChange={change} token={token} onEdited={onEdited} onLogout={onLogout} />
+                <Detail key={sel.reportId} r={sel} onChange={change} onEdited={onEdited} onLogout={onLogout} />
               </>
             ) : (
               <ul className="grid gap-1 min-w-0 grid-cols-1 stagger" aria-label="Reportes" key={`${filter}-${order}-${zone}`}>
@@ -324,7 +444,7 @@ const REASON: Record<string, string> = {
   formato_no_soportado: 'Formato sin revisión automática', metadatos_declarados: 'Metadatos declarados por el navegador',
 };
 
-function Detail({ r, onChange, token, onEdited, onLogout }: { r: AReport; onChange: (r: AReport, s: 'attended' | 'resolved') => void; token: string; onEdited: (r: AReport) => void; onLogout: () => void }) {
+function Detail({ r, onChange, onEdited, onLogout }: { r: AReport; onChange: (r: AReport, s: 'attended' | 'resolved') => void; onEdited: (r: AReport) => void; onLogout: () => void }) {
   const [editing, setEditing] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const conf = reportConfidence(r);
@@ -366,7 +486,7 @@ function Detail({ r, onChange, token, onEdited, onLogout }: { r: AReport; onChan
         ? <PhotoThumb src={r.photoUrl} alt="Foto del reporte (copia sin metadatos)" className="mt-2" />
         : r.hasPhoto ? <p className="text-xs text-text-soft mt-2">Cargando la foto…</p> : null}
       {editing ? (
-        <EditForm r={r} token={token} onLogout={onLogout} onCancel={() => setEditing(false)} onSaved={u => { setEditing(false); onEdited(u); }} />
+        <EditForm r={r} onLogout={onLogout} onCancel={() => setEditing(false)} onSaved={u => { setEditing(false); onEdited(u); }} />
       ) : (<>
       <div className="flex flex-wrap gap-2 mt-3">
         <Button variant="secondary" size="sm" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" />Editar</Button>

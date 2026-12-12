@@ -12,6 +12,8 @@ import { useLiveAlerts } from '../lib/liveFeeds';
 import { WriteError, clearLiveOverride, notifyDataChanged, saveLiveOverride } from '../lib/writes';
 import { LiveAlert, LiveOverride, LiveSeverity, LIVE_KIND_LABELS, LIVE_SEVERITY_LABELS } from '../types';
 import { timeAgo } from '../lib/priority';
+import { suggestPlaces, Place } from '../lib/places';
+import { Megaphone, Send } from 'lucide-react';
 
 const SEVERITIES: LiveSeverity[] = ['high', 'amber', 'neutral'];
 
@@ -36,6 +38,7 @@ export default function AdminLive({ focusId }: { focusId?: string }) {
         <StatCard tone="verified" icon={<Pencil size={22} />} value={edited} title="Corregidas" />
         <StatCard tone="high" icon={<Archive size={22} />} value={hidden} title="Ocultas" />
       </div>
+      <NewAlert />
       <LiveSourcesStrip sources={live.sources} updatedAt={live.updatedAt} loading={live.loading} onRefresh={() => void live.refresh()} />
       <p className="text-xs text-text-soft">Las correcciones se guardan en el servidor y todos las ven en el mapa. Si la fuente cambia el dato después, tu corrección se mantiene.</p>
       <div className="flex flex-wrap items-center gap-3">
@@ -141,5 +144,82 @@ function LiveRow({ alert: a, base, override, autoOpen }: { alert: LiveAlert; bas
         {msg && <p role="status" className={`text-xs mt-2 ${msg.ok ? 'text-verified-fg' : 'text-high-fg'}`}>{msg.text}</p>}
       </Card>
     </div>
+  );
+}
+
+const NEW_KINDS = [['evento', 'Evento / aviso general'], ['lluvia', 'Lluvia o clima'], ['emergencia', 'Emergencia']] as const;
+
+/** Enviar una alerta propia: aparece en el mapa y en las listas de todos al instante. */
+function NewAlert() {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<'evento' | 'lluvia' | 'emergencia'>('evento');
+  const [severity, setSeverity] = useState<LiveSeverity>('amber');
+  const [title, setTitle] = useState('');
+  const [summary, setSummary] = useState('');
+  const [url, setUrl] = useState('');
+  const [placeQ, setPlaceQ] = useState('');
+  const [place, setPlace] = useState<Place | null>(null);
+  const [lat, setLat] = useState(''); const [lng, setLng] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const sug = place ? [] : suggestPlaces(placeQ);
+  const latN = lat.trim() === '' ? null : Number(lat); const lngN = lng.trim() === '' ? null : Number(lng);
+  const coordOk = (latN === null && lngN === null) || (latN !== null && lngN !== null && Number.isFinite(latN) && Number.isFinite(lngN) && Math.abs(latN) <= 90 && Math.abs(lngN) <= 180);
+  const urlOk = !url.trim() || /^https?:\/\//.test(url.trim());
+  const ready = title.trim().length >= 3 && summary.trim().length >= 5 && coordOk && urlOk;
+
+  const choose = (pl: Place) => { setPlace(pl); setPlaceQ(pl.name); setLat(String(pl.lat)); setLng(String(pl.lng)); };
+  async function send() {
+    setBusy(true); setMsg(null);
+    const id = `admin:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const precision = latN === null ? 'sin_ubicacion' : place && latN === place.lat && lngN === place.lng ? 'aproximada' : 'exacta';
+    const snapshot = { kind, severity, title: title.trim(), summary: summary.trim(), lat: latN, lng: lngN, place: place?.departamento ?? (placeQ.trim() || undefined), precision, time: new Date().toISOString(), source: 'Administración Trama', url: url.trim() || undefined };
+    try {
+      await saveLiveOverride(id, { ...snapshot, snapshot });
+      setMsg({ ok: true, text: 'Alerta enviada. Ya se ve en el mapa y en las listas.' });
+      setTitle(''); setSummary(''); setUrl(''); setPlace(null); setPlaceQ(''); setLat(''); setLng('');
+      notifyDataChanged();
+    } catch (e) { setMsg({ ok: false, text: e instanceof WriteError ? e.message : 'No se pudo enviar.' }); }
+    finally { setBusy(false); }
+  }
+  return (
+    <Card as="section" accent="primary">
+      <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="w-full flex items-center gap-3 text-left min-h-touch">
+        <IconChip><Megaphone size={20} /></IconChip>
+        <span className="flex-1 min-w-0"><span className="block text-sm font-bold text-text">Enviar una alerta nueva</span><span className="block text-xs text-text-soft">La publicas tú: sale en el mapa, el monitor y Alertas para todos.</span></span>
+        <ChevronDown size={18} className={`text-text-soft transition-transform duration-base ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="grid gap-3 mt-3 animate-fade-up">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="Tipo"><select value={kind} onChange={e => setKind(e.target.value as typeof kind)} className={inputCls}>{NEW_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+            <Field label="Prioridad"><select value={severity} onChange={e => setSeverity(e.target.value as LiveSeverity)} className={inputCls}>{SEVERITIES.map(s => <option key={s} value={s}>{LIVE_SEVERITY_LABELS[s]}</option>)}</select></Field>
+          </div>
+          <Field label="Título"><input value={title} onChange={e => setTitle(e.target.value)} maxLength={140} placeholder="Ej: Desborde del canal en Tumán" className={inputCls} /></Field>
+          <Field label="Descripción" hint="Qué pasa y qué debe hacer la gente."><textarea value={summary} onChange={e => setSummary(e.target.value)} rows={3} maxLength={600} className={`${inputCls} py-3`} /></Field>
+          <div className="relative">
+            <Field label="Lugar" hint="Elige uno de la lista para ubicarlo en el mapa, o escribe las coordenadas.">
+              <input value={placeQ} onChange={e => { setPlaceQ(e.target.value); setPlace(null); }} placeholder="Chiclayo, Tumán, Piura…" className={inputCls} />
+            </Field>
+            {sug.length > 0 && (
+              <ul className="absolute z-modal mt-1 w-full rounded-card border border-border bg-card shadow-card-hover overflow-hidden">
+                {sug.map(pl => <li key={pl.id}><button type="button" onClick={() => choose(pl)} className="w-full px-4 min-h-touch text-left text-sm text-text hover:bg-primary-soft"><span className="font-semibold">{pl.name}</span> <span className="text-xs text-text-soft">· {pl.departamento}</span></button></li>)}
+              </ul>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Latitud"><input value={lat} onChange={e => setLat(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
+            <Field label="Longitud"><input value={lng} onChange={e => setLng(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
+          </div>
+          <Field label="Enlace (opcional)"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://…" className={inputCls} /></Field>
+          {!coordOk && <p role="alert" className="text-xs text-high-fg">Latitud y longitud deben ser números válidos (o las dos vacías).</p>}
+          {!urlOk && <p role="alert" className="text-xs text-high-fg">El enlace debe empezar con http:// o https://</p>}
+          <div className="flex items-center gap-3">
+            <Button onClick={send} disabled={!ready} loading={busy}><Send size={16} aria-hidden="true" />Enviar alerta</Button>
+            {msg && <p role="status" className={`text-xs ${msg.ok ? 'text-verified-fg' : 'text-high-fg'}`}>{msg.text}</p>}
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }

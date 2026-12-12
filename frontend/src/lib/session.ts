@@ -120,10 +120,12 @@ export async function resendCode(email: string): Promise<void> {
   await cognito('ResendConfirmationCode', { ClientId: USER_POOL_CLIENT_ID, Username: email.trim() });
 }
 export function signOut() { saveTokens(null); }
-/** ID token vigente (lo renueva junto con el access token). Lo usa el WebSocket, que valida ID tokens. */
-export async function getIdToken(): Promise<string> {
-  await getAccessToken();
-  return tokens!.id;
+
+/** Elimina la cuenta del usuario en Cognito (irreversible) y cierra la sesión. */
+export async function deleteAccount(): Promise<void> {
+  const access = await getAccessToken();
+  await cognito('DeleteUser', { AccessToken: access });
+  saveTokens(null);
 }
 
 /** Access token vigente; lo renueva si vence en menos de un minuto. */

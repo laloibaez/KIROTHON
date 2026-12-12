@@ -1,6 +1,7 @@
-/** GET /api/admin/users : usuarios registrados. Solo el grupo trama-admin (se valida aquí, no solo en la interfaz). */
+/** GET /api/admin/users — usuarios registrados (solo grupo de administración). */
 import { http } from '../trama/runtime';
-import { accountDeps } from '../accounts/aws';
-import { listUsers } from '../accounts/useCases';
+import { listUsers } from '../live/users';
+import { CognitoUsers } from '../live/cognitoUsers';
 
-export const handler = http((event) => listUsers(accountDeps(), event));
+const port = new CognitoUsers(process.env.USER_POOL_ID ?? '', process.env.REGION || 'us-east-2');
+export const handler = http((event) => listUsers(port, event));

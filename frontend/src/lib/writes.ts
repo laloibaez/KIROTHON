@@ -36,7 +36,7 @@ export interface AuditEntry {
 }
 export interface AdminIncident {
   incidentId: string; slug?: string; title: string; status: string; category: string;
-  district?: string; departamento?: string; eventDate?: string; zoneUbigeo?: string | null;
+  district?: string; departamento?: string; eventDate?: string;
   retired: boolean; retiredAt?: string; retirementReason?: string; version: number;
   history?: { date?: string; event?: string }[]; audit?: AuditEntry[];
 }
@@ -157,3 +157,8 @@ export async function pollUntilFinal(first: ServerRequest, onPhase: (p: Phase) =
   if (current.status === 'approved') notifyDataChanged();
   return current;
 }
+
+export interface AdminUser { username: string; email: string | null; status: string; enabled: boolean; createdAt: string | null; lastModifiedAt: string | null; role: 'admin' | 'autoridad' | 'ciudadano' }
+/** Usuarios registrados (solo administración). Pagina de a 60. */
+export const loadAdminUsers = async (nextToken?: string) =>
+  call<{ items: AdminUser[]; count: number; nextToken: string | null }>(`/api/admin/users?limit=60${nextToken ? `&nextToken=${encodeURIComponent(nextToken)}` : ''}`);

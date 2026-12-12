@@ -8,7 +8,6 @@ import { request, ApiError, NetworkError, errorText } from './api';
 import { enqueue, listPending, removePending, savePending, PendingReport } from './offlineQueue';
 import type { DeclaredPhotoMeta } from './photoMeta';
 import type { PhotoCheck } from '../types';
-import { getSession, getAccessToken } from './session';
 
 export const MAX_ATTEMPTS = 5;
 const BASE_DELAY_MS = 30_000;
@@ -27,7 +26,7 @@ export interface ReportDraft {
   photoMeta?: DeclaredPhotoMeta;
 }
 
-export interface SendResult { reportId: string; photo: (PhotoCheck & { message?: string }) | null; zone?: { distrito: string; provincia: string; departamento: string } | null }
+export interface SendResult { reportId: string; photo: (PhotoCheck & { message?: string }) | null }
 
 async function uploadPhoto(photo: Blob, name: string): Promise<string> {
   const type = photo.type || 'image/jpeg';
@@ -45,11 +44,7 @@ async function uploadPhoto(photo: Blob, name: string): Promise<string> {
 
 export async function sendReport(d: ReportDraft): Promise<SendResult> {
   const photoKey = d.photo ? await uploadPhoto(d.photo, d.photoName ?? 'foto.jpg') : null;
-  // Con sesión, el reporte va por la ruta autenticada (guarda la cuenta solo para poder anonimizarlo al eliminarla).
-  let token: string | undefined;
-  if (getSession()) { try { token = await getAccessToken(); } catch { token = undefined; } }
-  return request<SendResult>(token ? '/api/reports' : '/reports', {
-    token,
+  return request<SendResult>('/reports', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

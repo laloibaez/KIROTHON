@@ -10,7 +10,7 @@ import { navigate } from '../router';
 
 interface Props {
   onClose: () => void;
-  /** Por qué se pide la sesión (ej. «Para recibir alertas de tu zona…»). */
+  /** Por qué se pide la sesión (ej. «Para agregar un incidente…»). */
   purpose?: string;
   /** Se llama al iniciar sesión, o al pulsar «Continuar» si ya había sesión. */
   onSignedIn?: () => void;
@@ -50,7 +50,7 @@ export default function SessionModal({ onClose, purpose, onSignedIn }: Props) {
           {session ? (
             <p className="text-sm text-text-soft leading-snug">Sesión iniciada como <strong className="text-text">{session.user}</strong><br />{session.role === 'admin' ? 'Administración' : 'Ciudadano'}</p>
           ) : (
-            <p className="text-sm text-text-soft leading-snug">{purpose ?? 'Inicia sesión para elegir tu zona y recibir en tiempo real las alertas de las autoridades. Consultar el mapa y reportar un incidente no requiere cuenta.'}</p>
+            <p className="text-sm text-text-soft leading-snug">{purpose ?? 'Inicia sesión para agregar incidentes, solicitar retiros y seguir tus solicitudes. Consultar el mapa no requiere cuenta.'}</p>
           )}
         </div>
         {session ? (

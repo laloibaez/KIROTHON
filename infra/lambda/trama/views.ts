@@ -3,7 +3,6 @@
  * nunca expone photoKey, requestId, auditoría ni identificadores de cuenta.
  */
 import type { IncidentRecord, IncidentRequest } from './types';
-import { zoneFromCoords } from '../zones/zones';
 
 const PUBLIC_FIELDS = [
   'incidentId', 'slug', 'category', 'title', 'district', 'province', 'departamento',
@@ -15,8 +14,6 @@ const PUBLIC_FIELDS = [
 export function publicIncident(rec: IncidentRecord): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of PUBLIC_FIELDS) if (rec[f] !== undefined) out[f] = rec[f];
-  // Distrito por coordenadas, para filtrar por zona.
-  out.zoneUbigeo = typeof rec.lat === 'number' && typeof rec.lng === 'number' ? zoneFromCoords(rec.lat, rec.lng)?.ubigeo ?? null : null;
   out.citizenObservations = (rec.citizenObservations ?? []).map((o) => ({
     id: o.id,
     author: o.author,

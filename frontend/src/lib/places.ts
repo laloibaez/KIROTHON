@@ -11,10 +11,10 @@ export function norm(s: string): string {
 const p = (id: string, name: string, departamento: string, lat: number, lng: number, extra: string[] = []): Place =>
   ({ id, name, departamento, lat, lng, match: [name, ...extra].map(norm) });
 
-export const PERU_PLACES: Place[] = [
-  p('chiclayo', 'Chiclayo', 'Lambayeque', -6.7714, -79.8409, ['jose leonardo ortiz', 'la victoria', 'pimentel', 'monsefu', 'reque', 'eten', 'pomalca', 'tuman', 'sana', 'cayalti', 'oyotun', 'zana']),
-  p('lambayeque', 'Lambayeque', 'Lambayeque', -6.7011, -79.9061, ['mochumi', 'tucume', 'illimo', 'jayanca', 'pacora', 'morrope', 'motupe', 'salas', 'san jose']),
-  p('ferrenafe', 'Ferreñafe', 'Lambayeque', -6.6385, -79.7886, ['pueblo nuevo', 'incahuasi', 'canaris', 'pitipo']),
+export const BASE_PLACES: Place[] = [
+  p('chiclayo', 'Chiclayo', 'Lambayeque', -6.7714, -79.8409),
+  p('lambayeque', 'Lambayeque', 'Lambayeque', -6.7011, -79.9061),
+  p('ferrenafe', 'Ferreñafe', 'Lambayeque', -6.6385, -79.7886),
   p('olmos', 'Olmos', 'Lambayeque', -5.9833, -79.7667),
   p('tumbes', 'Tumbes', 'Tumbes', -3.5669, -80.4515, ['zarumilla', 'aguas verdes']),
   p('piura', 'Piura', 'Piura', -5.1945, -80.6328, ['castilla', 'catacaos', 'sullana', 'paita', 'talara', 'chulucanas', 'sechura', 'morropon', 'ayabaca', 'huancabamba']),
@@ -42,7 +42,43 @@ export const PERU_PLACES: Place[] = [
   p('moquegua', 'Moquegua', 'Moquegua', -17.1934, -70.9357, ['ilo', 'mariscal nieto']),
   p('tacna', 'Tacna', 'Tacna', -18.0066, -70.2463),
 ];
-export const FORECAST_PLACES = PERU_PLACES;
+/** Distritos y pueblos de Lambayeque (centros aproximados) para buscar por nombre. */
+export const DISTRICTS: Place[] = [
+  p('jose-leonardo-ortiz', 'José Leonardo Ortiz', 'Lambayeque', -6.7570, -79.8330, ['j l ortiz']),
+  p('la-victoria', 'La Victoria', 'Lambayeque', -6.7845, -79.8407),
+  p('pimentel', 'Pimentel', 'Lambayeque', -6.8353, -79.9344),
+  p('monsefu', 'Monsefú', 'Lambayeque', -6.8767, -79.8692),
+  p('reque', 'Reque', 'Lambayeque', -6.8630, -79.8200),
+  p('eten', 'Eten', 'Lambayeque', -6.9100, -79.8650),
+  p('puerto-eten', 'Puerto Eten', 'Lambayeque', -6.9500, -79.8650),
+  p('pomalca', 'Pomalca', 'Lambayeque', -6.7650, -79.7800),
+  p('tuman', 'Tumán', 'Lambayeque', -6.7480, -79.7130),
+  p('patapo', 'Pátapo', 'Lambayeque', -6.7360, -79.6860, ['pataco']),
+  p('picsi', 'Picsi', 'Lambayeque', -6.7200, -79.7500),
+  p('pucala', 'Pucalá', 'Lambayeque', -6.7640, -79.6150),
+  p('zana', 'Zaña', 'Lambayeque', -6.9900, -79.5960, ['saña']),
+  p('cayalti', 'Cayaltí', 'Lambayeque', -6.8930, -79.5640),
+  p('nueva-arica', 'Nueva Arica', 'Lambayeque', -6.9300, -79.4600),
+  p('oyotun', 'Oyotún', 'Lambayeque', -6.8400, -79.3700),
+  p('chongoyape', 'Chongoyape', 'Lambayeque', -6.6400, -79.3900),
+  p('mochumi', 'Mochumí', 'Lambayeque', -6.5500, -79.8780),
+  p('tucume', 'Túcume', 'Lambayeque', -6.5100, -79.8600),
+  p('illimo', 'Íllimo', 'Lambayeque', -6.4800, -79.8700),
+  p('jayanca', 'Jayanca', 'Lambayeque', -6.3900, -79.7900),
+  p('pacora', 'Pacora', 'Lambayeque', -6.4200, -79.8200),
+  p('motupe', 'Motupe', 'Lambayeque', -6.1500, -79.7200),
+  p('salas', 'Salas', 'Lambayeque', -6.2800, -79.6000),
+  p('morrope', 'Morrope', 'Lambayeque', -6.5400, -80.0000),
+  p('san-jose', 'San José', 'Lambayeque', -6.7710, -79.9740),
+  p('pitipo', 'Pítipo', 'Lambayeque', -6.5600, -79.7800),
+  p('pueblo-nuevo', 'Pueblo Nuevo', 'Lambayeque', -6.4800, -79.7900),
+  p('incahuasi', 'Incahuasi', 'Lambayeque', -6.2400, -79.3200),
+  p('canaris', 'Cañaris', 'Lambayeque', -6.1700, -79.2800),
+];
+/** Todos los lugares con nombre: ciudades y capitales + distritos de Lambayeque. */
+export const PERU_PLACES: Place[] = [...BASE_PLACES, ...DISTRICTS];
+/** El pronóstico se consulta solo en ciudades y capitales (no en cada distrito). */
+export const FORECAST_PLACES = BASE_PLACES;
 
 /** Lugar nombrado en un texto; gana el nombre más largo. */
 export function findPlaceIn(text: string): Place | null {
@@ -67,6 +103,18 @@ export function nearestPlace(lat: number, lng: number): { place: Place; km: numb
   let best = PERU_PLACES[0]; let bestD = Infinity;
   for (const pl of PERU_PLACES) { const d = haversineKm(lat, lng, pl.lat, pl.lng); if (d < bestD) { bestD = d; best = pl; } }
   return { place: best, km: bestD };
+}
+/** Lugares que coinciden con lo escrito (para sugerencias del buscador). */
+export function suggestPlaces(q: string, max = 8): Place[] {
+  const t = norm(q).trim();
+  if (t.length < 2) return [];
+  const starts: Place[] = []; const has: Place[] = [];
+  for (const pl of PERU_PLACES) {
+    const names = [norm(pl.name), ...pl.match];
+    if (names.some(n => n.startsWith(t))) starts.push(pl);
+    else if (names.some(n => n.includes(t))) has.push(pl);
+  }
+  return [...starts, ...has].slice(0, max);
 }
 export const PERU_BBOX = { minLat: -18.6, maxLat: -0.0, minLng: -81.5, maxLng: -68.5 };
 export const inPeru = (lat: number, lng: number) => lat >= PERU_BBOX.minLat && lat <= PERU_BBOX.maxLat && lng >= PERU_BBOX.minLng && lng <= PERU_BBOX.maxLng;

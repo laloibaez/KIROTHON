@@ -10,10 +10,12 @@ import { LAMBAYEQUE } from '../components/MapView';
 import { submitOrQueue, SubmitOutcome } from '../lib/submitReport';
 import { readPhotoMeta, DeclaredPhotoMeta } from '../lib/photoMeta';
 import { PHOTO_STATUS_LABELS } from '../types';
-import { distanceMeters } from '../lib/priority';
-import { ZoneSelect } from '../components/ZoneSelect';
-import { useZones, zoneCenter } from '../lib/zones';
 import { useSession } from '../lib/session';
+import { submitRequest, newClientRequestId, WriteError, RequestView, DEPARTAMENTOS } from '../lib/writes';
+import { nearestPlace, suggestPlaces } from '../lib/places';
+import { navigate } from '../router';
+import { ShieldCheck, LogIn } from 'lucide-react';
+import { distanceMeters } from '../lib/priority';
 
 type Step = 1 | 2 | 3 | 4;
 type Kind = 'flood' | 'blocked' | 'huaico' | 'bridge';
@@ -42,7 +44,16 @@ function ClickToMove({ onMove }: { onMove: (p: [number, number]) => void }) {
   return null;
 }
 
-export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: () => void; onOpenMap: () => void; onQueued: () => void }) {
+const ALTA_TYPE: Record<Kind, string> = { flood: 'Inundación', blocked: 'Vía bloqueada', huaico: 'Huaico', bridge: 'Otro' };
+const blobToDataUrl = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('No se pudo leer la foto.')); r.readAsDataURL(b); });
+
+export default function ReportFlow({ onExit, onOpenMap, onQueued, onLogin }: { onExit: () => void; onOpenMap: () => void; onQueued: () => void; onLogin?: () => void }) {
+  const session = useSession();
+  const [publish, setPublish] = useState(true);
+  const [departamento, setDepartamento] = useState('Lambayeque');
+  const [district, setDistrict] = useState('');
+  const [districtEdited, setDistrictEdited] = useState(false);
+  const [incident, setIncident] = useState<{ view?: RequestView; error?: string } | null>(null);
   const [step, setStep] = useState<Step>(1);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoName, setPhotoName] = useState('foto.jpg');
@@ -57,9 +68,6 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
   const [text, setText] = useState('');
   const [danger, setDanger] = useState(false);
   const [outcome, setOutcome] = useState<SubmitOutcome | null>(null);
-  const [zoneGo, setZoneGo] = useState('');
-  const zones = useZones();
-  const session = useSession();
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
 
@@ -72,6 +80,13 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
     );
   }, []);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(() => {
+    if (districtEdited) return;
+    const n = nearestPlace(pin[0], pin[1]);
+    if (n.km <= 20) { setDistrict(n.place.name); setDepartamento(n.place.departamento); }
+  }, [pin, districtEdited]);
+  const canPublish = !!session && !!photo && publish;
+  const districtOk = district.trim().length >= 2;
 
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -95,11 +110,26 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
     setStep(3);
     const label = KINDS.find(k => k.id === kind)!.label;
     const description = `[${label}]${danger ? ' [Hay personas en peligro]' : ''} ${text.trim()}`.trim();
-    const r = await submitOrQueue({
-      description, latitude: pin[0], longitude: pin[1], photo: photo ?? undefined, photoName, photoMeta: photoMeta ?? undefined,
-      ...(origin ? { reporterLatitude: origin[0], reporterLongitude: origin[1], reporterAccuracy: gps?.acc } : {}),
-    });
+    setIncident(null);
+    const sendAlta = async () => {
+      if (!canPublish || !photo) return null;
+      try {
+        const dataUrl = await blobToDataUrl(photo);
+        const view = await submitRequest({ clientRequestId: newClientRequestId(), photo: dataUrl, type: 'alta',
+          alta: { eventType: ALTA_TYPE[kind], description: description.length >= 10 ? description : `${description} en ${district.trim()}`, departamento, district: district.trim(), lat: pin[0], lng: pin[1] } },
+          { clientRequestId: '', uploaded: false }, () => {});
+        return { view };
+      } catch (e) { return { error: e instanceof WriteError ? e.message : 'No se pudo publicar como incidente verificado.' }; }
+    };
+    const [r, inc] = await Promise.all([
+      submitOrQueue({
+        description, latitude: pin[0], longitude: pin[1], photo: photo ?? undefined, photoName, photoMeta: photoMeta ?? undefined,
+        ...(origin ? { reporterLatitude: origin[0], reporterLongitude: origin[1], reporterAccuracy: gps?.acc } : {}),
+      }),
+      sendAlta(),
+    ]);
     if (r.kind === 'queued') onQueued();
+    setIncident(inc);
     setOutcome(r);
     setStep(r.kind === 'error' ? 2 : 4);
   };
@@ -117,7 +147,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
 
   if (step === 1) return (
     <div className={shell}>
-      <Header title="Reportar incidente" sub="Paso 1 de 3 · Foto" back={onExit} />
+      <Header title="Nueva evidencia" sub="Paso 1 de 3 · Foto" back={onExit} />
       <div className="px-4 flex-1 flex flex-col gap-4 pb-8">
         <div className="rounded-card flex flex-col items-center justify-center text-center p-6 border border-border bg-card min-h-64">
           <Camera size={40} className="text-primary" aria-hidden="true" />
@@ -138,7 +168,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
 
   if (step === 2) return (
     <div className={shell}>
-      <Header title="Reportar incidente" sub="Paso 2 de 3 · Tipo, lugar y descripción" back={() => setStep(1)} />
+      <Header title="Confirma tu reporte" sub="Paso 2 de 3 · Información" back={() => setStep(1)} />
       <div className="px-4 flex-1 flex flex-col gap-4 pb-8">
         {outcome?.kind === 'error' && (
           <p role="alert" className="flex gap-2 text-sm rounded-card p-3 bg-high-bg text-high-fg border border-high">
@@ -179,17 +209,6 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
               </button>
             )}
           </div>
-          <details className="rounded-card border border-border bg-bg">
-            <summary className="px-3 min-h-touch flex items-center gap-2 text-xs font-semibold text-primary cursor-pointer list-none"><MapPin size={14} aria-hidden="true" />¿Es en otra zona? Elige departamento, provincia y distrito</summary>
-            <div className="px-3 pb-3">
-              <ZoneSelect value={zoneGo} idPrefix="reporte" anyLabel="Elegir" compact onChange={code => {
-                setZoneGo(code);
-                const c = zones && code ? zoneCenter(zones, code) : null;
-                if (c) setPin(c);
-              }} />
-              <p className="text-xs text-text-soft mt-2">El mapa se mueve al centro de esa zona; ajusta el pin al lugar exacto. La zona final se calcula con las coordenadas del pin.</p>
-            </div>
-          </details>
           <div className="rounded-card overflow-hidden border border-border h-44">
             <MapContainer center={pin} zoom={16} zoomControl={false} style={{ height: '100%', width: '100%' }}>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
@@ -245,7 +264,39 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
           Hay personas en peligro
         </label>
         {danger && <p className="text-xs rounded-card p-2 bg-high-bg text-high-fg">Si hay riesgo para la vida, llama también a emergencias (105 / 116). Trama no reemplaza esa llamada.</p>}
-        <Button size="lg" fullWidth onClick={submit}><Send size={18} aria-hidden="true" />Enviar y analizar</Button>
+        <section className="rounded-card border border-border bg-card p-3 grid gap-2" aria-labelledby="pub-incidente">
+          <h3 id="pub-incidente" className="flex items-center gap-2 text-sm font-semibold text-text"><ShieldCheck size={16} className="text-primary" aria-hidden="true" />Publicar en el mapa como incidente verificado</h3>
+          {!session ? (
+            <>
+              <p className="text-xs text-text-soft">Tu reporte llega a las autoridades de todos modos. Con una cuenta, además se publica en el mapa tras verificar la foto con IA.</p>
+              {onLogin && <button type="button" onClick={onLogin} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary min-h-touch w-fit"><LogIn size={14} aria-hidden="true" />Iniciar sesión</button>}
+            </>
+          ) : !photo ? (
+            <p className="text-xs text-text-soft">Para publicarlo en el mapa necesitas una foto (cámara o galería). <button type="button" onClick={() => setStep(1)} className="font-semibold text-primary underline">Agregar foto</button></p>
+          ) : (
+            <>
+              <label className="flex items-center gap-3 min-h-touch text-sm cursor-pointer text-text">
+                <input type="checkbox" checked={publish} onChange={e => setPublish(e.target.checked)} className="w-5 h-5 accent-[var(--color-primary)]" />
+                Sí, publicarlo además del reporte
+              </label>
+              {publish && (
+                <div className="grid grid-cols-2 gap-2 animate-fade-in">
+                  <label className="block text-xs font-semibold text-text">Departamento
+                    <select value={departamento} onChange={e => { setDepartamento(e.target.value); setDistrictEdited(true); }} className="w-full mt-1 rounded-card border border-border bg-card text-text px-2 min-h-12 text-sm">
+                      {DEPARTAMENTOS.map(d => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-xs font-semibold text-text">Distrito
+                    <input value={district} onChange={e => { setDistrict(e.target.value); setDistrictEdited(true); }} list="distritos-sugeridos" placeholder="Ej: Tumán" className="w-full mt-1 rounded-card border border-border bg-card text-text px-3 min-h-12 text-sm" />
+                    <datalist id="distritos-sugeridos">{suggestPlaces(district, 8).map(pl => <option key={pl.id} value={pl.name} />)}</datalist>
+                  </label>
+                  {!districtOk && <p className="col-span-2 text-xs text-amber-fg">Escribe el distrito para poder publicarlo.</p>}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+        <Button size="lg" fullWidth onClick={submit} disabled={canPublish && !districtOk}><Send size={18} aria-hidden="true" />{canPublish ? 'Enviar reporte y publicar' : 'Enviar y analizar'}</Button>
         <p className="text-xs text-center text-text-soft">No publiques datos personales ni rostros. El aporte queda sujeto a análisis.</p>
       </div>
     </div>
@@ -253,7 +304,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
 
   if (step === 3) return (
     <div className={shell}>
-      <Header title="Reportar incidente" sub="Paso 3 de 3 · Envío" back={onExit} />
+      <Header title="Revisando tu reporte" sub="Paso 3 de 3 · Verificación" back={onExit} />
       <div className="px-4 flex-1 flex flex-col items-center gap-5 pb-8">
         <div className="w-20 h-20 rounded-full flex items-center justify-center mt-4 bg-primary-soft"><Waves size={36} className="text-primary" aria-hidden="true" /></div>
         <div className="text-center">
@@ -293,12 +344,15 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
             ? `No hubo respuesta del servidor (${outcome.reason}). Lo reintentaremos solo, hasta 5 veces. Puedes verlo o descartarlo en Perfil › Pendientes.`
             : 'Tu reporte ya está en el sistema. Aparecerá en el mapa como pendiente de corroborar, con ubicación aproximada.'}
         </p>
-        {outcome?.kind === 'sent' && (
-          <Card className="w-full text-sm" accent="primary">
-            <p className="flex items-center gap-2 font-semibold text-text"><MapPin size={16} className="text-primary" aria-hidden="true" />
-              {outcome.result.zone ? `Zona: ${outcome.result.zone.distrito}, ${outcome.result.zone.provincia}, ${outcome.result.zone.departamento}` : 'Sin zona: el pin no cae en ningún distrito del Perú'}
+        {incident && (
+          <Card className="w-full text-sm" accent={incident.view?.status === 'approved' ? 'verified' : 'amber'}>
+            <p className="font-semibold text-text flex items-center gap-1.5"><ShieldCheck size={14} aria-hidden="true" />Publicación en el mapa</p>
+            <p className="text-text-soft mt-1">
+              {incident.error ?? (incident.view?.stillProcessing ? 'Sigue en verificación. Revisa “Mis solicitudes” en un momento.' : incident.view?.resultMessage ?? (incident.view?.status === 'approved' ? 'Publicado en el mapa.' : 'La verificación no aprobó la publicación.'))}
             </p>
-            <p className="text-xs text-text-soft mt-1">Estimada por las coordenadas. Las autoridades ven el reporte al instante.{session ? ' Tu cuenta queda asociada solo para que puedas eliminarla después; no se muestra a nadie.' : ''}</p>
+            {incident.view?.status === 'approved' && incident.view.result?.incidentId && (
+              <button onClick={() => navigate(`/incidentes/${encodeURIComponent(incident.view!.result!.incidentId)}`)} className="mt-1 text-sm font-semibold text-primary min-h-touch">Ver el incidente</button>
+            )}
           </Card>
         )}
         {ph && (
@@ -310,7 +364,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
           </Card>
         )}
         <Button size="lg" fullWidth onClick={onOpenMap} className="mt-auto"><MapIcon size={18} aria-hidden="true" />Ver el mapa</Button>
-        <Button size="lg" fullWidth variant="secondary" onClick={() => { setStep(1); setPhoto(null); setPhotoMeta(null); setPreview(null); setText(''); setDanger(false); setOutcome(null); }}>Reportar otro incidente</Button>
+        <Button size="lg" fullWidth variant="secondary" onClick={() => { setStep(1); setPhoto(null); setPhotoMeta(null); setPreview(null); setText(''); setDanger(false); setOutcome(null); setIncident(null); setDistrictEdited(false); }}>Reportar otro incidente</Button>
       </div>
     </div>
   );

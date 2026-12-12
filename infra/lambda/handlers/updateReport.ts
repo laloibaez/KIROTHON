@@ -46,8 +46,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
       ReturnValues: 'ALL_NEW',
     }));
 
-    const { authorId: _author, ...safe } = (result.Attributes ?? {}) as Record<string, unknown>;
-    return ok(safe);
+    return ok(result.Attributes);
   } catch (err: unknown) {
     // ConditionalCheckFailedException = el reporte no existe
     if (err instanceof Error && err.name === 'ConditionalCheckFailedException') {

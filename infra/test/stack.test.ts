@@ -33,8 +33,8 @@ describe('Stack Trama', () => {
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /reports', AuthorizationType: 'NONE' });
   });
 
-  it('tablas: reportes, incidentes, hashes, fuentes, solicitudes, alertas en vivo, conexiones WebSocket, perfiles y alertas de la administración', () => {
-    t.resourceCountIs('AWS::DynamoDB::Table', 9);
+  it('tablas: reportes, incidentes, hashes, fuentes y solicitudes', () => {
+    t.resourceCountIs('AWS::DynamoDB::Table', 6);
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-live-overrides' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-source-status' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-photo-hashes' });

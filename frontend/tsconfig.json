@@ -20,4 +20,3 @@
   "include": ["src"],
   "exclude": ["src/pages/DesktopPages.tsx", "src/pages/AuthorityLogin.tsx"]
 }
-

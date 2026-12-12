@@ -31,9 +31,7 @@ function decodeReportCursor(token: string): Record<string, unknown> {
   return v as Record<string, unknown>;
 }
 
-async function withPhotoUrl(raw: Record<string, unknown>): Promise<Record<string, unknown>> {
-  // authorId (cuenta de quien reportó) nunca sale de la base de datos: sirve solo para anonimizar al eliminar la cuenta.
-  const { authorId: _author, ...item } = raw;
+async function withPhotoUrl(item: Record<string, unknown>): Promise<Record<string, unknown>> {
   const key = item.publicPhotoKey;
   if (typeof key !== 'string' || !key.startsWith('public/') || !BUCKET) return { ...item, photoUrl: null };
   try {

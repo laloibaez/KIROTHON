@@ -18,7 +18,6 @@ import * as schedulerTargets from 'aws-cdk-lib/aws-scheduler-targets';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cwActions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as budgets from 'aws-cdk-lib/aws-budgets';
-import * as eventSources from 'aws-cdk-lib/aws-lambda-event-sources';
 import * as path from 'path';
 
 export class AlertaNinoStack extends cdk.Stack {
@@ -38,8 +37,6 @@ export class AlertaNinoStack extends cdk.Stack {
       partitionKey: { name: 'reportId', type: dynamodb.AttributeType.STRING },
       sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
       billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
-      // Tiempo real: cada alta o cambio llega al panel de autoridades por WebSocket.
-      stream:       dynamodb.StreamViewType.NEW_IMAGE,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
@@ -55,14 +52,6 @@ export class AlertaNinoStack extends cdk.Stack {
       partitionKey: { name: 'urgency',   type: dynamodb.AttributeType.NUMBER },
       sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
       projectionType: dynamodb.ProjectionType.ALL,
-    });
-
-    // Reportes de cuentas con sesión: solo claves. Permite quitar el autor al eliminar la cuenta.
-    reportsTable.addGlobalSecondaryIndex({
-      indexName: 'author-createdAt-index',
-      partitionKey: { name: 'authorId',  type: dynamodb.AttributeType.STRING },
-      sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
-      projectionType: dynamodb.ProjectionType.KEYS_ONLY,
     });
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -576,6 +565,18 @@ export class AlertaNinoStack extends cdk.Stack {
     authRoute('/api/admin/live-alerts/{id}', apigateway.HttpMethod.PUT,    'AdminLivePutInt',    adminLiveAlertFn);
     authRoute('/api/admin/live-alerts/{id}', apigateway.HttpMethod.DELETE, 'AdminLiveDeleteInt', adminLiveAlertFn);
 
+    // ── Usuarios registrados (solo lectura, solo administración) ──
+    const adminUsersFn = new lambdaNodejs.NodejsFunction(this, 'AdminUsers', {
+      ...lambdaDefaults, functionName: 'trama-adminUsers',
+      entry: path.join(__dirname, '../lambda/handlers/adminUsers.ts'),
+      environment: { REGION: 'us-east-2', USER_POOL_ID: userPool.userPoolId, ADMIN_GROUP: adminGroupName, AUTHORITY_GROUP: authorityGroupName },
+    });
+    adminUsersFn.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['cognito-idp:ListUsers', 'cognito-idp:ListUsersInGroup'],
+      resources: [userPool.userPoolArn],
+    }));
+    authRoute('/api/admin/users', apigateway.HttpMethod.GET, 'AdminUsersInt', adminUsersFn);
+
     new cdk.CfnOutput(this, 'IncidentRequestsTableName', {
       value: requestsTable.tableName,
       description: 'DynamoDB table for citizen add/remove requests',
@@ -587,147 +588,6 @@ export class AlertaNinoStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'AdminGroupName', {
       value: adminGroupName,
       description: 'Cognito group allowed to use /api/admin/*',
-    });
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Tiempo real: API Gateway WebSocket + DynamoDB Streams
-    // El navegador abre wss://…/prod?token=<ID token de Cognito>. La ruta $connect valida el
-    // token y el grupo (trama-admin o trama-autoridad). Los cambios de alertanino-reports
-    // llegan por el stream y se reparten a las conexiones guardadas.
-    // ═══════════════════════════════════════════════════════════════════════
-    const wsConnectionsTable = new dynamodb.Table(this, 'WsConnectionsTable', {
-      tableName:    'trama-ws-connections',
-      partitionKey: { name: 'connectionId', type: dynamodb.AttributeType.STRING },
-      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
-      timeToLiveAttribute: 'expiresAt',
-      removalPolicy: cdk.RemovalPolicy.DESTROY,   // solo conexiones efímeras
-    });
-    const wsHandlerFn = new lambdaNodejs.NodejsFunction(this, 'WsHandler', {
-      ...lambdaDefaults,
-      functionName: 'trama-wsHandler',
-      entry: path.join(__dirname, '../lambda/ws/wsHandler.ts'),
-      environment: {
-        ...lambdaEnv,
-        CONNECTIONS_TABLE_NAME: wsConnectionsTable.tableName,
-        USER_POOL_ID: userPool.userPoolId,
-        USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId,
-        ALLOWED_ORIGINS: allowedWebOrigins.join(','),
-      },
-    });
-    wsConnectionsTable.grant(wsHandlerFn, 'dynamodb:PutItem', 'dynamodb:DeleteItem');
-    const webSocketApi = new apigateway.WebSocketApi(this, 'ReportsWebSocketApi', {
-      apiName: 'trama-ws',
-      connectRouteOptions:    { integration: new apigatewayIntegrations.WebSocketLambdaIntegration('WsConnectInt', wsHandlerFn) },
-      disconnectRouteOptions: { integration: new apigatewayIntegrations.WebSocketLambdaIntegration('WsDisconnectInt', wsHandlerFn) },
-      defaultRouteOptions:    { integration: new apigatewayIntegrations.WebSocketLambdaIntegration('WsDefaultInt', wsHandlerFn) },
-    });
-    const webSocketStage = new apigateway.WebSocketStage(this, 'ReportsWebSocketStage', {
-      webSocketApi, stageName: 'prod', autoDeploy: true,
-      throttle: { rateLimit: 50, burstLimit: 100 },
-    });
-    const wsFanoutFn = new lambdaNodejs.NodejsFunction(this, 'WsFanout', {
-      ...lambdaDefaults,
-      functionName: 'trama-wsFanout',
-      entry: path.join(__dirname, '../lambda/ws/fanout.ts'),
-      environment: { REGION: 'us-east-2', CONNECTIONS_TABLE_NAME: wsConnectionsTable.tableName, WS_CALLBACK_URL: webSocketStage.callbackUrl },
-    });
-    wsConnectionsTable.grant(wsFanoutFn, 'dynamodb:Scan', 'dynamodb:DeleteItem');
-    webSocketApi.grantManageConnections(wsFanoutFn);
-    wsFanoutFn.addEventSource(new eventSources.DynamoEventSource(reportsTable, {
-      startingPosition: lambda.StartingPosition.LATEST,
-      batchSize: 25,
-      retryAttempts: 2,
-      bisectBatchOnError: true,
-    }));
-    new cdk.CfnOutput(this, 'WebSocketUrl', {
-      value: webSocketStage.url,
-      description: 'WebSocket del panel de autoridades (requiere ?token=)',
-    });
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Cuentas: perfil, alertas de la administración y usuarios registrados
-    // La zona y la foto del perfil viven en `trama-profiles` (no se toca el User Pool).
-    // ═══════════════════════════════════════════════════════════════════════
-    const profilesTable = new dynamodb.Table(this, 'ProfilesTable', {
-      tableName:    'trama-profiles',
-      partitionKey: { name: 'userId', type: dynamodb.AttributeType.STRING },
-      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
-      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
-      removalPolicy: cdk.RemovalPolicy.RETAIN,
-    });
-    const alertsTable = new dynamodb.Table(this, 'AdminAlertsTable', {
-      tableName:    'trama-alerts',
-      partitionKey: { name: 'alertId', type: dynamodb.AttributeType.STRING },
-      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
-      stream:       dynamodb.StreamViewType.NEW_IMAGE,
-      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
-      removalPolicy: cdk.RemovalPolicy.RETAIN,
-    });
-    const accountsEnv = {
-      ...lambdaEnv,
-      PROFILES_TABLE_NAME: profilesTable.tableName,
-      ALERTS_TABLE_NAME: alertsTable.tableName,
-      USER_POOL_ID: userPool.userPoolId,
-      REQUESTS_TABLE_NAME: requestsTable.tableName,
-      CONNECTIONS_TABLE_NAME: wsConnectionsTable.tableName,
-    };
-    const accountFn = (id: string, name: string, file: string, memory = 256) => new lambdaNodejs.NodejsFunction(this, id, {
-      ...lambdaDefaults, functionName: name, memorySize: memory,
-      entry: path.join(__dirname, `../lambda/handlers/${file}.ts`), environment: accountsEnv,
-    });
-    const meFn = accountFn('MeAccount', 'trama-me', 'me');
-    const alertsPublicFn = accountFn('AlertsPublic', 'trama-alertsPublic', 'alertsPublic');
-    const adminAlertsFn = accountFn('AdminAlerts', 'trama-adminAlerts', 'adminAlerts');
-    const adminUsersFn = accountFn('AdminUsers', 'trama-adminUsers', 'adminUsers', 512);
-
-    // Permisos mínimos por función
-    profilesTable.grantReadWriteData(meFn);
-    reportsTable.grantReadWriteData(meFn);                          // quitar authorId (índice author-createdAt-index)
-    requestsTable.grantReadWriteData(meFn);                         // anonimizar solicitudes antiguas
-    wsConnectionsTable.grant(meFn, 'dynamodb:Scan', 'dynamodb:DeleteItem');
-    photosBucket.grantRead(meFn, 'avatars/*');
-    photosBucket.grantPut(meFn, 'avatars/*');
-    photosBucket.grantDelete(meFn, 'avatars/*');
-    meFn.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser'], resources: [userPool.userPoolArn] }));
-
-    alertsTable.grantReadData(alertsPublicFn);
-    photosBucket.grantRead(alertsPublicFn, 'alerts/*');
-
-    alertsTable.grantReadWriteData(adminAlertsFn);
-    photosBucket.grantRead(adminAlertsFn, 'alerts/*');
-    photosBucket.grantPut(adminAlertsFn, 'alerts/*');
-    photosBucket.grantDelete(adminAlertsFn, 'alerts/*');
-
-    profilesTable.grantReadData(adminUsersFn);
-    adminUsersFn.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:ListUsers'], resources: [userPool.userPoolArn] }));
-
-    // El WebSocket lee la zona del perfil y reparte las alertas nuevas
-    wsHandlerFn.addEnvironment('PROFILES_TABLE_NAME', profilesTable.tableName);
-    profilesTable.grantReadData(wsHandlerFn);
-    wsFanoutFn.addEnvironment('PHOTOS_BUCKET', photosBucket.bucketName);
-    photosBucket.grantRead(wsFanoutFn, 'alerts/*');
-    wsFanoutFn.addEventSource(new eventSources.DynamoEventSource(alertsTable, {
-      startingPosition: lambda.StartingPosition.LATEST,
-      batchSize: 10,
-      retryAttempts: 2,
-      bisectBatchOnError: true,
-    }));
-
-    // Rutas. Con JWT: perfil propio, reporte con sesión y administración (el grupo se vuelve a comprobar en cada Lambda).
-    const accRoute = (p: string, method: apigateway.HttpMethod, id: string, fn: lambda.IFunction) => authRoute(p, method, id, fn);
-    accRoute('/api/me',                    apigateway.HttpMethod.GET,    'MeGetInt',        meFn);
-    accRoute('/api/me',                    apigateway.HttpMethod.PUT,    'MePutInt',        meFn);
-    accRoute('/api/me',                    apigateway.HttpMethod.DELETE, 'MeDeleteInt',     meFn);
-    accRoute('/api/me/photo-upload',       apigateway.HttpMethod.POST,   'MePhotoInt',      meFn);
-    accRoute('/api/reports',               apigateway.HttpMethod.POST,   'ReportAuthedInt', createReportFn);
-    accRoute('/api/admin/alerts',          apigateway.HttpMethod.GET,    'AdminAlertsGetInt',    adminAlertsFn);
-    accRoute('/api/admin/alerts',          apigateway.HttpMethod.POST,   'AdminAlertsPostInt',   adminAlertsFn);
-    accRoute('/api/admin/alerts/{id}',     apigateway.HttpMethod.DELETE, 'AdminAlertsDeleteInt', adminAlertsFn);
-    accRoute('/api/admin/alerts/upload-url', apigateway.HttpMethod.POST, 'AdminAlertsUploadInt', adminAlertsFn);
-    accRoute('/api/admin/users',           apigateway.HttpMethod.GET,    'AdminUsersInt',   adminUsersFn);
-    httpApi.addRoutes({
-      path: '/api/alerts', methods: [apigateway.HttpMethod.GET],
-      integration: new apigatewayIntegrations.HttpLambdaIntegration('AlertsPublicInt', alertsPublicFn),
     });
 
     // ═══════════════════════════════════════════════════════════════════════

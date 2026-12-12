@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Layers, Megaphone, Users, RefreshCw, ChevronRight, Search, ExternalLink, Radio, FolderCheck, Activity, ShieldCheck } from 'lucide-react';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -24,6 +24,8 @@ import { incidentPriority, timeAgo, PRIORITY_LABEL, isClosed } from '../lib/prio
 import { currentSeasonLabel } from '../lib/season';
 import { SOURCES } from '../lib/sources';
 import { SourceStatusBanner, SourceStatus } from '../components/SourceStatusBanner';
+import { isOnMap, reportState } from '../lib/reportState';
+import { focusReport, useFocusReport } from '../lib/focus';
 
 interface Props {
   incidents: IncidentSummary[];
@@ -41,7 +43,7 @@ type Tab = 'incidentes' | 'alertas' | 'reportes';
 /** Monitor público (PC): el mapa es el protagonista; resumen arriba, panel con pestañas a la derecha, clima y fuentes debajo. */
 export default function Monitor({ incidents, reports, error, updatedAt, source, onRefresh, onOpen }: Props) {
   const [selId, setSelId] = useState<string | null>(null);
-  const [selRep, setSelRep] = useState<number | null>(null);
+  const [selRep, setSelRep] = useState<string | null>(null);   // reporte vecinal elegido (por su hora de creación)
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [selAlert, setSelAlert] = useState<string | null>(null);
@@ -70,11 +72,22 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
   const sel = sorted.find(i => i.incidentId === selId);
   const selA = alerts.find(a => a.id === selAlert);
   const urgentAlerts = alerts.filter(a => a.severity === 'high').length;
-  const openReports = reports.filter(r => r.status === 'new' || r.status === 'classified');
+  // En el mapa: pendientes de confirmar y confirmados (los resueltos salen; los descartados nunca llegan)
+  const mapReports = useMemo(() => reports.filter(isOnMap), [reports]);
+  const pendingReports = mapReports.filter(r => reportState(r) === 'pending').length;
+  const confirmedReports = mapReports.length - pendingReports;
+  // «Ver en mapa» desde el perfil: abre la pestaña de reportes con ese reporte elegido
+  const wanted = useFocusReport();
+  useEffect(() => {
+    if (!wanted) return;
+    setTab('reportes'); setSelRep(wanted.createdAt); setSelId(null); setSelAlert(null);
+    focusReport(null);
+  }, [wanted]);
   const openEmerg = incidents.filter(i => i.category === 'emergencia' && !isClosed(i.status)).length;
   const closed = incidents.filter(i => isClosed(i.status)).length;
-  const focus: [number, number] | undefined = selRep !== null && openReports[selRep]?.lat != null
-    ? [openReports[selRep].lat as number, openReports[selRep].lng as number]
+  const selR = selRep ? mapReports.find(r => r.createdAt === selRep) : undefined;
+  const focus: [number, number] | undefined = selR && selR.lat != null && selR.lng != null
+    ? [selR.lat, selR.lng]
     : selA && selA.lat !== null && selA.lng !== null ? [selA.lat, selA.lng]
     : sel && sel.lat !== null && sel.lng !== null ? [sel.lat, sel.lng] : undefined;
 
@@ -84,7 +97,7 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
     { id: 'aviso', label: 'Avisos', count: incidents.filter(i => i.category === 'aviso').length },
     { id: 'pendiente', label: 'Pendientes', count: incidents.filter(i => i.category === 'pendiente').length },
   ];
-  const tabs: [Tab, string][] = [['alertas', `Alertas (${alerts.length})`], ['incidentes', `Incidentes (${shown.length})`], ['reportes', `Reportes (${openReports.length})`]];
+  const tabs: [Tab, string][] = [['alertas', `Alertas (${alerts.length})`], ['incidentes', `Incidentes (${shown.length})`], ['reportes', `Reportes (${mapReports.length})`]];
 
   return (
     <div className="w-full">
@@ -106,15 +119,15 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
             <StatCard compact tone="high" icon={<Layers size={18} />} value={openEmerg} title="Emergencias abiertas" note={`Más ${closed} expedientes cerrados en la fuente`} onClick={() => { setFilter('emergencia'); setTab('incidentes'); }} selected={filter === 'emergencia'} />
             <StatCard compact tone="amber" icon={<Megaphone size={18} />} value={incidents.filter(i => i.category === 'aviso').length} title="Avisos preventivos" note="Vigentes esta temporada" onClick={() => { setFilter('aviso'); setTab('incidentes'); }} selected={filter === 'aviso'} />
             <StatCard compact tone={urgentAlerts ? 'high' : 'amber'} icon={<Activity size={18} />} value={alerts.length} title="Alertas en vivo" note={`${urgentAlerts} prioritarias · sismos, lluvia, eventos`} onClick={() => setTab('alertas')} selected={tab === 'alertas'} />
-            <StatCard compact tone="primary" icon={<Users size={18} />} value={openReports.length} title="Reportes vecinales por corroborar" note="Ubicación aproximada" onClick={() => setTab('reportes')} selected={tab === 'reportes'} />
+            <StatCard compact tone="primary" icon={<Users size={18} />} value={pendingReports} title="Reportes vecinales por confirmar" note={`${confirmedReports} confirmados · ubicación aproximada`} onClick={() => setTab('reportes')} selected={tab === 'reportes'} />
           </div>
         }
         map={
-          <MapView incidents={shown} reports={openReports} alerts={alerts} selectedId={selId} selectedAlertId={selAlert}
+          <MapView incidents={shown} reports={mapReports} alerts={alerts} selectedId={selId} selectedAlertId={selAlert} selectedReportAt={selRep}
             view={view} center={view.center} zoom={view.zoom} onOpenIncident={onOpen} onEditAlert={editAlert} zoomPosition="topleft"
             onSelectAlert={a => { pickAlert(a); setTab('alertas'); }}
             onSelect={i => { setSelId(i.incidentId); setSelRep(null); setSelAlert(null); setTab('incidentes'); }}
-            onSelectReport={r => { const n = openReports.indexOf(r); setSelRep(n >= 0 ? n : null); setSelId(null); setSelAlert(null); setTab('reportes'); }}
+            onSelectReport={r => { setSelRep(r.createdAt); setSelId(null); setSelAlert(null); setTab('reportes'); }}
             flyTo={focus} />
         }
         overlay={<>
@@ -176,11 +189,11 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
               <div className="px-2 pt-3 pb-2">
                 <div className="px-1 pb-2 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-text">Reportes vecinales</h2>
-                  <span className="text-xs text-text-soft">{openReports.length} por corroborar</span>
+                  <span className="text-xs text-text-soft">{pendingReports} por confirmar · {confirmedReports} confirmados</span>
                 </div>
                 <ul className="stagger">
-                  {openReports.length === 0 && <li className="p-4"><EmptyState icon={<Users size={24} />} title="Sin reportes por corroborar" text="Cuando alguien reporte, aparecerá aquí con ubicación aproximada." /></li>}
-                  {openReports.map((r, n) => <li key={n} className="mb-1"><ReportRow r={r} selected={selRep === n} onClick={() => { setSelRep(n); setSelId(null); setSelAlert(null); }} /></li>)}
+                  {mapReports.length === 0 && <li className="p-4"><EmptyState icon={<Users size={24} />} title="Sin reportes por confirmar" text="Cuando alguien reporte, aparecerá aquí con ubicación aproximada." /></li>}
+                  {mapReports.map((r, n) => <li key={r.createdAt ?? n} className="mb-1"><ReportRow r={r} selected={selRep === r.createdAt} onClick={() => { setSelRep(r.createdAt); setSelId(null); setSelAlert(null); }} /></li>)}
                 </ul>
               </div>
             )}

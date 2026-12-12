@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { request, errorText } from '../lib/api';
 import { IncidentDetail, IncidentSummary, PublicReport, RetiredNotice } from '../types';
 import { DATA_CHANGED_EVENT } from '../lib/writes';
 import type { SourceStatus } from '../components/SourceStatusBanner';
 import { isCurrentYear } from '../lib/season';
+import { useSentReports } from '../lib/myReports';
 
 export function useMediaQuery(query: string) {
   const subscribe = useCallback((cb: () => void) => {
@@ -56,8 +57,9 @@ export function useIncidents(scope: 'peru' | 'lambayeque' = 'peru', pollMs = 600
 }
 
 /** Reportes ciudadanos en su versión pública (sin descripción, sin foto, coordenadas a ~110 m). */
-export function usePublicReports(pollMs = 60000) {
+export function usePublicReports(pollMs = 15000) {
   const [s, set] = useState<ListState<PublicReport>>({ items: [], loading: true, error: null, updatedAt: null });
+  const sent = useSentReports();
   const refresh = useCallback(async () => {
     try {
       const r: { items: PublicReport[] } = await request('/reports?limit=100');
@@ -66,8 +68,24 @@ export function usePublicReports(pollMs = 60000) {
       set(prev => ({ ...prev, loading: false, error: errorText(e), updatedAt: new Date() }));
     }
   }, []);
-  useEffect(() => { void refresh(); const id = setInterval(refresh, pollMs); return () => clearInterval(id); }, [refresh, pollMs]);
-  return { ...s, refresh };
+  useEffect(() => {
+    void refresh();
+    // Cada 15 s mientras la pestaña está a la vista: un reporte confirmado por una autoridad cambia solo en el mapa.
+    const tick = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const id = setInterval(tick, pollMs);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, [refresh, pollMs]);
+  // Lo que enviaste desde este dispositivo se ve de inmediato (pendiente de confirmar) y se marca como tuyo;
+  // cuando el servidor lo devuelve, se usa su versión.
+  const items = useMemo(() => {
+    const mine = new Set(sent.map(x => x.createdAt));
+    const have = new Set(s.items.map(x => x.createdAt));
+    const local: PublicReport[] = sent.filter(x => !have.has(x.createdAt))
+      .map(x => ({ type: null, urgency: null, status: 'new' as const, createdAt: x.createdAt, lat: x.lat, lng: x.lng, zoneUbigeo: null, photoUrl: null, mine: true }));
+    return [...local, ...s.items.map(r => (r.createdAt && mine.has(r.createdAt) ? { ...r, mine: true } : r))];
+  }, [s.items, sent]);
+  return { ...s, items, refresh };
 }
 
 export function useIncident(id: string) {

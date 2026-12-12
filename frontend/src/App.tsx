@@ -83,7 +83,7 @@ function CitizenApp({ path }: { path: string }) {
   const open = (i: IncidentSummary) => navigate(`/incidentes/${encodeURIComponent(i.slug || i.incidentId)}`);
   const inc = match('/incidentes/:id', path);
 
-  if (path === '/') return <Welcome incidents={incidents.items} onMap={() => navigate('/mapa')} onReport={() => navigate('/reportar')} />;
+  if (path === '/') return <Welcome incidents={incidents.items} reports={zoneReports} onMap={() => navigate('/mapa')} onReport={() => navigate('/reportar')} />;
 
   let content: JSX.Element;
   let tab: NavTab | null = null;

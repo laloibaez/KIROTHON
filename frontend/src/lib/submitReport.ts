@@ -27,7 +27,7 @@ export interface ReportDraft {
   photoMeta?: DeclaredPhotoMeta;
 }
 
-export interface SendResult { reportId: string; photo: (PhotoCheck & { message?: string }) | null; zone?: { distrito: string; provincia: string; departamento: string } | null }
+export interface SendResult { reportId: string; createdAt?: string; status?: string; photo: (PhotoCheck & { message?: string }) | null; zone?: { distrito: string; provincia: string; departamento: string } | null }
 
 async function uploadPhoto(photo: Blob, name: string): Promise<string> {
   const type = photo.type || 'image/jpeg';

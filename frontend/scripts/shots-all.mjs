@@ -16,6 +16,9 @@ const adminSession = { 'trama.session.v1': JSON.stringify({ access: 'x', id: 'x'
 const click = (txt, sel = 'button,[role=tab]') => `[...document.querySelectorAll('${sel}')].find(b=>b.textContent.trim().startsWith('${txt}'))?.click()`;
 const firstCard = `setTimeout(()=>document.querySelector('ul.stagger button')?.click(),400)`;
 
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const citizenJwt = `${b64({ alg: 'none' })}.${b64({ sub: 'cuenta-test-1', email: 'ciudadano@prueba' })}.x`;
+const citizenSession = { 'trama.session.v1': JSON.stringify({ access: citizenJwt, id: citizenJwt, exp: 99999999999999, user: 'ciudadano@prueba', role: 'citizen' }) };
 const PC = [1440, 900], MOV = [390, 844];
 const scenes = [
   ['publico-pc-oscuro', '/mapa', PC, {}],
@@ -27,6 +30,21 @@ const scenes = [
   ['monitor-pc-incidente', '/mapa', PC, { eval: `${click('Incidentes')}; ${firstCard}` }],
   ['monitor-pc-reportes', '/mapa', PC, { eval: `${click('Reportes')}; ${firstCard}` }],
   ['monitor-pc-claro-incidente', '/mapa', PC, { storage: { 'trama-theme': 'light' }, eval: `${click('Incidentes')}; ${firstCard}` }],
+  ['portada-pc', '/', PC, {}],
+  ['portada-pc-claro', '/', PC, { storage: { 'trama-theme': 'light' } }],
+  ['portada-movil', '/', MOV, {}],
+  ['portada-movil-claro', '/', MOV, { storage: { 'trama-theme': 'light' } }],
+  ['reportar-pc-1', '/reportar', PC, {}],
+  ['reportar-pc-2', '/reportar', PC, { eval: click('Continuar') }],
+  ['reportar-pc-3', '/reportar', PC, { eval: `${click('Continuar')}; setTimeout(()=>${click('Continuar')},400)` }],
+  ['reportar-pc-claro', '/reportar', PC, { storage: { 'trama-theme': 'light' }, eval: click('Continuar') }],
+  ['reportar-movil-1', '/reportar', MOV, {}],
+  ['reportar-movil-2', '/reportar', MOV, { eval: click('Continuar') }],
+  ['reportar-movil-3', '/reportar', MOV, { eval: `${click('Continuar')}; setTimeout(()=>${click('Continuar')},400)` }],
+  ['reportar-movil-claro', '/reportar', MOV, { storage: { 'trama-theme': 'light' }, eval: click('Continuar') }],
+  ['perfil-pc', '/perfil', PC, { ss: citizenSession }],
+  ['perfil-movil', '/perfil', MOV, { ss: citizenSession }],
+  ['perfil-movil-claro', '/perfil', MOV, { ss: citizenSession, storage: { 'trama-theme': 'light' } }],
   ['autoridad-pc', '/autoridades', PC, { token }],
   ['autoridad-pc-detalle', '/autoridades', PC, { token, eval: `document.querySelector('ul[aria-label=Reportes] button')?.click()` }],
   ['autoridad-pc-claro', '/autoridades', PC, { token, storage: { 'trama-theme': 'light' } }],

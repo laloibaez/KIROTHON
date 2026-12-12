@@ -15,7 +15,7 @@ const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Applic
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
-const [out, url, w, h, wait = '4000'] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && ['--eval', '--token', '--storage', '--ss'].includes(args[i - 1])));
+const [out, url, w, h, wait = '4000'] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && ['--eval', '--token', '--storage', '--ss', '--probe'].includes(args[i - 1])));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const port = 9300 + Math.floor(Math.random() * 400);
 const profile = mkdtempSync(path.join(tmpdir(), 'trama-shot-'));
@@ -71,9 +71,11 @@ try {
     }
     return { vw, scrollW: document.documentElement.scrollWidth, over: over.slice(0, 12), title: document.title, text: document.body.innerText.slice(0, 300) };
   })()`);
+  const probeJs = opt('--probe');
+  const probe = probeJs ? await evalJs(probeJs) : undefined;
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: flag('--full'), ...(flag('--full') ? { clip: { x: 0, y: 0, width: W, height: await evalJs('document.documentElement.scrollHeight'), scale: 1 } } : {}) });
   mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
-  console.log(JSON.stringify({ out, w: W, h: H, ...audit, consoleErrors: consoleErrors.slice(0, 6) }, null, 1));
+  console.log(JSON.stringify({ out, w: W, h: H, ...audit, probe, consoleErrors: consoleErrors.slice(0, 6) }, null, 1));
 } finally { ws.close(); kill(); }
 process.exit(0);

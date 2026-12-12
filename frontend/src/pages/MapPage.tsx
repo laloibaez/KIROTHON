@@ -10,6 +10,9 @@ import { ZoneFilter } from '../components/ZoneSelect';
 import { MapLegend } from '../components/MapShell';
 import { LiveAlertList } from '../components/LiveAlertsPanel';
 import { useZoneFilter, useZones, zoneView } from '../lib/zones';
+import { ReportRow } from '../components/ReportRow';
+import { isOnMap, reportState, STATE_LABEL } from '../lib/reportState';
+import { focusReport, useFocusReport } from '../lib/focus';
 import { useSession } from '../lib/session';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { useSearch, matchAlert, matchIncident, searchView, isSearching } from '../hooks/useSearch';
@@ -37,7 +40,10 @@ interface Props {
 export default function MapPage({ incidents, reports, error, onOpen }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [selected, setSelected] = useState<IncidentSummary | null>(null);
-  const [selectedReport, setSelectedReport] = useState<PublicReport | null>(null);
+  // El reporte elegido se busca en la lista vigente: si una autoridad lo confirma, la tarjeta cambia sola.
+  const [selRepAt, setSelRepAt] = useState<string | null>(null);
+  const selectedReport = useMemo(() => (selRepAt ? reports.find(r => r.createdAt === selRepAt) ?? null : null), [reports, selRepAt]);
+  const setSelectedReport = (r: PublicReport | null) => setSelRepAt(r?.createdAt ?? null);
   const [pos, setPos] = useState<[number, number] | null>(null);
   const [selAlert, setSelAlert] = useState<LiveAlert | null>(null);
   const [listOpen, setListOpen] = useState(false);
@@ -57,7 +63,14 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
 
   const shown = useMemo(() => incidents.filter(i =>
     filter !== 'live' && incidentInScope(i, scope) && matchIncident(i, search) && (filter === 'all' || i.category === filter)), [incidents, filter, scope, search]);
-  const shownReports = filter === 'all' || filter === 'pendiente' ? reports.filter(r => r.status !== 'resolved') : [];
+  const shownReports = useMemo(() => (filter === 'all' || filter === 'pendiente' ? reports.filter(isOnMap) : []), [reports, filter]);
+  // «Ver en mapa» desde el perfil
+  const wanted = useFocusReport();
+  useEffect(() => {
+    if (!wanted) return;
+    setFilter('all'); setSelRepAt(wanted.createdAt); setSelected(null); setSelAlert(null);
+    focusReport(null);
+  }, [wanted]);
 
   const nearby = pos ? shown.find(i => i.category === 'emergencia' && i.lat !== null && i.lng !== null && distanceMeters(pos[0], pos[1], i.lat, i.lng) < 3000) : undefined;
   const noMatch = isSearching(search) && shown.length === 0 && alerts.length === 0;
@@ -65,11 +78,12 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden">
       <div className="absolute inset-0 isolate">
-        <MapView incidents={shown} reports={shownReports} alerts={alerts} selectedId={selected?.incidentId} selectedAlertId={selAlert?.id}
+        <MapView incidents={shown} reports={shownReports} alerts={alerts} selectedId={selected?.incidentId} selectedAlertId={selAlert?.id} selectedReportAt={selRepAt}
           view={view} center={view.center} zoom={view.zoom} onOpenIncident={onOpen} onEditAlert={editAlert}
           onSelect={i => { setSelected(i); setSelectedReport(null); setSelAlert(null); }} onSelectReport={r => { setSelectedReport(r); setSelected(null); setSelAlert(null); }}
           onSelectAlert={a => { setSelAlert(a); setSelected(null); setSelectedReport(null); }}
-          flyTo={selected && selected.lat !== null && selected.lng !== null ? [selected.lat, selected.lng] : undefined} />
+          flyTo={selected && selected.lat !== null && selected.lng !== null ? [selected.lat, selected.lng]
+            : selectedReport && selectedReport.lat !== null && selectedReport.lng !== null ? [selectedReport.lat, selectedReport.lng] : undefined} />
       </div>
 
       <div className="absolute top-0 inset-x-0 z-map-ui px-3 pt-3 flex flex-col gap-2 pointer-events-none">
@@ -116,7 +130,7 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
           <MapLegend defaultOpen={false} className="left-3 bottom-24" />
           <button onClick={() => setListOpen(true)} aria-haspopup="dialog"
             className="absolute z-map-ui right-16 bottom-24 inline-flex items-center gap-2 min-h-touch px-4 rounded-full border border-border bg-card text-text text-xs font-semibold shadow-card">
-            <List size={14} aria-hidden="true" />Lista ({shown.length + alerts.length})
+            <List size={14} aria-hidden="true" />Lista ({shown.length + alerts.length + shownReports.length})
           </button>
         </>
       )}
@@ -135,6 +149,8 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
                 <div className="mt-1"><PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} /></div>
               </Card>
             ))}
+            {shownReports.length > 0 && <h3 className="text-xs font-semibold text-text-soft mt-1">Reportes vecinales ({shownReports.length})</h3>}
+            {shownReports.map((r, n) => <ReportRow key={r.createdAt ?? n} r={r} onClick={() => { setSelRepAt(r.createdAt); setSelected(null); setSelAlert(null); setListOpen(false); }} />)}
             {alerts.length > 0 && <h3 className="text-xs font-semibold text-text-soft mt-1">Alertas en vivo ({alerts.length})</h3>}
             {alerts.length > 0 && <LiveAlertList alerts={alerts} selectedId={selAlert?.id ?? null} onSelect={a => { setSelAlert(a); setSelected(null); setSelectedReport(null); setListOpen(false); }} onEdit={editAlert} loading={live.loading} />}
           </div>
@@ -184,16 +200,21 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
       )}
       {selectedReport && (
         <div className="absolute inset-x-3 z-map-ui bottom-24">
-          <Card className="shadow-card-hover">
+          <Card className="shadow-card-hover" accent={reportPriority(selectedReport)}>
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-sm font-semibold text-text">Reporte ciudadano</p>
-                <p className="text-xs text-text-soft">{selectedReport.type ? TYPE_LABELS[selectedReport.type] : 'Sin clasificar'} · {timeAgo(selectedReport.createdAt)}</p>
+              <div className="min-w-0">
+                {selectedReport.mine && <p className="text-xs font-semibold text-primary">Tu reporte</p>}
+                <p className="text-sm font-semibold text-text">{reportState(selectedReport) === 'confirmed' ? 'Reporte confirmado' : 'Pendiente de confirmar'}</p>
+                <p className="text-xs text-text-soft">{selectedReport.type ? TYPE_LABELS[selectedReport.type] : 'Sin clasificar aún'} · {timeAgo(selectedReport.createdAt)}</p>
               </div>
               <button onClick={() => setSelectedReport(null)} aria-label="Cerrar tarjeta" className="min-h-touch min-w-touch flex items-center justify-center text-text-soft -mt-2 -mr-2"><X size={16} /></button>
             </div>
-            <div className="flex flex-wrap gap-1 mt-2"><PriorityBadge priority={reportPriority(selectedReport)} /><Badge variant="neutral">Sin corroborar</Badge></div>
-            <p className="text-xs mt-2 text-text-soft flex gap-1"><TriangleAlert size={14} className="shrink-0" aria-hidden="true" />Aporte aislado: ubicación aproximada (~110 m) y sin detalles públicos.</p>
+            {selectedReport.photoUrl && <img src={selectedReport.photoUrl} alt="Foto del reporte, revisada y sin metadatos" loading="lazy" className="w-full h-32 object-cover rounded-card mt-2" />}
+            <div className="flex flex-wrap gap-1 mt-2">
+              <PriorityBadge priority={reportPriority(selectedReport)} />
+              <Badge variant={reportState(selectedReport) === 'confirmed' ? 'verified' : 'neutral'}>{STATE_LABEL[reportState(selectedReport)]}</Badge>
+            </div>
+            <p className="text-xs mt-2 text-text-soft flex gap-1"><TriangleAlert size={14} className="shrink-0" aria-hidden="true" />Ubicación aproximada (~110 m). Sin datos de quien lo envió.{selectedReport.photoUrl ? ' La foto pasó la revisión automática.' : ''}</p>
           </Card>
         </div>
       )}

@@ -32,11 +32,13 @@ beforeEach(() => send.mockReset());
 describe('GET /reports (público)', () => {
   it('solo devuelve tipo, urgencia, estado, fecha y coordenadas redondeadas', async () => {
     send.mockResolvedValueOnce({ Items: [FULL], LastEvaluatedKey: { reportId: FULL.reportId, createdAt: FULL.createdAt } });
+    send.mockResolvedValueOnce({ Items: [] }); // segunda página del Scan
     const r = await run(publicList(ev()));
     expect(r.status).toBe(200);
     expect(r.body.nextToken).toBeNull(); // el cursor llevaría reportId
     const it0 = r.body.items[0];
-    expect(Object.keys(it0).sort()).toEqual(['createdAt', 'lat', 'lng', 'status', 'type', 'urgency', 'zoneUbigeo']);
+    expect(Object.keys(it0).sort()).toEqual(['createdAt', 'lat', 'lng', 'photoUrl', 'status', 'type', 'urgency', 'zoneUbigeo']);
+    expect(it0.photoUrl).toBeNull(); // la foto está «sospechosa»: no se publica
     expect(it0.lat).toBe(-6.771);
     expect(it0.lng).toBe(-79.841);
     const json = JSON.stringify(r.body);
@@ -50,7 +52,7 @@ describe('GET /reports (público)', () => {
     await run(publicList(ev()));
     const cmd = send.mock.calls[0][0];
     expect(cmd).toBeInstanceOf(ScanCommand);
-    expect(cmd.input.ProjectionExpression).toBe('#t, urgency, #s, createdAt, latitude, longitude, zoneUbigeo');
+    expect(cmd.input.ProjectionExpression).toBe('#t, urgency, #s, createdAt, latitude, longitude, zoneUbigeo, publicPhotoKey, photoCheck');
   });
 
   it('filtro por estado usa el índice y la proyección pública', async () => {
@@ -78,7 +80,7 @@ describe('GET /reports (público)', () => {
 
   it('toPublicReport descarta cualquier campo desconocido', () => {
     expect(Object.keys(toPublicReport({ ...FULL, nuevoCampoPrivado: 'x' })).sort())
-      .toEqual(['createdAt', 'lat', 'lng', 'status', 'type', 'urgency', 'zoneUbigeo']);
+      .toEqual(['createdAt', 'lat', 'lng', 'photoUrl', 'status', 'type', 'urgency', 'zoneUbigeo']);
   });
 });
 

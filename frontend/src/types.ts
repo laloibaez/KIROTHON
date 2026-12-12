@@ -70,6 +70,27 @@ export interface PublicReport {
   lat: number | null;
   lng: number | null;
   zoneUbigeo?: string | null;
+  /** Copia sin metadatos de la foto; solo si la revisión automática no halló alertas. */
+  photoUrl?: string | null;
+  /** Lo envió este dispositivo (solo en el cliente; el servidor nunca dice de quién es). */
+  mine?: boolean;
+}
+/** GET /api/my-reports: lo que cada cuenta ve de sus propios reportes. */
+export interface MyReport {
+  reportId: string;
+  createdAt: string;
+  type: ReportType | null;
+  status: ReportStatus | null;
+  zone: { distrito: string | null; provincia: string | null; departamento: string | null } | null;
+  lat: number | null;
+  lng: number | null;
+  hasPhoto: boolean;
+  photoUrl: string | null;
+  photoStatus: PhotoStatus | null;
+  /** Primera vez que una autoridad abrió el detalle. null = aún no, o sin registro (ver seenTracking). */
+  firstSeenAt: string | null;
+  /** true: este reporte registra el «visto»; false: reporte anterior a esa función (sin dato). */
+  seenTracking: boolean;
 }
 
 export type PhotoStatus = 'sin_alertas' | 'por_verificar' | 'sospechosa' | 'rechazada';
@@ -115,6 +136,9 @@ export interface AuthorityReport {
   zoneDistrito?: string;
   zoneStatus?: 'estimada' | 'sin_zona';
   hasPhoto?: boolean;
+  /** Primera vez que una autoridad abrió el detalle (la guarda el servidor). */
+  firstSeenAt?: string;
+  firstSeenBy?: string;
 }
 
 export const TYPE_LABELS: Record<ReportType, string> = {

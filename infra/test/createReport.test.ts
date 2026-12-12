@@ -100,7 +100,7 @@ describe('POST /reports', () => {
     const b = jpg();
     s3Send.mockImplementation(async (c: unknown) => (c instanceof GetObjectCommand ? objectWith(b) : {}));
     ddbSend.mockImplementation(async (c: { input: { TableName: string } }) => {
-      if (c.input.TableName === 'hashes-test') throw Object.assign(new Error('dup'), { name: 'ConditionalCheckFailedException' });
+      if (c.input.TableName === 'hashes-test' && c instanceof PutCommand) throw Object.assign(new Error('dup'), { name: 'ConditionalCheckFailedException' });
       return {};
     });
     const r = await run({ description: 'x', latitude: -6.77, longitude: -79.84, photoKey: KEY });

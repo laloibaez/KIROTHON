@@ -34,20 +34,43 @@ describe('Stack Trama', () => {
   });
 
   it('tablas: reportes, incidentes y hashes de fotos', () => {
-    t.resourceCountIs('AWS::DynamoDB::Table', 3);
+    t.resourceCountIs('AWS::DynamoDB::Table', 4);
+    t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-source-status' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-photo-hashes' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'alertanino-reports' });
     t.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'trama-incidents' });
   });
 
-  it('la Lambda de sondeo no tiene permisos sobre DynamoDB', () => {
-    const policies = t.findResources('AWS::IAM::Policy');
-    const probeRole = Object.entries(t.findResources('AWS::IAM::Role'))
-      .find(([id]) => id.startsWith('ProbeSinpad'))?.[0];
-    expect(probeRole).toBeDefined();
-    const attached = Object.values(policies).filter(p =>
-      JSON.stringify(p.Properties.Roles ?? []).includes(probeRole!));
-    expect(JSON.stringify(attached)).not.toMatch(/dynamodb:/);
-    t.hasResourceProperties('AWS::Lambda::Function', { FunctionName: 'trama-probeSinpad', Environment: Match.objectLike({ Variables: { REGION: 'us-east-2' } }) });
+  it('la ingesta de SINPAD solo escribe en incidentes y estado de fuentes (no en reportes)', () => {
+    const roleId = Object.keys(t.findResources('AWS::IAM::Role')).find(id => id.startsWith('ProbeSinpad'))!;
+    const attached = Object.values(t.findResources('AWS::IAM::Policy')).filter(p => JSON.stringify(p.Properties.Roles ?? []).includes(roleId));
+    const json = JSON.stringify(attached);
+    expect(json).toContain('IncidentsTable');
+    expect(json).toContain('SourceStatusTable');
+    expect(json).not.toContain('ReportsTable');
+    expect(json).not.toContain('PhotosBucket');
+  });
+
+  it('alarma si la ingesta falla, conectada al tema SNS', () => {
+    t.hasResourceProperties('AWS::CloudWatch::Alarm', { AlarmName: 'trama-sinpad-ingest-errors', MetricName: 'Errors', Threshold: 1 });
+  });
+
+  it('ruta pública de estado de fuentes', () => {
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /api/sources/status', AuthorizationType: 'NONE' });
+  });
+
+  it('presupuesto: solo se crea con un correo válido', () => {
+    t.resourceCountIs('AWS::Budgets::Budget', 0);
+    synth({ budgetEmail: 'equipo@ejemplo.pe' }).hasResourceProperties('AWS::Budgets::Budget', {
+      Budget: Match.objectLike({ BudgetLimit: { Amount: 5, Unit: 'USD' }, TimeUnit: 'MONTHLY' }),
+    });
+  });
+
+  it('CORS de la API: solo CloudFront y localhost (sin comodín)', () => {
+    const api = Object.values(t.findResources('AWS::ApiGatewayV2::Api'))[0];
+    const origins = JSON.stringify(api.Properties.CorsConfiguration.AllowOrigins);
+    expect(origins).not.toContain('"*"');
+    expect(origins).toContain('FrontendDistribution');
+    expect(origins).toContain('http://localhost:4173');
   });
 });

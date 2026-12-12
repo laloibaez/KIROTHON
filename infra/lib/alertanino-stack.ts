@@ -15,6 +15,9 @@ import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as scheduler from 'aws-cdk-lib/aws-scheduler';
 import * as schedulerTargets from 'aws-cdk-lib/aws-scheduler-targets';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import * as cwActions from 'aws-cdk-lib/aws-cloudwatch-actions';
+import * as budgets from 'aws-cdk-lib/aws-budgets';
 import * as path from 'path';
 
 export class AlertaNinoStack extends cdk.Stack {
@@ -69,6 +72,13 @@ export class AlertaNinoStack extends cdk.Stack {
       billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
+    // Estado de cada fuente oficial (última consulta, resultado, conteos)
+    const sourceStatusTable = new dynamodb.Table(this, 'SourceStatusTable', {
+      tableName:    'trama-source-status',
+      partitionKey: { name: 'sourceId', type: dynamodb.AttributeType.STRING },
+      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
     // GSI: consultas por departamento + fecha del evento (paginadas)
     incidentsTable.addGlobalSecondaryIndex({
       indexName:    'dept-eventDate-index',
@@ -85,14 +95,50 @@ export class AlertaNinoStack extends cdk.Stack {
     });
 
     // ═══════════════════════════════════════════════════════════════════════
+    // Frontend — S3 + CloudFront
+    // ═══════════════════════════════════════════════════════════════════════
+    const frontendBucket = new s3.Bucket(this, 'FrontendBucket', {
+      bucketName: `alertanino-frontend-${this.account}`,
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      removalPolicy:     cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
+    const oac = new cloudfront.S3OriginAccessControl(this, 'FrontendOAC', {
+      description: 'OAC for AlertaNino frontend',
+    });
+
+    const distribution = new cloudfront.Distribution(this, 'FrontendDistribution', {
+      defaultBehavior: {
+        origin: origins.S3BucketOrigin.withOriginAccessControl(frontendBucket, {
+          originAccessControl: oac,
+        }),
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        cachePolicy:          cloudfront.CachePolicy.CACHING_OPTIMIZED,
+      },
+      defaultRootObject: 'index.html',
+      errorResponses: [
+        { httpStatus: 403, responseHttpStatus: 200, responsePagePath: '/index.html' },
+        { httpStatus: 404, responseHttpStatus: 200, responsePagePath: '/index.html' },
+      ],
+    });
+
+    // Orígenes web permitidos (CORS): el sitio en CloudFront y localhost para desarrollo.
+    const allowedWebOrigins = [
+      `https://${distribution.distributionDomainName}`,
+      'http://localhost:4173',
+      'http://localhost:5173',
+      'http://localhost:3000',
+    ];
+    // ═══════════════════════════════════════════════════════════════════════
     // S3 — fotos ciudadanas
     // ═══════════════════════════════════════════════════════════════════════
     const photosBucket = new s3.Bucket(this, 'PhotosBucket', {
       bucketName: `alertanino-photos-${this.account}`,
       cors: [{
         allowedMethods: [s3.HttpMethods.PUT, s3.HttpMethods.GET],
-        allowedOrigins: ['*'],
-        allowedHeaders: ['*'],
+        allowedOrigins: allowedWebOrigins,
+        allowedHeaders: ['content-type'],
         maxAge: 3000,
       }],
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
@@ -260,14 +306,58 @@ export class AlertaNinoStack extends cdk.Stack {
       functionName: 'trama-probeSinpad',
       entry: path.join(__dirname, '../lambda/handlers/probeSinpad.ts'),
       timeout: cdk.Duration.seconds(20),
-      // Sin acceso a tablas: solo consulta la fuente y escribe en CloudWatch Logs.
-      environment: { REGION: 'us-east-2' },
+      // Ingesta: escribe incidentes (upsert versionado) y el estado de la fuente.
+      environment: {
+        REGION: 'us-east-2',
+        INCIDENTS_TABLE_NAME: incidentsTable.tableName,
+        SOURCE_STATUS_TABLE_NAME: sourceStatusTable.tableName,
+      },
     });
+    incidentsTable.grantReadWriteData(probeSinpadFn);
+    sourceStatusTable.grantReadWriteData(probeSinpadFn);
+
+    // Alarma: la Lambda de ingesta terminó con error (SINPAD caído o fallo interno)
+    const sinpadAlarm = new cloudwatch.Alarm(this, 'SinpadIngestErrors', {
+      alarmName: 'trama-sinpad-ingest-errors',
+      alarmDescription: 'La ingesta de SINPAD falló. Trama sigue mostrando la última información válida.',
+      metric: probeSinpadFn.metricErrors({ period: cdk.Duration.minutes(30), statistic: 'Sum' }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    });
+    sinpadAlarm.addAlarmAction(new cwActions.SnsAction(alertTopic));
+
+    // Estado público de las fuentes
+    const getSourceStatusFn = new lambdaNodejs.NodejsFunction(this, 'GetSourceStatus', {
+      ...lambdaDefaults,
+      functionName: 'trama-getSourceStatus',
+      entry: path.join(__dirname, '../lambda/handlers/getSourceStatus.ts'),
+      environment: { REGION: 'us-east-2', SOURCE_STATUS_TABLE_NAME: sourceStatusTable.tableName },
+    });
+    sourceStatusTable.grantReadData(getSourceStatusFn);
+
+    // Presupuesto mensual de 5 USD con aviso por correo (solo si se pasa -c budgetEmail=...)
+    const budgetEmail = this.node.tryGetContext('budgetEmail');
+    if (typeof budgetEmail === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(budgetEmail)) {
+      new budgets.CfnBudget(this, 'MonthlyBudget', {
+        budget: {
+          budgetName: 'trama-mensual-5usd',
+          budgetType: 'COST',
+          timeUnit: 'MONTHLY',
+          budgetLimit: { amount: 5, unit: 'USD' },
+        },
+        notificationsWithSubscribers: [
+          { notification: { notificationType: 'ACTUAL', comparisonOperator: 'GREATER_THAN', threshold: 80, thresholdType: 'PERCENTAGE' }, subscribers: [{ subscriptionType: 'EMAIL', address: budgetEmail }] },
+          { notification: { notificationType: 'FORECASTED', comparisonOperator: 'GREATER_THAN', threshold: 100, thresholdType: 'PERCENTAGE' }, subscribers: [{ subscriptionType: 'EMAIL', address: budgetEmail }] },
+        ],
+      });
+    }
 
     const sinpadScheduleState = this.node.tryGetContext('sinpadSchedule') === 'ENABLED';
     new scheduler.Schedule(this, 'SinpadSchedule', {
       scheduleName: 'trama-sinpad-probe',
-      description: 'Consulta SINPAD cada 30 min. Desactivado hasta comprobar acceso desde AWS.',
+      description: 'Ingesta de SINPAD cada 30 min (upsert versionado en trama-incidents).',
       schedule: scheduler.ScheduleExpression.rate(cdk.Duration.minutes(30)),
       target: new schedulerTargets.LambdaInvoke(probeSinpadFn, { retryAttempts: 0 }),
       enabled: sinpadScheduleState,
@@ -285,7 +375,7 @@ export class AlertaNinoStack extends cdk.Stack {
           apigateway.CorsHttpMethod.PATCH,
           apigateway.CorsHttpMethod.OPTIONS,
         ],
-        allowOrigins: ['*'],
+        allowOrigins: allowedWebOrigins,
         maxAge: cdk.Duration.hours(1),
       },
     });
@@ -331,38 +421,13 @@ export class AlertaNinoStack extends cdk.Stack {
       integration: new apigatewayIntegrations.HttpLambdaIntegration('ListIncidentsInt', listIncidentsFn),
     });
     httpApi.addRoutes({
+      path:    '/api/sources/status',
+      methods: [apigateway.HttpMethod.GET],
+      integration: new apigatewayIntegrations.HttpLambdaIntegration('GetSourceStatusInt', getSourceStatusFn),
+    });    httpApi.addRoutes({
       path:    '/api/incidents/{id}',
       methods: [apigateway.HttpMethod.GET],
       integration: new apigatewayIntegrations.HttpLambdaIntegration('GetIncidentInt', getIncidentFn),
-    });
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // Frontend — S3 + CloudFront
-    // ═══════════════════════════════════════════════════════════════════════
-    const frontendBucket = new s3.Bucket(this, 'FrontendBucket', {
-      bucketName: `alertanino-frontend-${this.account}`,
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      removalPolicy:     cdk.RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
-
-    const oac = new cloudfront.S3OriginAccessControl(this, 'FrontendOAC', {
-      description: 'OAC for AlertaNino frontend',
-    });
-
-    const distribution = new cloudfront.Distribution(this, 'FrontendDistribution', {
-      defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(frontendBucket, {
-          originAccessControl: oac,
-        }),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        cachePolicy:          cloudfront.CachePolicy.CACHING_OPTIMIZED,
-      },
-      defaultRootObject: 'index.html',
-      errorResponses: [
-        { httpStatus: 403, responseHttpStatus: 200, responsePagePath: '/index.html' },
-        { httpStatus: 404, responseHttpStatus: 200, responsePagePath: '/index.html' },
-      ],
     });
 
     // ═══════════════════════════════════════════════════════════════════════

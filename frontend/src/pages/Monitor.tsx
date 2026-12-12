@@ -4,13 +4,14 @@ import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { MapView, PERU_VIEW, LAMBAYEQUE_VIEW } from '../components/MapView';
+import { MapShell, MapLegend, MapFab, ZoneMenu } from '../components/MapShell';
 import { ScopeToggle } from '../components/ScopeToggle';
-import { ZoneFilter } from '../components/ZoneSelect';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { useSearch, matchAlert, matchIncident, searchView } from '../hooks/useSearch';
 import { LiveAlertList, LiveSourcesStrip } from '../components/LiveAlertsPanel';
 import { useLiveAlerts } from '../lib/liveFeeds';
 import { useScope, alertInScope, incidentInScope } from '../hooks/useScope';
+import { useZoneFilter, setZoneFilter, useZones, zoneView } from '../lib/zones';
 import { useSession } from '../lib/session';
 import { navigate } from '../router';
 import { StatCard } from '../components/StatCard';
@@ -35,9 +36,9 @@ interface Props {
 }
 
 type Filter = 'all' | IncidentCategory;
-type Tab = 'incidentes' | 'alertas';
+type Tab = 'incidentes' | 'alertas' | 'reportes';
 
-/** Monitor público (PC): resumen, mapa, incidentes, clima, reportes vecinales y fuentes. */
+/** Monitor público (PC): el mapa es el protagonista; resumen arriba, panel con pestañas a la derecha, clima y fuentes debajo. */
 export default function Monitor({ incidents, reports, error, updatedAt, source, onRefresh, onOpen }: Props) {
   const [selId, setSelId] = useState<string | null>(null);
   const [selRep, setSelRep] = useState<number | null>(null);
@@ -46,11 +47,13 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
   const [selAlert, setSelAlert] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('alertas');
   const scope = useScope();
+  const zone = useZoneFilter();
   const search = useSearch();
   const isAdmin = useSession()?.role === 'admin';
   const live = useLiveAlerts();
   const alerts = useMemo(() => live.items.filter(a => alertInScope(a, scope) && matchAlert(a, search)), [live.items, scope, search]);
-  const view = searchView(search) ?? (scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW);
+  const zones = useZones();
+  const view = searchView(search) ?? zoneView(zones, zone) ?? (scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW);
   const editAlert = isAdmin ? (a: LiveAlert) => navigate(`/admin?alerta=${encodeURIComponent(a.id)}`) : undefined;
   const pickAlert = (a: LiveAlert) => { setSelAlert(a.id); setSelId(null); setSelRep(null); };
 
@@ -81,135 +84,135 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
     { id: 'aviso', label: 'Avisos', count: incidents.filter(i => i.category === 'aviso').length },
     { id: 'pendiente', label: 'Pendientes', count: incidents.filter(i => i.category === 'pendiente').length },
   ];
+  const tabs: [Tab, string][] = [['alertas', `Alertas (${alerts.length})`], ['incidentes', `Incidentes (${shown.length})`], ['reportes', `Reportes (${openReports.length})`]];
 
   return (
-    <div className="max-w-7xl mx-auto w-full px-6 py-5 grid gap-4">
-      <section className="relative overflow-hidden rounded-xl2 bg-gradient-hero hero-weave text-on-hero shadow-card-hover animate-fade-up">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-accent opacity-10 blur-3xl" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4 px-6 py-5">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-on-hero px-3 py-1 text-xs font-semibold mb-2">
-              <Radio size={12} aria-hidden="true" />{currentSeasonLabel()} · {scope === 'peru' ? 'Perú' : 'Lambayeque'}
-            </p>
-            <h1 className="text-3xl lg:text-4xl font-bold">Monitor de incidentes</h1>
-            <p className="text-sm mt-1 max-w-xl">Registros oficiales, alertas leídas en vivo de varias fuentes y reportes vecinales, de todo el Perú.</p>
-            <div className="mt-3 max-w-2xl text-text"><ZoneFilter /></div>
+    <div className="w-full">
+      <MapShell
+        panelLabel="Alertas, incidentes y reportes"
+        toolbar={<>
+          <div className="mr-1">
+            <h1 className="text-base font-bold text-text leading-tight">Monitor de incidentes</h1>
+            <p className="inline-flex items-center gap-1.5 text-xs text-text-soft"><Radio size={12} aria-hidden="true" />{currentSeasonLabel()} · {scope === 'peru' ? 'Perú' : 'Lambayeque'}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <ScopeToggle />
-            <span className="text-xs">Última consulta: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'}</span>
-            <button onClick={() => { void live.refresh(); onRefresh(); }} className="inline-flex items-center gap-2 min-h-touch px-4 rounded-card text-sm font-semibold bg-card text-primary shadow-card hover:-translate-y-0.5 active:translate-y-0 transition-transform duration-fast">
-              <RefreshCw size={14} aria-hidden="true" />Actualizar
-            </button>
+          <ScopeToggle />
+          <PlaceSearch className="flex-1 min-w-[14rem]" />
+          <ZoneMenu value={zone} onChange={setZoneFilter} idPrefix="filtro" />
+          <span className="text-xs text-text-soft hidden xl:inline">Última consulta: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'}</span>
+          <Button variant="secondary" size="sm" onClick={() => { void live.refresh(); onRefresh(); }}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
+        </>}
+        strip={
+          <div className="flex gap-2 overflow-x-auto no-scrollbar lg:grid lg:grid-cols-4 lg:overflow-visible [&>*]:shrink-0 [&>*]:w-[13.5rem] lg:[&>*]:w-auto">
+            <StatCard compact tone="high" icon={<Layers size={18} />} value={openEmerg} title="Emergencias abiertas" note={`Más ${closed} expedientes cerrados en la fuente`} onClick={() => { setFilter('emergencia'); setTab('incidentes'); }} selected={filter === 'emergencia'} />
+            <StatCard compact tone="amber" icon={<Megaphone size={18} />} value={incidents.filter(i => i.category === 'aviso').length} title="Avisos preventivos" note="Vigentes esta temporada" onClick={() => { setFilter('aviso'); setTab('incidentes'); }} selected={filter === 'aviso'} />
+            <StatCard compact tone={urgentAlerts ? 'high' : 'amber'} icon={<Activity size={18} />} value={alerts.length} title="Alertas en vivo" note={`${urgentAlerts} prioritarias · sismos, lluvia, eventos`} onClick={() => setTab('alertas')} selected={tab === 'alertas'} />
+            <StatCard compact tone="primary" icon={<Users size={18} />} value={openReports.length} title="Reportes vecinales por corroborar" note="Ubicación aproximada" onClick={() => setTab('reportes')} selected={tab === 'reportes'} />
           </div>
-        </div>
-      </section>
-
-      <PlaceSearch />
-      <LiveSourcesStrip sources={live.sources} updatedAt={live.updatedAt} loading={live.loading} onRefresh={() => void live.refresh()} />
-      {source && <SourceStatusBanner status={source} />}
-      {error && <p role="alert" className="text-sm rounded-card p-3 bg-high-bg text-high-fg border border-high">No se pudieron cargar los incidentes: {error}</p>}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger">
-        <StatCard tone="high" icon={<Layers size={24} />} value={openEmerg} title="Emergencias abiertas" note={`Más ${closed} expedientes cerrados en la fuente`} onClick={() => setFilter('emergencia')} selected={filter === 'emergencia'} />
-        <StatCard tone="amber" icon={<Megaphone size={24} />} value={incidents.filter(i => i.category === 'aviso').length} title="Avisos preventivos" note="Vigentes esta temporada" onClick={() => setFilter('aviso')} selected={filter === 'aviso'} />
-        <StatCard tone={urgentAlerts ? 'high' : 'amber'} icon={<Activity size={24} />} value={alerts.length} title="Alertas en vivo" note={`${urgentAlerts} prioritarias · sismos, lluvia, eventos`} onClick={() => setTab('alertas')} selected={tab === 'alertas'} />
-        <StatCard tone="primary" icon={<Users size={24} />} value={openReports.length} title="Reportes vecinales por corroborar" note="Ubicación aproximada" />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
-        <Card padding="none" className="overflow-hidden">
-          <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-text">{scope === 'peru' ? 'Perú: incidentes y alertas' : 'Lambayeque: incidentes y alertas'}</h2>
-            <span className="text-xs text-text-soft hidden sm:inline">Pasa el cursor o toca un círculo para ver su información · {(['high', 'amber', 'neutral'] as const).map(p => PRIORITY_LABEL[p]).join(' · ')}</span>
+        }
+        map={
+          <MapView incidents={shown} reports={openReports} alerts={alerts} selectedId={selId} selectedAlertId={selAlert}
+            view={view} center={view.center} zoom={view.zoom} onOpenIncident={onOpen} onEditAlert={editAlert} zoomPosition="topleft"
+            onSelectAlert={a => { pickAlert(a); setTab('alertas'); }}
+            onSelect={i => { setSelId(i.incidentId); setSelRep(null); setSelAlert(null); setTab('incidentes'); }}
+            onSelectReport={r => { const n = openReports.indexOf(r); setSelRep(n >= 0 ? n : null); setSelId(null); setSelAlert(null); setTab('reportes'); }}
+            flyTo={focus} />
+        }
+        overlay={<>
+          <div className="pointer-events-none absolute z-map-ui top-3 left-1/2 -translate-x-1/2 max-w-[calc(100%-6rem)] rounded-full border border-border bg-card px-4 py-1.5 shadow-card text-center">
+            <p className="text-xs font-semibold text-text truncate">{scope === 'peru' ? 'Perú: incidentes y alertas' : 'Lambayeque: incidentes y alertas'}</p>
+            <p className="text-xs text-text-soft hidden xl:block truncate">Pasa el cursor o toca un círculo para ver su información · {(['high', 'amber', 'neutral'] as const).map(p => PRIORITY_LABEL[p]).join(' · ')}</p>
           </div>
-          <div className="h-[30rem]">
-            <MapView incidents={shown} reports={openReports} alerts={alerts} selectedId={selId} selectedAlertId={selAlert}
-              view={view} center={view.center} zoom={view.zoom} onOpenIncident={onOpen} onEditAlert={editAlert}
-              onSelectAlert={a => { pickAlert(a); setTab('alertas'); }}
-              onSelect={i => { setSelId(i.incidentId); setSelRep(null); setSelAlert(null); setTab('incidentes'); }}
-              onSelectReport={r => { const n = openReports.indexOf(r); setSelRep(n >= 0 ? n : null); setSelId(null); }}
-              flyTo={focus} />
-          </div>
-        </Card>
-
-        <Card padding="none" className="flex flex-col">
-          <div role="tablist" aria-label="Panel de información" className="px-4 pt-4 flex gap-2">
-            {([['alertas', `Alertas en vivo (${alerts.length})`], ['incidentes', `Incidentes (${shown.length})`]] as const).map(([id, label]) => (
+          {error && <p role="alert" className="absolute z-map-ui top-16 left-1/2 -translate-x-1/2 w-[min(32rem,calc(100%-2rem))] text-sm rounded-card p-3 bg-high-bg text-high-fg border border-high shadow-card">No se pudieron cargar los incidentes: {error}</p>}
+          <MapLegend />
+          <MapFab label="Reportar incidente" onClick={() => navigate('/reportar')} />
+        </>}
+        panel={<>
+          <div role="tablist" aria-label="Panel de información" className="shrink-0 px-3 pt-3 pb-2 flex gap-2 overflow-x-auto no-scrollbar border-b border-border">
+            {tabs.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                className={`px-4 min-h-touch rounded-full text-xs font-semibold border transition-colors duration-fast ${tab === id ? 'bg-primary text-primary-fg border-primary' : 'bg-card text-text border-border hover:border-primary'}`}>{label}</button>
+                className={`px-3.5 min-h-touch rounded-full text-xs font-semibold border whitespace-nowrap transition-colors duration-fast ${tab === id ? 'bg-primary text-primary-fg border-primary' : 'bg-card text-text border-border hover:border-primary'}`}>{label}</button>
             ))}
           </div>
-          {tab === 'alertas' && (
-            <div className="px-4 pt-3 pb-4 grid gap-2">
-              <h2 className="text-sm font-semibold text-text">Alertas en vivo</h2>
-              <p className="text-xs text-text-soft">Lo que reportan USGS, NASA, IGP, COEN, prensa y pronóstico de lluvia, tal como llega. {isAdmin ? 'Como administrador puedes corregir cualquier alerta.' : 'La administración corrige los datos erróneos.'}</p>
-              <LiveAlertList alerts={alerts} selectedId={selAlert} onSelect={pickAlert} onEdit={editAlert} loading={live.loading} />
-              {isAdmin && <Button variant="secondary" onClick={() => navigate('/admin')}><ShieldCheck size={14} aria-hidden="true" />Administrar alertas</Button>}
-            </div>
-          )}
-          {tab === 'incidentes' && <div className="px-4 pt-3 pb-2 grid gap-2">
-            <h2 className="text-sm font-semibold text-text">Incidentes recientes</h2>
-            <label className="flex items-center gap-2 rounded-full px-4 border border-border bg-bg min-h-touch focus-within:border-primary transition-colors duration-fast">
-              <Search size={14} className="text-text-soft" aria-hidden="true" />
-              <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar distrito o lugar" aria-label="Buscar distrito o lugar"
-                className="flex-1 bg-transparent text-sm outline-none text-text placeholder:text-text-soft" />
-            </label>
-            <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar incidentes" />
-          </div>}
-          {tab === 'incidentes' && <ul className="overflow-y-auto px-2 pb-2 max-h-[22rem] stagger" key={`${filter}-${q}`}>
-            {shown.length === 0 && <li className="p-4"><EmptyState icon={<Search size={24} />} title={error ? 'Sin conexión con los datos' : 'Sin coincidencias'} text={error ? undefined : 'Prueba con otro filtro o distrito.'} /></li>}
-            {shown.map(i => (
-              <li key={i.incidentId} className="mb-1">
-                <Card onClick={() => { setSelId(i.incidentId); setSelRep(null); setSelAlert(null); }} selected={i.incidentId === selId} padding="sm" className="shadow-none" accent={incidentPriority(i)}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate text-text">{i.title}</p>
-                      <p className="text-xs truncate text-text-soft">{i.locationLabel ?? i.district}</p>
-                      <p className="text-xs mt-0.5 text-text-soft">{timeAgo(i.eventDate)} · {INCIDENT_STATUS_LABELS[i.status ?? ''] ?? i.status}</p>
-                    </div>
-                    <PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} />
-                  </div>
-                </Card>
-              </li>
-            ))}
-          </ul>}
+          <div className="flex-1 min-h-0 overflow-y-auto max-h-[32rem] lg:max-h-none">
+            {tab === 'alertas' && (
+              <div className="px-3 pt-3 pb-4 grid gap-2">
+                <h2 className="text-sm font-semibold text-text">Alertas en vivo</h2>
+                <p className="text-xs text-text-soft">Lo que reportan USGS, NASA, IGP, COEN, prensa y pronóstico de lluvia, tal como llega. {isAdmin ? 'Como administrador puedes corregir cualquier alerta.' : 'La administración corrige los datos erróneos.'}</p>
+                <LiveAlertList alerts={alerts} selectedId={selAlert} onSelect={pickAlert} onEdit={editAlert} loading={live.loading} />
+                {isAdmin && <Button variant="secondary" onClick={() => navigate('/admin')}><ShieldCheck size={14} aria-hidden="true" />Administrar alertas</Button>}
+              </div>
+            )}
+            {tab === 'incidentes' && (
+              <>
+                <div className="px-3 pt-3 pb-2 grid gap-2">
+                  <h2 className="text-sm font-semibold text-text">Incidentes recientes</h2>
+                  <label className="flex items-center gap-2 rounded-full px-4 border border-border bg-bg min-h-touch focus-within:border-primary transition-colors duration-fast">
+                    <Search size={14} className="text-text-soft" aria-hidden="true" />
+                    <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar distrito o lugar" aria-label="Buscar distrito o lugar"
+                      className="flex-1 min-w-0 bg-transparent text-sm outline-none text-text placeholder:text-text-soft" />
+                  </label>
+                  <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar incidentes" />
+                </div>
+                <ul className="px-2 pb-2 stagger" key={`${filter}-${q}`}>
+                  {shown.length === 0 && <li className="p-4"><EmptyState icon={<Search size={24} />} title={error ? 'Sin conexión con los datos' : 'Sin coincidencias'} text={error ? undefined : 'Prueba con otro filtro o distrito.'} /></li>}
+                  {shown.map(i => (
+                    <li key={i.incidentId} className="mb-1">
+                      <Card onClick={() => { setSelId(i.incidentId); setSelRep(null); setSelAlert(null); }} selected={i.incidentId === selId} padding="sm" className="shadow-none" accent={incidentPriority(i)}>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold truncate text-text">{i.title}</p>
+                            <p className="text-xs truncate text-text-soft">{i.locationLabel ?? i.district}</p>
+                            <p className="text-xs mt-0.5 text-text-soft">{timeAgo(i.eventDate)} · {INCIDENT_STATUS_LABELS[i.status ?? ''] ?? i.status}</p>
+                          </div>
+                          <PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} />
+                        </div>
+                      </Card>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {tab === 'reportes' && (
+              <div className="px-2 pt-3 pb-2">
+                <div className="px-1 pb-2 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-text">Reportes vecinales</h2>
+                  <span className="text-xs text-text-soft">{openReports.length} por corroborar</span>
+                </div>
+                <ul className="stagger">
+                  {openReports.length === 0 && <li className="p-4"><EmptyState icon={<Users size={24} />} title="Sin reportes por corroborar" text="Cuando alguien reporte, aparecerá aquí con ubicación aproximada." /></li>}
+                  {openReports.map((r, n) => <li key={n} className="mb-1"><ReportRow r={r} selected={selRep === n} onClick={() => { setSelRep(n); setSelId(null); setSelAlert(null); }} /></li>)}
+                </ul>
+              </div>
+            )}
+          </div>
           {tab === 'incidentes' && sel && (
-            <div className="border-t border-border p-3 animate-fade-up">
+            <div className="shrink-0 border-t border-border p-3 animate-fade-up">
               <Button fullWidth onClick={() => onOpen(sel)}>Ver ficha completa <ChevronRight size={16} aria-hidden="true" /></Button>
             </div>
           )}
-        </Card>
-      </div>
+        </>}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,1fr)]">
+      <div className="max-w-7xl mx-auto w-full px-4 md:px-6 py-5 grid gap-4">
+        {source && <SourceStatusBanner status={source} />}
+        <p className="text-sm text-text-soft">Registros oficiales, alertas leídas en vivo de varias fuentes y reportes vecinales, de todo el Perú.</p>
+        <LiveSourcesStrip sources={live.sources} updatedAt={live.updatedAt} loading={live.loading} onRefresh={() => void live.refresh()} />
         <WeatherPanel />
-        <Card padding="none" className="flex flex-col">
-          <div className="px-4 pt-4 pb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-text">Reportes vecinales</h2>
-            <span className="text-xs text-text-soft">{openReports.length} por corroborar</span>
-          </div>
-          <ul className="overflow-y-auto px-2 pb-2 max-h-72 stagger">
-            {openReports.length === 0 && <li className="p-4"><EmptyState icon={<Users size={24} />} title="Sin reportes por corroborar" text="Cuando alguien reporte, aparecerá aquí con ubicación aproximada." /></li>}
-            {openReports.map((r, n) => <li key={n} className="mb-1"><ReportRow r={r} selected={selRep === n} onClick={() => { setSelRep(n); setSelId(null); }} /></li>)}
+        <Card as="section">
+          <h2 className="text-sm font-semibold text-text mb-1 flex items-center gap-2"><FolderCheck size={16} className="text-primary" aria-hidden="true" />Fuentes consultadas</h2>
+          <p className="text-xs text-text-soft mb-3">Cada ficha enlaza al original. Las marcadas “datos” alimentan los incidentes; el resto se enlaza como contexto.</p>
+          <ul className="flex flex-wrap gap-2">
+            {SOURCES.map(s => (
+              <li key={s.id}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1.5 px-3 min-h-touch rounded-full text-xs font-semibold border transition-all duration-fast hover:-translate-y-px hover:border-primary ${s.kind === 'datos' ? 'bg-primary-soft text-primary border-primary' : 'bg-card text-text border-border'}`}>
+                  {s.name}<ExternalLink size={12} aria-hidden="true" />
+                </a>
+              </li>
+            ))}
           </ul>
         </Card>
       </div>
-
-      <Card as="section">
-        <h2 className="text-sm font-semibold text-text mb-1 flex items-center gap-2"><FolderCheck size={16} className="text-primary" aria-hidden="true" />Fuentes consultadas</h2>
-        <p className="text-xs text-text-soft mb-3">Cada ficha enlaza al original. Las marcadas “datos” alimentan los incidentes; el resto se enlaza como contexto.</p>
-        <ul className="flex flex-wrap gap-2">
-          {SOURCES.map(s => (
-            <li key={s.id}>
-              <a href={s.url} target="_blank" rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1.5 px-3 min-h-touch rounded-full text-xs font-semibold border transition-all duration-fast hover:-translate-y-px hover:border-primary ${s.kind === 'datos' ? 'bg-primary-soft text-primary border-primary' : 'bg-card text-text border-border'}`}>
-                {s.name}<ExternalLink size={12} aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </Card>
     </div>
   );
 }

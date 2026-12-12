@@ -14,6 +14,8 @@ import { LiveAlert, LiveOverride, LiveSeverity, LIVE_KIND_LABELS, LIVE_SEVERITY_
 import { timeAgo } from '../lib/priority';
 import { suggestPlaces, Place } from '../lib/places';
 import { Megaphone, Send } from 'lucide-react';
+import { MapView, PERU_VIEW } from '../components/MapView';
+import { MapLegend } from '../components/MapShell';
 
 const SEVERITIES: LiveSeverity[] = ['high', 'amber', 'neutral'];
 
@@ -22,6 +24,7 @@ export default function AdminLive({ focusId }: { focusId?: string }) {
   const live = useLiveAlerts();
   const [q, setQ] = useState('');
   const [view, setView] = useState<'all' | 'edited' | 'hidden'>('all');
+  const [selId, setSelId] = useState<string | undefined>(focusId);
   const rows = live.all;
   const ql = q.trim().toLowerCase();
   const visible = useMemo(() => rows.filter(a =>
@@ -31,9 +34,11 @@ export default function AdminLive({ focusId }: { focusId?: string }) {
   const hidden = rows.filter(a => a.retired).length;
   const rawById = useMemo(() => new Map(live.raw.map(a => [a.id, a])), [live.raw]);
   const overrideById = useMemo(() => new Map(live.overrides.map(o => [o.id, o])), [live.overrides]);
+  const mapAlerts = useMemo(() => visible.filter(a => !a.retired), [visible]);
+  const selected = mapAlerts.find(a => a.id === selId);
   return (
     <div className="grid gap-4">
-      <div className="grid grid-cols-3 gap-3 stagger">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 stagger">
         <StatCard tone="primary" icon={<Activity size={22} />} value={rows.length - hidden} title="Alertas en vivo" note="Leídas ahora" />
         <StatCard tone="verified" icon={<Pencil size={22} />} value={edited} title="Corregidas" />
         <StatCard tone="high" icon={<Archive size={22} />} value={hidden} title="Ocultas" />
@@ -53,9 +58,17 @@ export default function AdminLive({ focusId }: { focusId?: string }) {
           ))}
         </div>
       </div>
-      {visible.length === 0 && <EmptyState icon={<Activity size={26} />} title={live.loading ? 'Consultando fuentes…' : 'Sin alertas'} text="Cambia el filtro o espera la próxima lectura." />}
-      <div className="grid gap-3">
-        {visible.map(a => <LiveRow key={`${a.id}:${overrideById.get(a.id)?.updatedAt ?? ''}`} alert={a} base={rawById.get(a.id) ?? overrideById.get(a.id)?.snapshot ?? a} override={overrideById.get(a.id)} autoOpen={a.id === focusId} />)}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start">
+        <div className="isolate relative h-[24rem] lg:h-[calc(100dvh-8rem)] lg:sticky lg:top-20 overflow-hidden rounded-card border border-border shadow-card">
+          <MapView alerts={mapAlerts} view={PERU_VIEW} center={PERU_VIEW.center} zoom={PERU_VIEW.zoom} zoomPosition="topleft"
+            selectedAlertId={selId} onSelectAlert={a => setSelId(a.id)} onEditAlert={a => setSelId(a.id)}
+            flyTo={selected && selected.lat !== null && selected.lng !== null ? [selected.lat, selected.lng] : undefined} />
+          <MapLegend defaultOpen={false} />
+        </div>
+        <div className="grid gap-3 min-w-0">
+          {visible.length === 0 && <EmptyState icon={<Activity size={26} />} title={live.loading ? 'Consultando fuentes…' : 'Sin alertas'} text="Cambia el filtro o espera la próxima lectura." />}
+          {visible.map(a => <LiveRow key={`${a.id}:${overrideById.get(a.id)?.updatedAt ?? ''}`} alert={a} base={rawById.get(a.id) ?? overrideById.get(a.id)?.snapshot ?? a} override={overrideById.get(a.id)} autoOpen={a.id === selId} />)}
+        </div>
       </div>
     </div>
   );
@@ -75,7 +88,7 @@ function LiveRow({ alert: a, base, override, autoOpen }: { alert: LiveAlert; bas
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const Icon = KIND_ICON[a.kind];
-  useEffect(() => { if (autoOpen) ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [autoOpen]);
+  useEffect(() => { if (autoOpen) { setOpen(true); ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, [autoOpen]);
 
   const latN = lat.trim() === '' ? null : Number(lat); const lngN = lng.trim() === '' ? null : Number(lng);
   const coordOk = (latN === null && lngN === null) || (latN !== null && lngN !== null && Number.isFinite(latN) && Number.isFinite(lngN) && Math.abs(latN) <= 90 && Math.abs(lngN) <= 180);

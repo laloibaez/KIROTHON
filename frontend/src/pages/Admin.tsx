@@ -26,7 +26,7 @@ import { inZone } from '../lib/zones';
 export default function Admin({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
   const session = useSession();
   return (
-    <div className="max-w-5xl mx-auto w-full px-4 pt-4 pb-28 md:pb-8 animate-fade-in">
+    <div className="max-w-7xl mx-auto w-full px-4 md:px-6 pt-4 pb-28 md:pb-8 animate-fade-in">
       <button onClick={onBack} className="flex items-center gap-1 text-sm font-medium min-h-touch text-primary mb-1"><ArrowLeft size={16} aria-hidden="true" />Volver</button>
       <PageHeader title="Administración" sub="Acceso privado · los cambios se guardan directo y quedan en el historial" icon={<ShieldCheck size={26} />}
         actions={session?.role === 'admin' && <Button variant="ghost" size="sm" onClick={signOut}><LogOut size={14} aria-hidden="true" />Salir</Button>} />
@@ -100,7 +100,7 @@ function Panel({ onOpen }: { onOpen: (id: string) => void }) {
   ];
   return (
     <div className="grid gap-4">
-      <div className="grid grid-cols-3 gap-3 stagger">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 stagger">
         <StatCard tone="primary" icon={<Layers size={22} />} value={current.length} title="Incidentes" note="Temporada actual" />
         <StatCard tone="verified" icon={<Radio size={22} />} value={active.length} title="Publicados" />
         <StatCard tone="high" icon={<Archive size={22} />} value={retired.length} title="Retirados" />

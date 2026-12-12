@@ -13,11 +13,11 @@ import { Toast } from '../components/Toast';
 import { TopBar } from '../components/TopBar';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { EnvErrorScreen } from '../components/EnvErrorScreen';
-import { MapView } from '../components/MapView';
+import { MapView, LAMBAYEQUE_VIEW } from '../components/MapView';
 import { TwoPointMap } from '../components/TwoPointMap';
 import { StatCard } from '../components/StatCard';
-import { ZoneSelect } from '../components/ZoneSelect';
-import { inZone } from '../lib/zones';
+import { MapShell, MapLegend, ZoneMenu } from '../components/MapShell';
+import { inZone, useZones, zoneView } from '../lib/zones';
 import { FilterChips, Chip } from '../components/FilterChips';
 import { isCurrentYear } from '../lib/season';
 import { missingAuthorityEnv } from '../config';
@@ -113,16 +113,18 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     <div className="min-h-[100dvh] flex flex-col">
       <TopBar nav={NAV} active={view} onNavigate={navigate} homeHref="/autoridades" subtitle="Autoridades"
         actions={<Button variant="ghost" size="sm" onClick={onLogout}><LogOut size={14} aria-hidden="true" />Salir</Button>} />
-      <main className="flex-1 max-w-7xl mx-auto w-full min-w-0 px-4 md:px-6 py-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-text-soft">
-            <LiveStatus status={status} />
-            <span>Actualizado: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {items.length} reportes</span>
+      <main className={`flex-1 min-w-0 w-full ${view === 'reportes' ? '' : 'max-w-7xl mx-auto px-4 md:px-6 py-5'}`}>
+        {view !== 'reportes' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-text-soft">
+              <LiveStatus status={status} />
+              <span>Actualizado: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {items.length} reportes</span>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
           </div>
-          <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
-        </div>
+        )}
         {error && (
-          <div role="alert" className="text-sm rounded-card p-3 mb-4 bg-high-bg text-high-fg flex flex-wrap items-center justify-between gap-2">
+          <div role="alert" className={`text-sm rounded-card p-3 mb-4 bg-high-bg text-high-fg flex flex-wrap items-center justify-between gap-2 ${view === 'reportes' ? 'mx-3 md:mx-4 mt-3' : ''}`}>
             <span className="flex items-center gap-2"><AlertTriangle size={16} aria-hidden="true" />{error}</span>
             <Button variant="secondary" size="sm" onClick={() => { void refresh(true); }} loading={loading}>Reintentar</Button>
           </div>
@@ -130,7 +132,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
         {view === 'estadisticas' ? <Stats items={items} />
           : view === 'historial' ? <History items={items} />
           : view === 'puntos' ? <HelpManage />
-          : <Reports items={items} setItems={setItems} token={token} onLogout={onLogout} fresh={fresh} clearFresh={clearFresh} loadError={error} loading={loading} />}
+          : <Reports items={items} setItems={setItems} token={token} onLogout={onLogout} fresh={fresh} clearFresh={clearFresh} loadError={error} loading={loading} status={status} updatedAt={updatedAt} onRefresh={() => { void refresh(true); }} />}
       </main>
     </div>
   );
@@ -140,9 +142,10 @@ const NEW_WINDOW_MS = 10 * 60_000;
 const isNewReport = (r: AReport) => Date.now() - new Date(r.createdAt).getTime() < NEW_WINDOW_MS;
 const zoneLabel = (r: AReport) => (r.zoneDistrito ? `${r.zoneDistrito} · ${r.zoneProvincia}` : 'Sin zona');
 
-function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadError, loading }: {
+function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadError, loading, status, updatedAt, onRefresh }: {
   items: AReport[]; setItems: (f: (p: AReport[]) => AReport[]) => void; token: string; onLogout: () => void;
   fresh: AReport | null; clearFresh: () => void; loadError: string; loading: boolean;
+  status: FeedStatus; updatedAt: Date | null; onRefresh: () => void;
 }) {
   const [selId, setSelId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: () => void; label?: string } | null>(null);
@@ -151,6 +154,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
   const [creating, setCreating] = useState(false);
   const [order, setOrder] = useState<'recent' | 'urgency'>('recent');
   const [zone, setZone] = useState('');
+  const zones = useZones();
   const current = useMemo(() => items.filter(r => isCurrentYear(r.createdAt) && inZone(r.zoneUbigeo, zone)), [items, zone]);
   const all = useMemo(() => [...current].sort((a, b) => order === 'urgency'
     ? (b.urgency ?? 0) - (a.urgency ?? 0) || b.createdAt.localeCompare(a.createdAt)
@@ -205,69 +209,91 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
     setToast({ msg: r.status === 'discarded' ? 'Reporte descartado (no se borró)' : 'Cambios guardados' });
   };
 
+
+  // En celular el panel queda debajo del mapa: al elegir un reporte se muestra su ficha.
+  useEffect(() => {
+    if (selId && !window.matchMedia('(min-width: 1024px)').matches) document.querySelector('aside[aria-label="Reportes"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [selId]);
+  const view = zoneView(zones, zone) ?? { center: LAMBAYEQUE_VIEW.center, zoom: 12 };
+  const orderBtn = (id: 'recent' | 'urgency', label: string) => (
+    <button onClick={() => setOrder(id)} aria-pressed={order === id} className={`min-h-touch px-3 rounded-full text-xs font-semibold ${order === id ? 'bg-primary text-primary-fg' : 'border border-border bg-card text-text'}`}>{label}</button>
+  );
+
   return (
-    <div className="grid gap-4 min-w-0 [&>*]:min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-text-soft">Todos los reportes ciudadanos y los creados por el personal, en lista y mapa.</p>
-        <Button onClick={() => setCreating(true)}><FilePlus2 size={16} aria-hidden="true" />Crear reporte</Button>
-      </div>
+    <>
       {creating && <CreateReportModal token={token} onClose={() => setCreating(false)} onCreated={onCreated} onLogout={onLogout} />}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 stagger">
-        <StatCard tone="high" icon={<Siren size={22} />} value={count(r => (r.urgency ?? 0) >= 4 && r.status !== 'resolved' && r.status !== 'discarded')} title="Urgentes abiertos" onClick={() => setFilter('open')} />
-        <StatCard tone="amber" icon={<Inbox size={22} />} value={count(r => r.status === 'new' || r.status === 'classified')} title="Por atender" onClick={() => setFilter('open')} selected={filter === 'open'} />
-        <StatCard tone="primary" icon={<Eye size={22} />} value={count(r => r.status === 'attended')} title="Atendidos" onClick={() => setFilter('attended')} selected={filter === 'attended'} />
-        <StatCard tone="verified" icon={<BadgeCheck size={22} />} value={count(r => r.status === 'resolved')} title="Resueltos" onClick={() => setFilter('resolved')} selected={filter === 'resolved'} />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 max-w-full"><FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar reportes por estado" /></div>
-        <details className="basis-full rounded-card border border-border bg-card" open={Boolean(zone)}>
-          <summary className="px-4 min-h-touch flex items-center text-sm font-semibold text-text cursor-pointer">Filtrar por zona{zone ? ' (activo)' : ''}</summary>
-          <div className="px-4 pb-4 grid gap-2"><ZoneSelect value={zone} onChange={setZone} idPrefix="autoridades" compact />{zone && <button onClick={() => setZone('')} className="justify-self-start text-xs font-semibold text-primary min-h-touch">Quitar filtro</button>}</div>
-        </details>
-        <div className="flex items-center gap-1 text-xs text-text-soft" role="group" aria-label="Orden de la lista">
-          Orden:
-          <button onClick={() => setOrder('recent')} aria-pressed={order === 'recent'} className={`min-h-touch px-3 rounded-full font-semibold ${order === 'recent' ? 'bg-primary text-primary-fg' : 'border border-border bg-card text-text'}`}>Más recientes</button>
-          <button onClick={() => setOrder('urgency')} aria-pressed={order === 'urgency'} className={`min-h-touch px-3 rounded-full font-semibold ${order === 'urgency' ? 'bg-primary text-primary-fg' : 'border border-border bg-card text-text'}`}>Más urgentes</button>
-        </div>
-      </div>
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] [&>*]:min-w-0">
-      <Card padding="none" className="overflow-hidden h-[32rem]">
-        <MapView reports={asPublic} zoom={12}
-          flyTo={sel ? [sel.latitude, sel.longitude] : undefined} />
-      </Card>
-      <div className="grid gap-3 content-start min-w-0">
-        <ul className="grid gap-1 max-h-[26rem] overflow-y-auto overflow-x-hidden min-w-0 grid-cols-1 stagger" aria-label="Reportes" key={`${filter}-${order}-${zone}`}>
-          {sorted.length === 0 && (
-            <li className="text-sm text-text-soft p-3">
-              {loading ? 'Cargando reportes…' : loadError ? 'No se pudieron cargar los reportes. Revisa el aviso de arriba y vuelve a intentar.' : 'No hay reportes en este estado.'}
-            </li>
-          )}
-          {sorted.map(r => (
-            <li key={r.reportId} className="min-w-0">
-              <Card onClick={() => setSelId(r.reportId)} selected={r.reportId === selId} padding="sm" className="shadow-none">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate text-text">{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'}</p>
-                    <p className="text-xs truncate text-text-soft">{r.description}</p>
-                    <p className="text-xs text-text-soft">{timeAgo(r.createdAt)} · {REPORT_STATUS_LABELS[r.status]}</p>
-                    <p className="text-xs text-text-soft flex items-center gap-1 truncate"><MapPin size={12} aria-hidden="true" />{zoneLabel(r)}</p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    {isNewReport(r) && <Badge variant="primary">Nuevo</Badge>}
-                    <PriorityBadge priority={reportPriority({ urgency: r.urgency ?? null })} />
-                    {r.photoCheck && <Badge variant={r.photoCheck.status === 'sin_alertas' ? 'verified' : r.photoCheck.status === 'rechazada' ? 'high' : 'amber'}>{PHOTO_STATUS_LABELS[r.photoCheck.status]}</Badge>}
-                  </div>
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
-        {sel && <Detail key={sel.reportId} r={sel} onChange={change} token={token} onEdited={onEdited} onLogout={onLogout} />}
-        {err && <p role="alert" className="text-sm text-high-fg">{err}</p>}
-      </div>
+      <MapShell
+        panelLabel="Reportes"
+        toolbar={<>
+          <div className="mr-1 min-w-0">
+            <h1 className="text-base font-bold text-text leading-tight">Reportes</h1>
+            <p className="text-xs text-text-soft hidden xl:block">Todos los reportes ciudadanos y los creados por el personal, en lista y mapa.</p>
+          </div>
+          <LiveStatus status={status} />
+          <span className="text-xs text-text-soft hidden md:inline">Actualizado: {updatedAt ? updatedAt.toLocaleTimeString('es-PE') : '—'} · {items.length} reportes</span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ZoneMenu value={zone} onChange={setZone} idPrefix="autoridades" />
+            <div className="flex items-center gap-1 text-xs text-text-soft" role="group" aria-label="Orden de la lista">
+              Orden:{orderBtn('recent', 'Más recientes')}{orderBtn('urgency', 'Más urgentes')}
+            </div>
+            <Button variant="secondary" size="sm" onClick={onRefresh} loading={loading}><RefreshCw size={14} aria-hidden="true" />Actualizar</Button>
+            <Button size="sm" onClick={() => setCreating(true)}><FilePlus2 size={16} aria-hidden="true" />Crear reporte</Button>
+          </div>
+        </>}
+        strip={
+          <div className="flex gap-2 overflow-x-auto no-scrollbar lg:grid lg:grid-cols-4 lg:overflow-visible [&>*]:shrink-0 [&>*]:w-[13.5rem] lg:[&>*]:w-auto">
+            <StatCard compact tone="high" icon={<Siren size={18} />} value={count(r => (r.urgency ?? 0) >= 4 && r.status !== 'resolved' && r.status !== 'discarded')} title="Urgentes abiertos" onClick={() => setFilter('open')} />
+            <StatCard compact tone="amber" icon={<Inbox size={18} />} value={count(r => r.status === 'new' || r.status === 'classified')} title="Por atender" onClick={() => setFilter('open')} selected={filter === 'open'} />
+            <StatCard compact tone="primary" icon={<Eye size={18} />} value={count(r => r.status === 'attended')} title="Atendidos" onClick={() => setFilter('attended')} selected={filter === 'attended'} />
+            <StatCard compact tone="verified" icon={<BadgeCheck size={18} />} value={count(r => r.status === 'resolved')} title="Resueltos" onClick={() => setFilter('resolved')} selected={filter === 'resolved'} />
+          </div>
+        }
+        map={<MapView reports={asPublic} view={view} center={view.center} zoom={view.zoom} zoomPosition="topleft"
+          onSelectReport={r => { const n = asPublic.indexOf(r); if (n >= 0) setSelId(sorted[n].reportId); }}
+          flyTo={sel ? [sel.latitude, sel.longitude] : undefined} />}
+        overlay={<MapLegend />}
+        panel={<>
+          <div className="shrink-0 px-3 py-2 border-b border-border min-w-0"><FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar reportes por estado" /></div>
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden max-h-[34rem] lg:max-h-none p-3 grid gap-3 content-start min-w-0">
+            {sel ? (
+              <>
+                <button onClick={() => setSelId(null)} className="justify-self-start inline-flex items-center gap-1 text-sm font-semibold text-primary min-h-touch"><ArrowLeft size={14} aria-hidden="true" />Volver a la lista ({sorted.length})</button>
+                <Detail key={sel.reportId} r={sel} onChange={change} token={token} onEdited={onEdited} onLogout={onLogout} />
+              </>
+            ) : (
+              <ul className="grid gap-1 min-w-0 grid-cols-1 stagger" aria-label="Reportes" key={`${filter}-${order}-${zone}`}>
+                {sorted.length === 0 && (
+                  <li className="text-sm text-text-soft p-3">
+                    {loading ? 'Cargando reportes…' : loadError ? 'No se pudieron cargar los reportes. Revisa el aviso de arriba y vuelve a intentar.' : 'No hay reportes en este estado.'}
+                  </li>
+                )}
+                {sorted.map(r => (
+                  <li key={r.reportId} className="min-w-0">
+                    <Card onClick={() => setSelId(r.reportId)} selected={r.reportId === selId} padding="sm" className="shadow-none">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold truncate text-text">{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'}</p>
+                          <p className="text-xs truncate text-text-soft">{r.description}</p>
+                          <p className="text-xs text-text-soft">{timeAgo(r.createdAt)} · {REPORT_STATUS_LABELS[r.status]}</p>
+                          <p className="text-xs text-text-soft flex items-center gap-1 truncate"><MapPin size={12} aria-hidden="true" />{zoneLabel(r)}</p>
+                        </div>
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          {isNewReport(r) && <Badge variant="primary">Nuevo</Badge>}
+                          <PriorityBadge priority={reportPriority({ urgency: r.urgency ?? null })} />
+                          {r.photoCheck && <Badge variant={r.photoCheck.status === 'sin_alertas' ? 'verified' : r.photoCheck.status === 'rechazada' ? 'high' : 'amber'}>{PHOTO_STATUS_LABELS[r.photoCheck.status]}</Badge>}
+                        </div>
+                      </div>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {err && <p role="alert" className="text-sm text-high-fg">{err}</p>}
+          </div>
+        </>}
+      />
       {toast && <Toast message={toast.msg} actionLabel={toast.undo ? (toast.label ?? 'Deshacer') : undefined} onAction={toast.undo} onDismiss={() => setToast(null)} />}
-    </div>
-    </div>
+    </>
   );
 }
 

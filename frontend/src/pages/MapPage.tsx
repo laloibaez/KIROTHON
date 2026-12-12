@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search, ChevronRight, Navigation, X, TriangleAlert, ExternalLink, Pencil, Globe, MapPin } from 'lucide-react';
+import { ChevronRight, Navigation, X, TriangleAlert, ExternalLink, Pencil, Globe, MapPin, List } from 'lucide-react';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { PriorityBadge } from '../components/PriorityBadge';
@@ -7,6 +7,9 @@ import { MapView, PERU_VIEW, LAMBAYEQUE_VIEW } from '../components/MapView';
 import { useLiveAlerts } from '../lib/liveFeeds';
 import { useScope, setScope, alertInScope, incidentInScope } from '../hooks/useScope';
 import { ZoneFilter } from '../components/ZoneSelect';
+import { MapLegend } from '../components/MapShell';
+import { LiveAlertList } from '../components/LiveAlertsPanel';
+import { useZoneFilter, useZones, zoneView } from '../lib/zones';
 import { useSession } from '../lib/session';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { useSearch, matchAlert, matchIncident, searchView, isSearching } from '../hooks/useSearch';
@@ -37,11 +40,14 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
   const [selectedReport, setSelectedReport] = useState<PublicReport | null>(null);
   const [pos, setPos] = useState<[number, number] | null>(null);
   const [selAlert, setSelAlert] = useState<LiveAlert | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const scope = useScope();
   const search = useSearch();
   const live = useLiveAlerts();
   const isAdmin = useSession()?.role === 'admin';
-  const view = searchView(search) ?? (scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW);
+  const zone = useZoneFilter();
+  const zones = useZones();
+  const view = searchView(search) ?? zoneView(zones, zone) ?? (scope === 'peru' ? PERU_VIEW : LAMBAYEQUE_VIEW);
   const alerts = useMemo(() => (filter === 'all' || filter === 'live' ? live.items.filter(a => alertInScope(a, scope) && matchAlert(a, search)) : []), [live.items, scope, filter, search]);
   const editAlert = isAdmin ? (a: LiveAlert) => navigate(`/admin?alerta=${encodeURIComponent(a.id)}`) : undefined;
 
@@ -58,7 +64,7 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden">
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 isolate">
         <MapView incidents={shown} reports={shownReports} alerts={alerts} selectedId={selected?.incidentId} selectedAlertId={selAlert?.id}
           view={view} center={view.center} zoom={view.zoom} onOpenIncident={onOpen} onEditAlert={editAlert}
           onSelect={i => { setSelected(i); setSelectedReport(null); setSelAlert(null); }} onSelectReport={r => { setSelectedReport(r); setSelected(null); setSelAlert(null); }}
@@ -104,6 +110,36 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
           </button>
         )}
       </div>
+
+      {!selected && !selAlert && !selectedReport && (
+        <>
+          <MapLegend defaultOpen={false} className="left-3 bottom-24" />
+          <button onClick={() => setListOpen(true)} aria-haspopup="dialog"
+            className="absolute z-map-ui right-16 bottom-24 inline-flex items-center gap-2 min-h-touch px-4 rounded-full border border-border bg-card text-text text-xs font-semibold shadow-card">
+            <List size={14} aria-hidden="true" />Lista ({shown.length + alerts.length})
+          </button>
+        </>
+      )}
+      {listOpen && (
+        <div role="dialog" aria-label="Lista de incidentes y alertas" className="absolute inset-x-0 bottom-0 z-nav max-h-[70dvh] overflow-y-auto rounded-t-xl2 border-t border-border bg-card shadow-card-hover pb-24">
+          <div className="sticky top-0 bg-card flex items-center justify-between px-4 pt-3 pb-2 border-b border-border">
+            <h2 className="text-sm font-semibold text-text">Incidentes y alertas</h2>
+            <button onClick={() => setListOpen(false)} aria-label="Cerrar lista" className="min-h-touch min-w-touch flex items-center justify-center text-text-soft -mr-2"><X size={16} /></button>
+          </div>
+          <div className="p-3 grid gap-2">
+            {shown.length === 0 && alerts.length === 0 && <p className="text-xs text-text-soft">Sin resultados con estos filtros.</p>}
+            {shown.map(i => (
+              <Card key={i.incidentId} onClick={() => { setSelected(i); setSelectedReport(null); setSelAlert(null); setListOpen(false); }} padding="sm" className="shadow-none" accent={incidentPriority(i)}>
+                <p className="text-sm font-semibold truncate text-text">{i.title}</p>
+                <p className="text-xs truncate text-text-soft">{i.locationLabel ?? i.district} · {timeAgo(i.eventDate)}</p>
+                <div className="mt-1"><PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} /></div>
+              </Card>
+            ))}
+            {alerts.length > 0 && <h3 className="text-xs font-semibold text-text-soft mt-1">Alertas en vivo ({alerts.length})</h3>}
+            {alerts.length > 0 && <LiveAlertList alerts={alerts} selectedId={selAlert?.id ?? null} onSelect={a => { setSelAlert(a); setSelected(null); setSelectedReport(null); setListOpen(false); }} onEdit={editAlert} loading={live.loading} />}
+          </div>
+        </div>
+      )}
 
       {selected && (
         <div className="absolute inset-x-3 z-map-ui bottom-24">

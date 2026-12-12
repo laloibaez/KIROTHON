@@ -32,3 +32,8 @@ Thumbs.db
 # Salidas de despliegue: contienen IDs de cuenta
 cdk-outputs*.json
 
+
+# Referencia local del mapa (no se sube)
+.kiro_map/
+frontend/dist-test/
+docs/capturas/

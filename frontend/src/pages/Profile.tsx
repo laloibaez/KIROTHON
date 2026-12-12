@@ -18,6 +18,7 @@ import { clearProfile, saveProfile, useProfile } from '../lib/profile';
 import { useZones, zoneName } from '../lib/zones';
 import { formatDateTime } from '../lib/priority';
 import { navigate } from '../router';
+import { MyReportsSection } from '../components/MyReportsCard';
 
 const SOURCE_MAX = 10 * 1024 * 1024;   // foto original aceptada (se reduce antes de subir)
 const AVATAR_MAX = 2 * 1024 * 1024;    // máximo guardado en el servidor
@@ -37,7 +38,7 @@ export function ProfilePage({ pending, onPending, onAccount }: { pending: number
             <IconChip><LogIn size={20} /></IconChip>
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-text">Cuenta de Trama</h2>
-              <p className="text-xs text-text-soft">Inicia sesión para elegir tu zona y recibir en tiempo real las alertas de las autoridades.</p>
+              <p className="text-xs text-text-soft">Inicia sesión para elegir tu zona, recibir en tiempo real las alertas de las autoridades y ver el historial de tus reportes. Sin cuenta, los reportes que envíes no se podrán consultar después.</p>
             </div>
           </div>
           <Button onClick={onAccount}><LogIn size={16} aria-hidden="true" />Iniciar sesión o crear cuenta</Button>
@@ -52,6 +53,7 @@ export function ProfilePage({ pending, onPending, onAccount }: { pending: number
             </p>
           )}
           {loading && !profile && <p className="text-sm text-text-soft" role="status">Cargando tu perfil…</p>}
+          <MyReportsSection />
           {profile && <AccountCard onToast={setToast} onDelete={() => setDeleting(true)} />}
           <Card>
             <div className="grid gap-2 sm:grid-cols-2">

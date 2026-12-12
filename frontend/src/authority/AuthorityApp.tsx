@@ -2,7 +2,7 @@
  * Panel de autoridades — módulo SEPARADO (carga diferida en /autoridades).
  * No hay enlace desde la app ciudadana. noindex. Login Cognito; sin modo demo.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route, AlertTriangle, Wifi, WifiOff, MapPin, Pencil, History as HistoryIcon, FilePlus2, Ban } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/Button';
@@ -168,6 +168,26 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
   }, [fresh, clearFresh]);
   const sorted = useMemo(() => all.filter(r => filter === 'all' ? true : filter === 'open' ? r.status === 'new' || r.status === 'classified' : r.status === filter), [all, filter]);
   const sel = sorted.find(r => r.reportId === selId) ?? null;
+  // «Visto»: la primera vez que una autoridad abre el detalle, el servidor guarda la hora (nunca la sobrescribe).
+  // Quien reportó la ve en «Mis reportes». Se pide una sola vez por reporte y sesión.
+  const askedSeen = useRef(new Set<string>());
+  const selReportId = sel?.reportId;
+  useEffect(() => {
+    if (!sel || askedSeen.current.has(sel.reportId)) return;
+    const { reportId, createdAt } = sel;
+    askedSeen.current.add(reportId);
+    void (async () => {
+      try {
+        const r = await request<{ firstSeenAt: string | null }>(`/authority/reports/${encodeURIComponent(reportId)}/seen`, {
+          method: 'POST', token: (await freshToken(token)) ?? token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ createdAt }),
+        });
+        if (r.firstSeenAt) setItems(prev => prev.map(x => (x.reportId === reportId ? { ...x, firstSeenAt: r.firstSeenAt! } : x)));
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) { onLogout(); return; }
+        askedSeen.current.delete(reportId);   // se reintenta la próxima vez que abra el detalle
+      }
+    })();
+  }, [selReportId]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = (f: (r: AReport) => boolean) => all.filter(f).length;
   const chips: Chip<'open' | 'all' | ReportStatus>[] = [
     { id: 'open', label: 'Por atender', count: count(r => r.status === 'new' || r.status === 'classified') },
@@ -321,7 +341,7 @@ function Detail({ r, onChange, token, onEdited, onLogout }: { r: AReport; onChan
         </div>
       </div>
       <p className="text-sm text-text mb-2">{r.description}</p>
-      <p className="text-xs text-text-soft">{formatDateTime(r.createdAt)} · Incidente (B): {r.latitude.toFixed(5)}, {r.longitude.toFixed(5)}</p>
+      <p className="text-xs text-text-soft">{formatDateTime(r.createdAt)}{r.firstSeenAt ? ` · Visto por primera vez ${formatDateTime(r.firstSeenAt)}` : ''} · Incidente (B): {r.latitude.toFixed(5)}, {r.longitude.toFixed(5)}</p>
       <p className="text-xs text-text-soft flex items-center gap-1"><MapPin size={12} aria-hidden="true" />
         {r.zoneDistrito ? `${r.zoneDepartamento} / ${r.zoneProvincia} / ${r.zoneDistrito} (zona estimada por coordenadas)` : 'Sin zona: las coordenadas no caen en ningún distrito'}
       </p>

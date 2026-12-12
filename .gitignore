@@ -37,3 +37,4 @@ cdk-outputs*.json
 .kiro_map/
 frontend/dist-test/
 docs/capturas/
+backups/

@@ -1,6 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { ChevronDown, ChevronUp, MapPin, Plus, SlidersHorizontal } from 'lucide-react';
-import { GLYPH } from './MapView';
+import { GLYPH, STATE_GLYPH } from './MapView';
 import { ZoneSelect } from './ZoneSelect';
 import { useZones, zoneName } from '../lib/zones';
 import { PRIORITY_LABEL, PRIORITY_SYMBOL, Priority } from '../lib/priority';
@@ -102,6 +102,15 @@ export function MapLegend({ defaultOpen, className = 'bottom-8 left-3' }: { defa
           <ul className="grid gap-1.5" aria-label="Prioridad de incidentes y reportes">
             {PRIORITIES.map(p => (
               <li key={p} className="flex items-center gap-2"><span className={`trama-marker ${p}`} aria-hidden="true">{PRIORITY_SYMBOL[p]}</span>{PRIORITY_LABEL[p]}</li>
+            ))}
+          </ul>
+          <ul className="grid gap-1.5 border-t border-border pt-2" aria-label="Reportes vecinales">
+            {([['pending', 'Reporte pendiente de confirmar', false], ['confirmed', 'Reporte confirmado por autoridades', false], ['pending', 'Tu reporte', true]] as const).map(([st, label, mine]) => (
+              <li key={label} className="flex items-center gap-2">
+                <span className={`trama-marker neutral is-report is-${st}${mine ? ' is-mine' : ''}`} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: STATE_GLYPH[st] }} />
+                </span>{label}
+              </li>
             ))}
           </ul>
           <ul className="grid gap-1.5 border-t border-border pt-2" aria-label="Alertas en vivo">

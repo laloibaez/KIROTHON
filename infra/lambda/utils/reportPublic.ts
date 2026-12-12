@@ -15,7 +15,7 @@ export const PUBLIC_REPORTS_MAX = 100;
 export const PRIVATE_REPORTS_MAX = 200;
 
 /** Atributos que se piden a DynamoDB en la ruta pública (defensa en profundidad). */
-export const PUBLIC_REPORT_ATTRS = ['#t', 'urgency', '#s', 'createdAt', 'latitude', 'longitude', 'zoneUbigeo'];
+export const PUBLIC_REPORT_ATTRS = ['#t', 'urgency', '#s', 'createdAt', 'latitude', 'longitude', 'zoneUbigeo', 'publicPhotoKey', 'photoCheck'];
 export const PUBLIC_REPORT_NAMES = { '#t': 'type', '#s': 'status' };
 
 export interface ReportQuery {
@@ -63,6 +63,15 @@ export interface PublicReport {
   lng: number | null;
   /** Distrito (ubigeo) estimado por coordenadas; sirve para filtrar por zona. */
   zoneUbigeo: string | null;
+  /** URL firmada (temporal) de la copia SIN metadatos de la foto. Solo si la revisión automática no halló alertas. */
+  photoUrl: string | null;
+}
+
+/** Clave de la foto que se puede mostrar al público: copia limpia y revisión sin alertas. */
+export function approvedPhotoKey(item: Record<string, unknown>): string | null {
+  const key = item.publicPhotoKey;
+  const status = (item.photoCheck as { status?: unknown } | undefined)?.status;
+  return typeof key === 'string' && key.startsWith('public/') && status === 'sin_alertas' ? key : null;
 }
 
 /** Lista blanca: cualquier otro atributo del ítem se descarta. */
@@ -75,6 +84,7 @@ export function toPublicReport(item: Record<string, unknown>): PublicReport {
     lat: round(item.latitude),
     lng: round(item.longitude),
     zoneUbigeo: strOrNull(item.zoneUbigeo),
+    photoUrl: null,
   };
 }
 

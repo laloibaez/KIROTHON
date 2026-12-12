@@ -25,6 +25,7 @@ import { ok, error } from '../utils/response';
 import { zoneAttributes } from '../zones/zones';
 import { getCaller, isStaff, callerName } from '../trama/auth';
 import { REPORT_TYPES } from '../utils/reportPublic';
+import { takeSubmission, whoKey, GUEST_LIMITS, ACCOUNT_LIMITS, RATE_LIMIT_MESSAGE } from '../utils/rateLimit';
 import { evaluatePhoto, readFileMeta, sanitizeDeclared, stripMetadata, imageKind, PHOTO_MESSAGES, PhotoCheck } from '../utils/photoCheck';
 
 const region = process.env.REGION || 'us-east-2';
@@ -126,6 +127,13 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     return error('photoKey inválido: usa el valor devuelto por /presigned-url', 400);
   }
 
+  // Contra spam: máximo de envíos por hora y por día (personas sin cuenta por IP; con cuenta por usuario). El personal no tiene tope.
+  if (!staffRoute) {
+    const ip = (event.requestContext as { http?: { sourceIp?: string } } | undefined)?.http?.sourceIp ?? 'desconocida';
+    const allowed = await takeSubmission(caller ? whoKey('sub', caller.sub) : whoKey('ip', ip), caller ? ACCOUNT_LIMITS : GUEST_LIMITS);
+    if (!allowed) return error(RATE_LIMIT_MESSAGE, 429);
+  }
+
   // Punto A (opcional): desde dónde se creó el reporte. Se guarda aproximado (~110 m) y solo lo ve la autoridad.
   const origin = parseReporterOrigin(reporterLatitude, reporterLongitude, reporterAccuracy);
   if (origin === 'invalid') return error('reporterLatitude y reporterLongitude deben enviarse juntos y ser coordenadas válidas', 400);
@@ -157,7 +165,11 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
         manualFields: ['type', 'urgency', 'description'], createdBy: by,
         history: [{ at: now, by, action: 'create', changes: {} }],
       });
-    } else if (caller) item.authorId = caller.sub;
+    } else {
+      // trackSeen: este reporte registra cuándo lo abre por primera vez una autoridad (firstSeenAt). Los anteriores no tienen el dato.
+      item.trackSeen = true;
+      if (caller) item.authorId = caller.sub;
+    }
     if (origin) Object.assign(item, origin);
     if (photo?.photoKey) item.photoKey = photo.photoKey;
     if (photo?.publicPhotoKey) item.publicPhotoKey = photo.publicPhotoKey;

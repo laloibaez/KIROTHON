@@ -81,6 +81,8 @@ export class AlertaNinoStack extends cdk.Stack {
       tableName:    'trama-photo-hashes',
       partitionKey: { name: 'hash', type: dynamodb.AttributeType.STRING },
       billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      // Los contadores contra spam (claves rl:...) caducan solos; los hashes de fotos no llevan expiresAt.
+      timeToLiveAttribute: 'expiresAt',
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
     // Estado de cada fuente oficial (última consulta, resultado, conteos)
@@ -284,6 +286,8 @@ export class AlertaNinoStack extends cdk.Stack {
     // El panel de autoridades recibe una URL firmada a la copia SIN metadatos
     photosBucket.grantRead(authorityListReportsFn, 'public/*');
     reportsTable.grantReadData(listReportsFn);
+    // El mapa público muestra la copia SIN metadatos de las fotos que pasaron la revisión
+    photosBucket.grantRead(listReportsFn, 'public/*');
     reportsTable.grantReadData(authorityListReportsFn);
     reportsTable.grantReadWriteData(updateReportFn);
     reportsTable.grantReadWriteData(classifyReportFn);
@@ -685,6 +689,14 @@ export class AlertaNinoStack extends cdk.Stack {
       entry: path.join(__dirname, `../lambda/handlers/${file}.ts`), environment: accountsEnv,
     });
     const meFn = accountFn('MeAccount', 'trama-me', 'me');
+    // «Mis reportes»: cada cuenta lee solo los suyos (índice author-createdAt-index + lectura por clave)
+    const myReportsFn = accountFn('MyReports', 'trama-myReports', 'myReports');
+    reportsTable.grantReadData(myReportsFn);
+    photosBucket.grantRead(myReportsFn, 'photos/*');
+    photosBucket.grantRead(myReportsFn, 'public/*');
+    // «Visto»: la primera vez que una autoridad abre el detalle de un reporte
+    const reportSeenFn = accountFn('ReportSeen', 'trama-reportSeen', 'reportSeen');
+    reportsTable.grantReadWriteData(reportSeenFn);
     const alertsPublicFn = accountFn('AlertsPublic', 'trama-alertsPublic', 'alertsPublic');
     const adminAlertsFn = accountFn('AdminAlerts', 'trama-adminAlerts', 'adminAlerts');
     const adminUsersFn = accountFn('AdminUsers', 'trama-adminUsers', 'adminUsers', 512);
@@ -729,6 +741,8 @@ export class AlertaNinoStack extends cdk.Stack {
     accRoute('/api/me',                    apigateway.HttpMethod.DELETE, 'MeDeleteInt',     meFn);
     accRoute('/api/me/photo-upload',       apigateway.HttpMethod.POST,   'MePhotoInt',      meFn);
     accRoute('/api/reports',               apigateway.HttpMethod.POST,   'ReportAuthedInt', createReportFn);
+    accRoute('/api/my-reports',            apigateway.HttpMethod.GET,    'MyReportsInt',    myReportsFn);
+    accRoute('/authority/reports/{id}/seen', apigateway.HttpMethod.POST, 'ReportSeenInt',   reportSeenFn);
     accRoute('/api/admin/alerts',          apigateway.HttpMethod.GET,    'AdminAlertsGetInt',    adminAlertsFn);
     accRoute('/api/admin/alerts',          apigateway.HttpMethod.POST,   'AdminAlertsPostInt',   adminAlertsFn);
     accRoute('/api/admin/alerts/{id}',     apigateway.HttpMethod.DELETE, 'AdminAlertsDeleteInt', adminAlertsFn);

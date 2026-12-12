@@ -61,7 +61,15 @@
   box-shadow: var(--shadow-card-hover);
   cursor: pointer;
 }
-.trama-marker.is-report { width: 24px; height: 24px; font-size: var(--text-xs); }
+/* Reportes vecinales: PENDIENTE DE CONFIRMAR = anillo punteado con reloj sobre fondo de tarjeta; CONFIRMADO = relleno con visto */
+.trama-marker.is-report { width: 28px; height: 28px; font-size: var(--text-xs); }
+.trama-marker.is-report.is-pending { background-color: var(--color-card); border: 3px dashed currentColor; }
+.trama-marker.is-report.is-pending.high    { color: var(--color-high); }
+.trama-marker.is-report.is-pending.amber   { color: var(--color-amber); }
+.trama-marker.is-report.is-pending.neutral { color: var(--color-neutral); }
+/* «Tu reporte»: aro de color de marca alrededor del pin */
+.trama-marker.is-mine { box-shadow: 0 0 0 4px var(--color-primary), var(--shadow-card-hover); }
+.trama-legend .trama-marker.is-report { width: 22px; height: 22px; }
 .trama-marker.high    { background-color: var(--color-high);    color: var(--color-on-high); }
 .trama-marker.amber   { background-color: var(--color-amber);   color: var(--color-on-amber); }
 .trama-marker.neutral { background-color: var(--color-neutral); color: var(--color-on-neutral); }
@@ -81,6 +89,9 @@ path.trama-zone { cursor: pointer; }
 .trama-legend .trama-marker:hover { transform: none; }
 .trama-legend .trama-marker.is-alert { width: 22px; height: 22px; border-radius: 7px; }
 .trama-legend-zone { width: 20px; height: 20px; flex-shrink: 0; border-radius: var(--radius-pill); border: 2px dashed var(--color-text-soft); background: var(--color-primary-soft); }
+
+/* Área de ~110 m del punto de origen (A) en /reportar */
+path.trama-origin-area { stroke: var(--color-neutral); fill: var(--color-neutral); fill-opacity: 0.15; }
 
 /* Zonas con borde punteado */
 path.trama-zone { stroke-dasharray: 6 6 !important; stroke-width: 2 !important; stroke-opacity: 0.9 !important; fill-opacity: 0.1 !important; }

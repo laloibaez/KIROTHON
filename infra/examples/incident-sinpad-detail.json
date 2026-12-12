@@ -1,0 +1,42 @@
+{
+  "incidentId": "sinpad-187726",
+  "slug": "sinpad-187726",
+  "category": "emergencia",
+  "title": "Vientos Fuertes — Mochumi",
+  "district": "Mochumi",
+  "province": "Lambayeque",
+  "departamento": "Lambayeque",
+  "locationLabel": "Mochumi, Lambayeque, Lambayeque",
+  "status": "cerrado_en_fuente",
+  "backing": "registro_oficial",
+  "summary": "Peligros Hidrometeorológicos Y Oceanográficos. Registro SINPAD n.º 187726: 4 personas afectadas, 0 damnificadas.",
+  "eventDate": "2024-01-20T15:00:00.000Z",
+  "publishedAt": "2024-01-20T15:00:00.000Z",
+  "retrievedAt": "2026-12-12T00:12:29.603Z",
+  "lat": -6.547,
+  "lng": -79.865,
+  "coordPrecision": "3 decimales (~110 m)",
+  "isDemo": false,
+  "whatIsHappening": "INDECI registró en SINPAD una emergencia por vientos fuertes en Mochumi, Lambayeque, Lambayeque. La fuente informa 4 personas afectadas, 0 damnificadas. Situación en SINPAD: cerrado. Un expediente cerrado no garantiza que el riesgo haya terminado.",
+  "sources": [
+    {
+      "id": "src-sinpad-187726",
+      "institution": "Oficial (SINPAD)",
+      "title": "Registro SINPAD n.º 187726 — Vientos Fuertes, Mochumi",
+      "url": "https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/EMERGENCIAS_SINPAD/MapServer/0/query?where=IDE_SINPAD%3D187726&outFields=*&returnGeometry=false&f=html",
+      "date": "2024-01-20T15:00:00.000Z",
+      "publishedAt": "2024-01-20T15:00:00.000Z",
+      "description": "Registro de la capa EMERGENCIAS_SINPAD de INDECI. 4 personas afectadas, 0 damnificadas.",
+      "recordType": "oficial_sinpad",
+      "isSimulated": false
+    }
+  ],
+  "citizenObservations": [],
+  "history": [
+    {
+      "date": "2024-01-20T15:00:00.000Z",
+      "event": "INDECI registra la emergencia en SINPAD (n.º 187726)."
+    }
+  ],
+  "relatedIncidentIds": []
+}

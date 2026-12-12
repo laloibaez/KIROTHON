@@ -2,7 +2,7 @@
 
 **Emergencias e inundaciones en un solo mapa, con su fuente a la vista.**
 
-![Estado](https://img.shields.io/badge/estado-demo-orange) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E) ![Hackathon](https://img.shields.io/badge/Kirothon-2026-007D71)
+![Estado](https://img.shields.io/badge/estado-demo-orange) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E) ![Pruebas](https://img.shields.io/badge/pruebas-86%20pasan-007D71) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F)
 
 Piloto en Lambayeque, Perú · Hackathon Kirothon · AWS User Group Chiclayo
 
@@ -10,134 +10,128 @@ Piloto en Lambayeque, Perú · Hackathon Kirothon · AWS User Group Chiclayo
 
 ## 1. El problema
 
-Durante El Niño costero, las lluvias intensas inundan calles y cortan vías en Lambayeque en pocas horas. La información queda dispersa: un reporte de INDECI, una incidencia vial, varios mensajes de vecinos. Quien necesita desplazarse no sabe qué es oficial, qué es reciente ni si dos avisos hablan del mismo hecho.
+Durante El Niño costero, las lluvias intensas inundan calles y cortan vías en Lambayeque en pocas horas. La información queda dispersa: un registro de INDECI, una incidencia vial, varios mensajes de vecinos. Quien necesita desplazarse no sabe qué es oficial, qué es reciente ni si dos avisos hablan del mismo hecho.
 
 ## 2. La solución
 
 Trama reúne en una ficha por incidente los registros oficiales y los aportes de vecinos, y conserva el enlace a cada original.
 
-- **Ciudadanos:** consultan el mapa y las fichas sin cuenta y pueden enviar un reporte con foto y ubicación.
-- **Autoridades:** entran con Cognito a un panel para marcar reportes como atendidos o resueltos.
+- **Ciudadanos:** consultan el mapa y las fichas sin cuenta y envían reportes con foto y ubicación. La foto se revisa en el servidor.
+- **Autoridades:** entran a un panel aparte, en `/autoridades` y con Cognito, para ver el detalle completo de los reportes y marcarlos como atendidos o resueltos.
 
 ## 3. Demo
 
-| Qué | Enlace | Estado |
-|---|---|---|
-| API pública de incidentes | `https://adu07ah5y1.execute-api.us-east-2.amazonaws.com/api/incidents` | Desplegada y probada |
-| Ficha de ejemplo (Saña, COEN n.º 1222) | `.../api/incidents/sana-2026-12-07` | Desplegada y probada |
-| Frontend en CloudFront | https://d3bprxm4jlko26.cloudfront.net | Sirve la versión anterior (AlertaNiño) |
-| Rediseño Trama (preview) | https://preview-rjjp--alertanino.amplify.app | Preview en Amplify; su código aún no está en esta rama |
+| Qué | Enlace |
+|---|---|
+| Sitio (CloudFront) | https://d3bprxm4jlko26.cloudfront.net |
+| Mapa / monitor | https://d3bprxm4jlko26.cloudfront.net/mapa |
+| Ficha de ejemplo (Saña, COEN n.º 1222) | https://d3bprxm4jlko26.cloudfront.net/incidentes/sana-2026-12-07 |
+| Panel de autoridades | `/autoridades`: no se enlaza desde la app ciudadana y lleva `noindex` |
+| API pública | `https://adu07ah5y1.execute-api.us-east-2.amazonaws.com/api/incidents` |
 
-Ejemplos reales de respuesta: [`infra/examples/`](infra/examples/).
+Si ves una versión anterior, abre una ventana privada o usa Ctrl+F5. Ejemplos reales de respuesta en [`infra/examples/`](infra/examples/). Guion de 3 minutos en [`docs/guion-demo.md`](docs/guion-demo.md).
 
 ## 4. Arquitectura
 
 ```mermaid
 flowchart LR
-  U[Ciudadano / Autoridad] --> FE[Frontend React + Vite]
-  FE -->|hosting| CF[CloudFront + S3 / Amplify preview]
-  FE -->|HTTPS| API[API Gateway HTTP API]
-  FE -->|login autoridades| COG[Cognito User Pool]
+  U[Ciudadano] --> CF[CloudFront + S3<br/>React + Vite]
+  A[Autoridad] --> CF
+  CF -->|HTTPS · CORS solo CloudFront| API[API Gateway HTTP API]
+  A -->|login| COG[Cognito User Pool]
   COG -. JWT .-> API
 
-  API -->|GET /api/incidents, /api/incidents/id| LI[Lambda listIncidents / getIncident]
-  API -->|/reports, /presigned-url| LR[Lambda reportes]
+  API -->|GET /api/incidents · /api/incidents/id| LI[Lambda listIncidents / getIncident]
+  API -->|GET /api/sources/status| SS[Lambda getSourceStatus]
+  API -->|GET /reports público · POST /reports · /presigned-url| LR[Lambdas de reportes]
+  API -->|GET /authority/reports · PATCH /reports/id<br/>JWT| LA[Lambdas privadas]
   LI --> DI[(DynamoDB trama-incidents)]
+  SS --> DS[(DynamoDB trama-source-status)]
   LR --> DR[(DynamoDB alertanino-reports)]
-  LR --> S3P[(S3 fotos, privado)]
-  LR -->|async| CL[Lambda classifyReport]
-  CL --> DR
-  CL -. opcional .-> BR[Amazon Bedrock]
-  CL --> SNS[SNS alertas]
+  LR -->|revisión de foto| S3P[(S3 fotos: photos/ privado · public/ sin metadatos)]
+  LR --> DH[(DynamoDB trama-photo-hashes)]
+  LA --> DR
+  LR -->|async| CL[Lambda classifyReport<br/>reglas · Bedrock opcional]
 
-  EB[EventBridge Scheduler cada 30 min] --> PS[Lambda probeSinpad]
-  PS -->|1 consulta pequeña| SINPAD[(SINPAD · INDECI)]
-  PS --> CW[CloudWatch Logs]
+  EB[EventBridge Scheduler<br/>cada 30 min] --> PS[Lambda trama-probeSinpad<br/>ingesta]
+  PS -->|1 consulta, 20 registros| SINPAD[(SINPAD · INDECI)]
+  PS -->|upsert versionado| DI
+  PS --> DS
+  PS -. errores .-> AL[Alarma CloudWatch] --> SNS[SNS]
 ```
 
 | Pieza | Qué hace |
 |---|---|
-| **API Gateway HTTP API** | Rutas públicas de lectura y escritura de reportes. `PATCH /reports/{id}` exige JWT de Cognito. |
-| **listIncidents / getIncident** | Lista paginada y ficha pública. Validan la entrada y devuelven solo campos públicos. |
-| **trama-incidents (DynamoDB)** | Incidentes consolidados. Índices por departamento + fecha y por `slug`. Política `RETAIN`. |
-| **alertanino-reports (DynamoDB)** | Reportes ciudadanos. |
-| **Lambdas de reportes** | Crear, listar, cambiar estado y pedir URL firmada para subir fotos. |
-| **classifyReport** | Asigna tipo y urgencia. Por reglas por defecto; Bedrock solo si se activa. |
-| **probeSinpad + Scheduler** | Consulta SINPAD y deja en CloudWatch código HTTP, tiempo y cantidad de registros. Todavía no escribe en DynamoDB. |
-| **Cognito** | Solo para el panel de autoridades. |
+| CloudFront + S3 | Sirve el frontend. Si la ruta no existe como archivo (403/404) devuelve `index.html` con 200, así `/autoridades` funciona al recargar. |
+| API Gateway | CORS limitado al dominio de CloudFront y a `localhost`. Las rutas privadas exigen JWT de Cognito. |
+| listIncidents / getIncident | Lista paginada y ficha pública, con validación de la entrada y lista blanca de campos. |
+| Reportes | `POST /reports` revisa la foto y guarda el reporte. `GET /reports` público solo da tipo, urgencia, estado, fecha y coordenadas aproximadas. |
+| Panel de autoridades | `GET /authority/reports` devuelve el detalle completo. `PATCH /reports/{id}` cambia el estado. |
+| classifyReport | Asigna tipo y urgencia por reglas (por defecto) o con Bedrock si se activa. Guarda `classifiedBy`. |
+| Ingesta SINPAD | Cada 30 min consulta SINPAD, normaliza y hace upsert sin duplicados. Guarda el estado de la fuente. |
+| Alarma | `trama-sinpad-ingest-errors` avisa por SNS si la ingesta falla. |
 
 ## 5. Estructura de carpetas
 
 ```
 .
-├── frontend/                 # React + Vite (mapa, fichas, reporte, panel)
-├── infra/                    # AWS CDK (TypeScript): todo lo desplegado
-│   ├── bin/infra.ts          # App CDK (región us-east-2)
-│   ├── lib/alertanino-stack.ts
-│   ├── lambda/
-│   │   ├── handlers/         # listIncidents, getIncident, probeSinpad, reportes…
-│   │   └── utils/            # incidentPublic (contrato), incidentUpsert, sinpad
-│   ├── scripts/              # loadSanaIncident, testSinpad, writeExamples, seed
-│   ├── test/                 # Jest: contrato, upsert, plantilla CDK
-│   └── examples/             # Respuestas reales de la API y del sondeo SINPAD
-├── backend/                  # Copia antigua de handlers (el CDK empaqueta infra/lambda)
-├── SPEC.md                   # Especificación original
-└── Plan_Proyecto_e_Implementacion_Trama.txt
+├── frontend/
+│   ├── src/styles/tokens.css   # ÚNICA fuente de colores, radios, sombras, tipografía, espacios
+│   ├── src/components/         # Card, Badge, Button, BottomNav, TopBar, MapView, Modal, Toast…
+│   ├── src/pages/              # App ciudadana (mapa, monitor, ficha, reporte, alertas, ayuda, perfil)
+│   ├── src/authority/          # Panel de autoridades (bundle aparte, carga diferida)
+│   ├── src/lib/                # API, cola offline, fotos (exifr), confianza, prioridad
+│   └── scripts/contrast.cjs    # Verifica contraste 4.5:1 leyendo tokens.css
+├── infra/
+│   ├── lib/alertanino-stack.ts # Todo lo desplegado (CDK)
+│   ├── lambda/handlers/        # Una Lambda por ruta o tarea
+│   ├── lambda/utils/           # Contrato público, upsert, revisión de fotos, SINPAD
+│   ├── scripts/                # loadSanaIncident, testSinpad, e2ePhotos, writeExamples, seed
+│   ├── test/                   # Jest (86 pruebas)
+│   └── examples/               # Respuestas reales de la API
+├── docs/guion-demo.md
+├── deploy.ps1                  # Despliegue completo (con -SoloVerificar)
+└── backend/                    # Copia antigua de handlers; el CDK empaqueta infra/lambda
 ```
 
 ## 6. Requisitos
 
-- Node.js 22 o superior (las Lambdas corren en `nodejs22.x`)
-- AWS CLI v2 con credenciales para la cuenta del proyecto
-- AWS CDK v2 (se instala con `npm ci` en `infra/`; usar `npx cdk`)
-- Cuenta AWS con el CDK bootstrap hecho en `us-east-2`
+- Node.js 22 o superior. Las Lambdas corren en `nodejs22.x`.
+- AWS CLI v2 con credenciales de la cuenta del proyecto.
+- AWS CDK v2: se instala con `npm ci` en `infra/` y se usa con `npx cdk`.
+- CDK bootstrap hecho en `us-east-2`. `deploy.ps1` lo hace si falta.
 
 ## 7. Variables de entorno
 
-Solo nombres. Los valores salen de los outputs del stack y **nunca** se versionan (`.env*` está en `.gitignore`).
+Aquí van solo los nombres. Los valores salen de los outputs del stack y **no se versionan**: `.env*`, `cdk-outputs*.json` y `cdk.context.json` están en `.gitignore`.
 
 | Variable | Dónde | Para qué |
 |---|---|---|
-| `VITE_API_URL` | frontend (build) | URL base de la API Gateway |
-| `VITE_USER_POOL_ID` | frontend (build) | User Pool de Cognito para el login de autoridades |
-| `VITE_USER_POOL_CLIENT_ID` | frontend (build) | App client de Cognito |
-| `ALERT_EMAIL` | infra (deploy) | Correo suscrito al tema SNS de alertas |
-| `INCIDENTS_TABLE_NAME` | scripts | Tabla destino de `loadSanaIncident` |
-| `REGION` | scripts / Lambdas | Región AWS (`us-east-2`) |
+| `VITE_API_URL` | frontend (build) | URL de la API. Si falta, la app muestra un error y no arranca. |
+| `VITE_USER_POOL_ID` | frontend (build) | User Pool de Cognito del panel de autoridades. Si falta, el panel no deja entrar. |
+| `VITE_USER_POOL_CLIENT_ID` | frontend (build) | App client de Cognito. |
+| `INCIDENTS_TABLE_NAME`, `REGION` | scripts | Tabla y región de `loadSanaIncident`. |
 
-Contexto de CDK (`-c clave=valor` o `infra/cdk.json`): `sinpadSchedule` (`ENABLED`/`DISABLED`), `useBedrock` (`true`/`false`), `alertEmail`.
+Contexto de CDK (`-c clave=valor` o `infra/cdk.json`): `sinpadSchedule` (`ENABLED` / `DISABLED`), `useBedrock` (`true` / `false`), `alertEmail` y `budgetEmail`. Sin `budgetEmail` no se crea el presupuesto.
 
 ## 8. Cómo desplegar
 
-```bash
-cd infra
-npm ci
-
-# 1. Una sola vez por cuenta/región
-npx cdk bootstrap aws://<ID_DE_CUENTA>/us-east-2
-
-# 2. Validar
-npm run build -- --noEmit
-npx jest
-npm run cdk -- synth
-
-# 3. Revisar cambios ANTES de desplegar
-npx cdk diff AlertaNinoStack
-#    Detente si aparece reemplazo o borrado de tablas DynamoDB, el User Pool,
-#    buckets con fotos o la distribución CloudFront.
-
-# 4. Desplegar y guardar outputs (cdk-outputs*.json está en .gitignore)
-npx cdk deploy AlertaNinoStack --require-approval never --outputs-file ../cdk-outputs.json
-
-# 5. Cargar el incidente de ejemplo (idempotente)
-INCIDENTS_TABLE_NAME=trama-incidents REGION=us-east-2 npx tsx scripts/loadSanaIncident.ts
+```powershell
+.\deploy.ps1 -SoloVerificar      # pruebas, synth, diff y build; no despliega
+.\deploy.ps1                     # muestra el diff y pide confirmación
+.\deploy.ps1 -BudgetEmail <correo> -AlertEmail <correo> -CargarSana
 ```
 
-**Scheduler de SINPAD.** Se activa con el contexto `sinpadSchedule`. Hoy está en `ENABLED` en `cdk.json` porque `trama-probeSinpad` respondió `outcome: "ok"` desde AWS. Para apagarlo, cambia el valor a `DISABLED` y vuelve a desplegar. Antes de encenderlo en otra cuenta, invoca la Lambda a mano:
+`deploy.ps1` sigue estos pasos:
+1. Corre `npm ci`, el typecheck, las pruebas y `cdk synth`.
+2. Hace el bootstrap si falta.
+3. Corre `cdk diff` y **se detiene** si reemplaza o borra tablas DynamoDB, el User Pool, buckets o la distribución de CloudFront.
+4. Ejecuta `cdk deploy`. Los outputs van a `infra/cdk-outputs.json`.
+5. Escribe `frontend/.env.production` y hace el build.
+6. Sube a S3: los archivos con hash con caché de un año e `index.html` sin caché. Borra del bucket lo que ya no está en el build.
+7. Invalida CloudFront y espera a que termine.
 
-```bash
-aws lambda invoke --function-name trama-probeSinpad --region us-east-2 out.json && cat out.json
-```
+**Scheduler de SINPAD:** está encendido (`sinpadSchedule: ENABLED` en `cdk.json`) desde que `trama-probeSinpad` respondió `outcome: "ok"` desde AWS. Para apagarlo, pon `DISABLED` y vuelve a desplegar.
 
 ## 9. Contrato de la API
 
@@ -145,91 +139,93 @@ aws lambda invoke --function-name trama-probeSinpad --region us-east-2 out.json 
 
 | Parámetro | Valores | Notas |
 |---|---|---|
-| `dept` | nombre del departamento, p. ej. `Lambayeque` | Usa el índice por departamento |
+| `dept` | nombre del departamento, p. ej. `Lambayeque` | usa el índice por departamento |
 | `category` | `emergencia` · `aviso` · `pendiente` | |
-| `limit` | entero 1–100 (por defecto 50) | Por encima de 100 se recorta a 100 |
-| `nextToken` | cursor de la página anterior | Solo vale con los mismos filtros |
-
-Respuesta `200`:
+| `limit` | entero 1–100 (por defecto 50) | por encima de 100 se recorta |
+| `nextToken` | cursor de la página anterior | solo vale con los mismos filtros |
 
 ```json
 {
-  "items": [
-    {
-      "incidentId": "sana-2026-12-07",
-      "slug": "sana-2026-12-07",
-      "category": "emergencia",
-      "title": "Lluvias intensas — Saña",
-      "departamento": "Lambayeque",
-      "status": "sin_datos",
-      "backing": "registro_oficial",
-      "eventDate": "2026-12-07T11:30:00-05:00",
-      "lat": -6.898,
-      "lng": -79.594,
-      "coordPrecision": "3 decimales (~110 m)",
-      "isDemo": true
-    }
-  ],
+  "items": [{ "incidentId": "sana-2026-12-07", "slug": "sana-2026-12-07", "category": "emergencia",
+              "title": "Lluvias intensas — Saña", "status": "sin_datos", "backing": "registro_oficial",
+              "lat": -6.898, "lng": -79.594, "coordPrecision": "3 decimales (~110 m)", "isDemo": true }],
   "count": 1,
   "nextToken": null
 }
 ```
 
-Con `category`, una página puede traer menos de `limit` ítems y aun así tener `nextToken`.
-
 ### `GET /api/incidents/{id}`
 
-`{id}` es el `incidentId` o el `slug`. Devuelve la ficha con `sources`, `citizenObservations`, `history` y `relatedIncidentIds`. Ejemplo completo: [`infra/examples/incident-detail.json`](infra/examples/incident-detail.json).
+Ficha pública por `incidentId` o `slug`, con `sources`, `citizenObservations`, `history` y `relatedIncidentIds`. Ejemplos: [Saña](infra/examples/incident-detail.json) y [SINPAD](infra/examples/incident-sinpad-detail.json).
+
+### Otras rutas
+
+| Ruta | Acceso | Devuelve |
+|---|---|---|
+| `GET /api/sources/status` | público | última consulta, última consulta correcta y resultado de cada fuente |
+| `GET /reports` | público | solo `type`, `urgency`, `status`, `createdAt`, `lat`, `lng` (3 decimales) |
+| `POST /reports` | público | `{ reportId, status, createdAt, photo: { status, reasons, message } }` |
+| `GET /authority/reports` | JWT | detalle completo, con URL firmada de 5 min a la copia limpia de la foto |
+| `PATCH /reports/{id}` | JWT | reporte actualizado (`attended` / `resolved`) |
 
 ### Errores
 
-| Código | Cuándo | Cuerpo |
+| Código | Cuándo | Ejemplo |
 |---|---|---|
-| `400` | filtro, `limit`, cursor o id inválido | `{"error":"category inválida: usa una de emergencia, aviso, pendiente."}` |
+| `400` | filtro, `limit`, cursor, id o cuerpo inválido | `{"error":"category inválida: usa una de emergencia, aviso, pendiente."}` |
+| `401` | ruta privada sin token o con token inválido | `{"message":"Unauthorized"}` |
 | `404` | el incidente no existe | `{"error":"Incidente no encontrado"}` |
-| `401` | `PATCH /reports/{id}` sin token | `{"message":"Unauthorized"}` |
 
-## 10. Pruebas
+## 10. Diseño
+
+- **Tokens:** todos están en `frontend/src/styles/tokens.css` (colores de los dos temas, radios, sombras, Inter, espacios, capas, movimiento). Tailwind solo lee esas variables. Ningún componente escribe colores a mano.
+- **Temas:** Claro, Oscuro y Sistema (por defecto), guardados en `localStorage` y aplicados antes del primer render para evitar el parpadeo. En oscuro, el filtro del mapa se aplica solo a las teselas.
+- **Contraste:** `node scripts/contrast.cjs` revisa 32 parejas de colores contra 4,5:1 y todas pasan.
+- **Celular (menos de 768 px):** barra inferior con Mapa, Alertas, Reportar, Ayuda y Perfil.
+- **PC:** barra superior, monitor con mapa y lista, y ficha con línea de tiempo y botón Compartir.
+- **Rutas:** `/`, `/mapa`, `/incidentes/:id`, `/reportar`, `/alertas`, `/ayuda`, `/perfil`, `/pendientes` y `/autoridades` (con `/estadisticas`, `/historial` y `/puntos`).
+
+## 11. Pruebas
 
 ```bash
-cd infra
-npx jest                          # 36 pruebas: validación, contrato, privacidad, upsert, plantilla CDK
-npx tsx scripts/testSinpad.ts     # una consulta a SINPAD desde tu equipo
-npx tsx scripts/writeExamples.ts  # regenera examples/generated/ desde el código
+cd infra && npx jest                     # 86 pruebas: contrato, privacidad, fotos, upsert, SINPAD, CDK
+cd frontend && node scripts/contrast.cjs # contraste de los tokens
+API_URL=... npx tsx infra/scripts/e2ePhotos.ts  # fotos ok / vieja / sin metadatos / editada contra la API real
 ```
 
-Las pruebas no necesitan AWS: DynamoDB se reemplaza por una tabla en memoria que evalúa las mismas condiciones.
+Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en memoria que evalúan las mismas condiciones.
 
-## 11. Seguridad y privacidad
+## 12. Seguridad y privacidad
 
-**Público:** el mapa, la lista y las fichas de `/api/incidents`. Las fichas se arman con una lista blanca de campos y las coordenadas se redondean a 3 decimales (unos 110 m).
+- **Público:** el mapa, las fichas (`/api/incidents`) y la versión reducida de `/reports`. Coordenadas a 3 decimales (unos 110 m). Sin descripción libre, autor, IP, identificador de dispositivo, clave de foto ni GPS exacto.
+- **Privado (Cognito):** solo el panel de autoridades. `GET /authority/reports` y `PATCH /reports/{id}` responden 401 sin token. Esto está probado en AWS real.
+- **Fotos:**
+  - El navegador lee los metadatos de la foto original con `exifr` antes de comprimir.
+  - Comprime con `preserveExif`. Sin esa opción, la compresión borra el EXIF; lo comprobé en Chrome.
+  - El servidor revisa la fecha de toma, el software de edición, la diferencia entre fecha de modificación y de toma, la distancia del GPS al reporte y el hash.
+  - La copia en `public/` sale sin EXIF ni GPS. El original queda en `photos/`, privado.
+- **CORS:** la API y el bucket de fotos solo aceptan el dominio de CloudFront y `localhost`.
 
-**No sale en `/api/incidents`:** autor de una observación, correo, IP, identificador de dispositivo, notas internas, clave de la foto, metadatos de imagen (EXIF), GPS exacto, versión interna y metadatos de carga.
+## 13. Limitaciones
 
-**Fotos:** se guardan en un bucket S3 privado (`BLOCK_ALL`), sin copia pública. El navegador recomprime la foto antes de subirla con `browser-image-compression`, que por defecto no conserva EXIF. Esto último no está cubierto por una prueba propia.
+- **Clasificación por reglas.** `classifyReport` usa palabras clave por defecto. Bedrock solo corre con `-c useBedrock=true` y depende del acceso al modelo y de la cuota en la región. La interfaz dice "Evaluación automática por reglas" cuando corresponde.
+- **SINPAD está desactualizado para Lambayeque.** La capa pública responde desde AWS (HTTP 200, unos 0,8 a 1,5 s), pero su registro más reciente de Lambayeque es del **20 de enero de 2024** y está `CERRADO`. Trama lo muestra como "Expediente cerrado en SINPAD", en gris. Un expediente cerrado no prueba que el riesgo terminó. Desde el equipo local la consulta se cortó a los 10,7 s.
+- **Saña sale de una copia archivada.** Su ficha viene del reporte COEN n.º 1222, que no figura en la capa de SINPAD. Sus dos observaciones ciudadanas son simuladas y llevan la etiqueta "Ejemplo".
+- **Las zonas del mapa son estimaciones.** Son círculos alrededor de cada incidente y no reemplazan los avisos de SENAMHI ni de INDECI.
+- **Puntos de ayuda de ejemplo.** No hay una fuente oficial de albergues conectada. La gestión de puntos se guarda solo en el navegador.
+- **Marcas locales.** "Yo también lo veo" y "Observo descenso" se guardan solo en el dispositivo, porque aún no hay endpoint.
+- **Metadatos manipulables.** Quien sabe editarlos puede falsearlos. La revisión baja la confianza; no prueba que la foto sea auténtica.
+- **Correos sin configurar.** El presupuesto de AWS y la alarma necesitan un correo real. Hoy el tema SNS solo tiene la dirección de relleno `alertanino@example.com`, sin confirmar.
 
-**Autenticación:** Cognito se usa solo en el panel de autoridades. `PATCH /reports/{id}` exige JWT; sin token responde 401.
+## 14. Hoja de ruta
 
-**Pendiente de corregir:** `GET /reports` es público y devuelve coordenadas exactas, descripción y `photoKey` de cada reporte ciudadano. El frontend lo usa hoy para el mapa, así que hay que reemplazarlo por una vista pública con coordenadas aproximadas antes de usarlo con datos reales.
+1. Configurar los correos reales del presupuesto (5 USD) y de la alarma.
+2. Una fuente oficial con datos vigentes del piloto (SENAMHI o COEN) y correlación explicable entre registros.
+3. Endpoint de confirmaciones vecinales ("Yo también lo veo") con una confirmación por persona.
+4. Albergues y centros de salud desde una fuente oficial.
+5. Notificaciones de alertas por zona.
 
-## 12. Limitaciones
+## 15. Equipo y licencia
 
-- **Clasificación por reglas.** Por defecto `classifyReport` usa palabras clave, no IA. Bedrock solo corre con `-c useBedrock=true`, y depende de tener acceso al modelo y cuota en la región.
-- **SINPAD puede fallar.** Desde AWS respondió (HTTP 200, 1,8 s, 3 registros). Desde el equipo local del desarrollo la conexión se cortó a los 10,7 s. Si la fuente no responde, se usa la copia archivada del reporte COEN n.º 1222. El sondeo todavía **no crea incidentes**: solo registra si la fuente responde.
-- **Las zonas del mapa son estimaciones.** Son círculos alrededor de los reportes y no reemplazan los avisos de SENAMHI ni de INDECI.
-- **Datos de muestra.** Las observaciones ciudadanas del incidente de Saña son simuladas y llevan `label: "Ejemplo"`. La ficha marca `isDemo: true`.
-- **Un solo incidente cargado.** No hay correlación automática entre fuentes todavía.
-- **`deploy.ps1`** viene de la versión anterior y no se verificó en esta etapa.
-
-## 13. Hoja de ruta
-
-1. Convertir el sondeo SINPAD en ingesta: normalizar registros y crear o actualizar incidentes con `upsertIncident`.
-2. Reemplazar `GET /reports` público por una vista con coordenadas aproximadas.
-3. Llevar el rediseño Trama (preview en Amplify) a una rama y conectar el mapa a `/api/incidents`.
-4. Correlación explicable entre registros (lugar, fecha y tipo) con ejemplos que queden separados.
-5. Segunda fuente oficial (SENAMHI) tras comprobar su acceso.
-
-## 14. Equipo y licencia
-
-- **Equipo:** participantes de la Hackathon Kirothon 2026, AWS User Group Chiclayo. *Por completar con los nombres del equipo.*
-- **Licencia:** sin definir. El repositorio todavía no tiene archivo `LICENSE`.
+- **Equipo:** por completar.
+- **Licencia:** [MIT](LICENSE).

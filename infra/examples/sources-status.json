@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "sourceId": "sinpad",
+      "label": "SINPAD (INDECI)",
+      "lastAttemptAt": "2026-12-12T00:12:34.623Z",
+      "lastSuccessAt": "2026-12-12T00:12:34.623Z",
+      "outcome": "ok",
+      "message": "Consulta correcta",
+      "recordCount": 20,
+      "upserted": 0
+    }
+  ]
+}

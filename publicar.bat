@@ -7,14 +7,12 @@ echo ============================================
 echo  Trama - Publicar (GitHub + AWS)
 echo ============================================
 
-REM --- 1. GitHub ---
 echo.
 echo [1/2] Subiendo cambios a GitHub...
-git add -A
+git -c core.safecrlf=false add -A 2>nul
 git diff --cached --quiet
 if errorlevel 1 (
-    for /f "tokens=*" %%t in ('powershell -NoProfile -Command "Get-Date -Format ''yyyy-MM-dd HH:mm''"') do set FECHA=%%t
-    git commit -m "Actualizacion %FECHA%"
+    git commit -q -m "Actualizacion %date% %time:~0,5%"
     if errorlevel 1 goto :error
 ) else (
     echo No hay cambios nuevos para commitear.
@@ -22,7 +20,6 @@ if errorlevel 1 (
 git push origin HEAD
 if errorlevel 1 goto :error
 
-REM --- 2. AWS ---
 echo.
 echo [2/2] Desplegando en AWS (us-east-2)...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0deploy.ps1" -Si

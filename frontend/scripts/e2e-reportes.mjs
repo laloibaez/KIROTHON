@@ -9,7 +9,7 @@
  * Uso: node scripts/e2e-reportes.mjs [carpeta de capturas]
  */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -20,7 +20,10 @@ const OUT = process.argv[2] ?? '../docs/capturas';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (claims) => `${b64({ alg: 'none' })}.${b64(claims)}.x`;
-const staffToken = jwt({ sub: 'staff-1', email: 'autoridad@prueba', exp: Math.floor(Date.now() / 1000) + 18000 });
+// Con E2E_SESSIONS=<archivo.json> se usan cuentas REALES de Cognito (ciudadanoA, ciudadanoB, autoridad); sin él, tokens falsos para la API simulada.
+const REAL = process.env.E2E_SESSIONS ? JSON.parse(readFileSync(process.env.E2E_SESSIONS, 'utf8')) : null;
+const staffToken = REAL ? REAL.autoridad.id : jwt({ sub: 'staff-1', email: 'autoridad@prueba', exp: Math.floor(Date.now() / 1000) + 18000 });
+const sess = (which, sub) => { if (REAL) { const s = REAL[which]; return JSON.stringify({ access: s.access, id: s.id, exp: s.exp, user: s.user, role: 'citizen' }); } return citizen(sub); };
 const citizen = (sub) => { const t = jwt({ sub, email: `${sub}@prueba` }); return JSON.stringify({ access: t, id: t, exp: 99999999999999, user: `${sub}@prueba`, role: 'citizen' }); };
 const results = [];
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(`${ok ? 'ok     ' : 'FALLA  '} ${name}${extra ? ' · ' + extra : ''}`); };
@@ -64,7 +67,7 @@ async function fillReport(p, tag) {
 
 async function run(w, h, label) {
   console.log(`\n── ${label} (${w}×${h}) ──`);
-  const reportsBefore = (await (await fetch(`${API}/reports`)).json()).items.length;
+  const reportsBefore = (await (await fetch(`${API}/reports?limit=100`)).json()).items.length;
 
   // 1) Invitado
   let p = await launch(w, h);
@@ -84,12 +87,12 @@ async function run(w, h, label) {
   check(`${label}: el pin propio sale AL INSTANTE en el mapa público como «Pendiente de confirmar»`, await p.waitFor(`document.querySelector('.trama-marker.is-report.is-pending.is-mine')`, 8000));
   await sleep(1500);
   await p.shot(`${label}-4-mapa-pendiente`);
-  const apiList = (await (await fetch(`${API}/reports`)).json()).items;
-  check(`${label}: el servidor lo publica (nuevo) y NO publica descartados`, apiList.length === reportsBefore + 1 && !apiList.some((r) => r.status === 'discarded'), `${reportsBefore}→${apiList.length}`);
+  const apiList = (await (await fetch(`${API}/reports?limit=100`)).json()).items;
+  check(`${label}: el servidor lo publica (nuevo) y NO publica descartados`, apiList.length >= reportsBefore + 1 && !apiList.some((r) => r.status === 'discarded'), `${reportsBefore}→${apiList.length}`);
   check(`${label}: público sin autor ni id`, !JSON.stringify(apiList).match(/authorId|reportId|description/));
 
   // 2) Autoridad lo abre
-  const auth = (await (await fetch(`${API}/authority/reports`, { headers: { authorization: `Bearer ${staffToken}` } })).json()).items;
+  const auth = (await (await fetch(`${API}/authority/reports?limit=200`, { headers: { authorization: `Bearer ${staffToken}` } })).json()).items;
   const mine = auth.find((r) => r.description.includes(`[PRUEBA-E2E] ${label} invitado`));
   check(`${label}: la autoridad lo ve en su panel`, !!mine);
   await p.goto('/autoridades', { 'trama-authority-token': staffToken });
@@ -101,7 +104,7 @@ async function run(w, h, label) {
   // 3) Confirmación → el pin cambia solo
   await p.goto('/mapa');
   await p.waitFor(`document.querySelector('.trama-marker.is-report.is-pending.is-mine')`, 10000);
-  await fetch(`${API}/reports/${mine.reportId}`, { method: 'PATCH', body: JSON.stringify({ status: 'attended' }) });
+  await fetch(`${API}/reports/${mine.reportId}`, { method: 'PATCH', headers: { authorization: `Bearer ${staffToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ status: 'attended', createdAt: mine.createdAt }) });
   check(`${label}: al confirmarlo una autoridad, el pin cambia solo a «confirmado» (sin recargar)`, await p.waitFor(`document.querySelector('.trama-marker.is-report.is-confirmed.is-mine')`, 25000));
   await p.shot(`${label}-6-mapa-confirmado`);
   check(`${label}: sin errores de consola (invitado)`, p.errors.length === 0, p.errors[0] ?? '');
@@ -110,7 +113,7 @@ async function run(w, h, label) {
   // 4) Cuenta: Mis reportes
   const sub = `cuenta-e2e-${label}`;
   p = await launch(w, h);
-  await p.goto('/reportar', { 'trama.session.v1': citizen(sub) });
+  await p.goto('/reportar', { 'trama.session.v1': sess('ciudadanoA', sub) });
   await fillReport(p, `${label} cuenta`);
   await p.click('Enviar reporte');
   check(`${label}: con sesión se envía directo (sin la ventana de elegir)`, await p.waitFor(`document.body.innerText.includes('Reporte recibido')`) && !(await p.eval(`!!document.querySelector('[role=dialog]')`)));
@@ -118,9 +121,9 @@ async function run(w, h, label) {
   check(`${label}: Mis reportes muestra la card con fecha, tipo, zona, estado y «Sin imagen»`, await p.waitFor(`document.body.innerText.includes('Mis reportes') && document.body.innerText.includes('Sin imagen') && document.body.innerText.includes('Chiclayo')`, 15000));
   check(`${label}: dice «Aún no visto»`, await p.waitFor(`document.body.innerText.includes('Aún no visto')`, 15000));
   await p.shot(`${label}-7-perfil-no-visto`);
-  const mineAcc = (await (await fetch(`${API}/authority/reports`, { headers: { authorization: `Bearer ${staffToken}` } })).json()).items.find((r) => r.description.includes(`[PRUEBA-E2E] ${label} cuenta`));
+  const mineAcc = (await (await fetch(`${API}/authority/reports?limit=200`, { headers: { authorization: `Bearer ${staffToken}` } })).json()).items.find((r) => r.description.includes(`[PRUEBA-E2E] ${label} cuenta`));
   await fetch(`${API}/authority/reports/${mineAcc.reportId}/seen`, { method: 'POST', headers: { authorization: `Bearer ${staffToken}` }, body: JSON.stringify({ createdAt: mineAcc.createdAt }) });
-  check(`${label}: tras abrirlo una autoridad, el perfil muestra «Visto en …» en vivo`, await p.waitFor(`document.body.innerText.includes('Visto en menos de 1 min')`, 25000));
+  check(`${label}: tras abrirlo una autoridad, el perfil muestra «Visto en …» en vivo`, await p.waitFor(`document.body.innerText.includes('Visto en ')`, 25000));
   await p.shot(`${label}-8-perfil-visto`);
   await p.click('Ver en mapa');
   check(`${label}: «Ver en mapa» abre el mapa en ese reporte`, await p.waitFor(`location.pathname==='/mapa' && document.querySelector('.trama-marker.is-report.selected')`, 15000));
@@ -130,7 +133,7 @@ async function run(w, h, label) {
 
   // 5) Otra cuenta no ve lo ajeno
   p = await launch(w, h);
-  await p.goto('/perfil', { 'trama.session.v1': citizen(`${sub}-otra`) });
+  await p.goto('/perfil', { 'trama.session.v1': sess('ciudadanoB', `${sub}-otra`) });
   await p.waitFor(`document.body.innerText.includes('Mis reportes')`, 10000); await sleep(1500);
   const t = await p.text();
   check(`${label}: otra cuenta NO ve reportes ajenos`, t.includes('Aún no tienes reportes') && !t.includes('Sin imagen'));

@@ -11,12 +11,14 @@ export const LAMBAYEQUE: [number, number] = [-6.7714, -79.8409];
 export const PERU_VIEW: { center: [number, number]; zoom: number } = { center: [-9.4, -75.3], zoom: 5 };
 export const LAMBAYEQUE_VIEW: { center: [number, number]; zoom: number } = { center: LAMBAYEQUE, zoom: 11 };
 
+/** Duración del vuelo al elegir una zona o un sitio (igual que el mapa de referencia). */
+const FLY_SECONDS = 1.1;
 /** Tope de pines dibujados a la vez (los de mayor prioridad entran primero). */
 const MAX_PINS = 350;
 /** Un círculo de zona más chico que esto (px) no se dibuja: el pin ya lo representa. */
 const MIN_ZONE_PX = 7;
 
-const GLYPH: Record<LiveKind, string> = {
+export const GLYPH: Record<LiveKind, string> = {
   sismo: '<polyline points="2 12 6 12 9 5 14 19 17 12 22 12"/>',
   lluvia: '<path d="M17 14a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.7 1.5A3.5 3.5 0 0 0 7 14"/><path d="M8 17v3M12 17v3M16 17v3"/>',
   evento: '<path d="M12 3 22 20H2z"/><path d="M12 10v4M12 17h.01"/>',
@@ -53,20 +55,18 @@ function readColors(): Record<Priority, string> {
 }
 const mPerPx = (lat: number, zoom: number) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 
-// ── Mapa base: claro = OSM; oscuro = CARTO dark (sin filtro CSS, que repinta toda la capa en cada frame) ──
-const TILES = {
-  light: { id: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', subdomains: 'abc' },
-  dark: { id: 'carto', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>', subdomains: 'abcd' },
-} as const;
+// ── Mapa base: OpenStreetMap en ambos temas, sin clave. El modo oscuro se logra con un filtro CSS
+//    solo sobre `.leaflet-tile-pane` (--map-tile-filter). CARTO dark ya exige API key. ──
+const TILE = { id: 'osm', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' } as const;
 
 function FlyTo({ target }: { target?: [number, number] }) {
   const map = useMap();
-  useEffect(() => { if (target) map.flyTo(target, Math.max(map.getZoom(), 9), { duration: 0.6 }); }, [target?.[0], target?.[1], map]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (target) map.flyTo(target, Math.max(map.getZoom(), 9), { duration: FLY_SECONDS }); }, [target?.[0], target?.[1], map]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 function ViewController({ view }: { view?: { center: [number, number]; zoom: number } }) {
   const map = useMap();
-  useEffect(() => { if (view) map.flyTo(view.center, view.zoom, { duration: 0.8 }); }, [view?.center[0], view?.center[1], view?.zoom, map]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view) map.flyTo(view.center, view.zoom, { duration: FLY_SECONDS }); }, [view?.center[0], view?.center[1], view?.zoom, map]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -266,6 +266,8 @@ interface MapViewProps {
   view?: { center: [number, number]; zoom: number };
   interactive?: boolean;
   flyTo?: [number, number];
+  /** Control de zoom: arriba a la izquierda en PC, abajo a la derecha en celular. */
+  zoomPosition?: 'topleft' | 'bottomright';
   children?: ReactNode;
 }
 
@@ -275,14 +277,12 @@ interface MapViewProps {
  *  · Solo se dibuja lo visible; zonas diminutas a zoom lejano se omiten.
  *  · Íconos cacheados, pines memoizados, UN popup y UN tooltip compartidos.
  */
-export function MapView({ incidents = [], reports = [], alerts = [], selectedId, selectedAlertId, onSelect, onSelectReport, onSelectAlert, onOpenIncident, onEditAlert, center = LAMBAYEQUE, zoom = 11, view, interactive = true, flyTo, children }: MapViewProps) {
-  const { resolvedTheme } = useTheme();
-  const tile = TILES[resolvedTheme];
+export function MapView({ incidents = [], reports = [], alerts = [], selectedId, selectedAlertId, onSelect, onSelectReport, onSelectAlert, onOpenIncident, onEditAlert, center = LAMBAYEQUE, zoom = 11, view, interactive = true, flyTo, zoomPosition = 'bottomright', children }: MapViewProps) {
   return (
     <MapContainer center={center} zoom={zoom} zoomControl={false} preferCanvas maxZoom={18} dragging={interactive} scrollWheelZoom={interactive}
       doubleClickZoom={interactive} touchZoom={interactive} keyboard={interactive} style={{ height: '100%', width: '100%' }}>
-      <TileLayer key={tile.id} url={tile.url} attribution={tile.attribution} subdomains={tile.subdomains} maxZoom={18} keepBuffer={4} />
-      {interactive && <ZoomControl position="bottomright" />}
+      <TileLayer url={TILE.url} attribution={TILE.attribution} maxZoom={18} keepBuffer={4} />
+      {interactive && <ZoomControl position={zoomPosition} />}
       <ViewController view={view} />
       <FlyTo target={flyTo} />
       <Layers incidents={incidents} reports={reports} alerts={alerts} selectedId={selectedId} selectedAlertId={selectedAlertId} interactive={interactive}

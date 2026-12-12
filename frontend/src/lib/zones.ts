@@ -48,6 +48,12 @@ export function zoneCenter(zs: Zone[], code: string): [number, number] | null {
   return [m.reduce((s, z) => s + z.lat, 0) / m.length, m.reduce((s, z) => s + z.lng, 0) / m.length];
 }
 
+/** Encuadre del mapa para una zona: departamento (zoom 8), provincia (10) o distrito (12). */
+export function zoneView(zs: Zone[] | null, code: string): { center: [number, number]; zoom: number } | null {
+  if (!zs || !code) return null;
+  const c = zoneCenter(zs, code);
+  return c ? { center: c, zoom: code.length >= 6 ? 12 : code.length >= 4 ? 10 : 8 } : null;
+}
 // ── Zona elegida para filtrar (se recuerda en el dispositivo y se comparte entre pantallas) ──
 const KEY = 'trama-zone-filter';
 const EVENT = 'trama:zone-filter';

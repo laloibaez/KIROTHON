@@ -9,7 +9,7 @@
  */
 import { BadRequest, PUBLIC_COORD_DECIMALS } from './incidentPublic';
 
-export const REPORT_STATUSES = ['new', 'classified', 'attended', 'resolved'] as const;
+export const REPORT_STATUSES = ['new', 'classified', 'attended', 'resolved', 'discarded'] as const;
 export const REPORT_TYPES = ['inundacion', 'puente_dañado', 'persona_en_riesgo', 'corte_vial', 'otro'] as const;
 export const PUBLIC_REPORTS_MAX = 100;
 export const PRIVATE_REPORTS_MAX = 200;

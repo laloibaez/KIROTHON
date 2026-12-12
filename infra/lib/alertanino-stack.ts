@@ -437,6 +437,13 @@ export class AlertaNinoStack extends cdk.Stack {
       methods:    [apigateway.HttpMethod.GET],
       integration: new apigatewayIntegrations.HttpLambdaIntegration('AuthorityListReportsInt', authorityListReportsFn),
       authorizer: jwtAuthorizer,
+    });
+    // Reporte creado por el personal (tipo y urgencia elegidos). El grupo se comprueba en la Lambda.
+    httpApi.addRoutes({
+      path:       '/authority/reports',
+      methods:    [apigateway.HttpMethod.POST],
+      integration: new apigatewayIntegrations.HttpLambdaIntegration('AuthorityCreateReportInt', createReportFn),
+      authorizer: jwtAuthorizer,
     });    httpApi.addRoutes({
       path:    '/presigned-url',
       methods: [apigateway.HttpMethod.GET],

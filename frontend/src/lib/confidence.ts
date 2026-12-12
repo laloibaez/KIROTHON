@@ -55,6 +55,7 @@ export function reportConfidence(r: AuthorityReport): Confidence {
 }
 
 export function evaluationLabel(by: AuthorityReport['classifiedBy'], hasType: boolean): string {
+  if (by === 'manual') return 'Tipo y urgencia asignados por el personal';
   if (by === 'rules') return 'Evaluación automática por reglas';
   if (by === 'ai') return 'Evaluación automática con IA';
   return hasType ? 'Evaluación automática' : 'Aún sin evaluar';

@@ -5,6 +5,7 @@
  * Sin cursor: el LastEvaluatedKey de DynamoDB contiene reportId.
  *
  * Query: status, type, urgencyMin (1-5), limit (1-100). Inválido → 400.
+ * Los reportes con status «discarded» nunca se devuelven.
  * Respuesta: { items: PublicReport[], count, nextToken: null }
  */
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
@@ -23,7 +24,8 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
   }
   try {
     const { items } = await queryReports(q, { projection: PUBLIC_REPORT_ATTRS, names: PUBLIC_REPORT_NAMES });
-    const pub = sortReports(items.map(toPublicReport));
+    // Los reportes descartados (falsos) se conservan para las autoridades pero no se publican.
+    const pub = sortReports(items.filter(i => i.status !== 'discarded').map(toPublicReport));
     return ok({ items: pub, count: pub.length, nextToken: null });
   } catch (err) {
     console.error('listReports error:', err instanceof Error ? err.name : 'unknown');

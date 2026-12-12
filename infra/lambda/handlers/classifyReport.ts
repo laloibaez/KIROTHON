@@ -195,6 +195,34 @@ async function checkClusterAlert(): Promise<void> {
   console.log(`Alerta SNS enviada: ${criticalReports.length} reportes críticos`);
 }
 
+// ─── Escritura de la clasificación sin pisar lo editado a mano ────────────────
+
+/**
+ * Arma la actualización de la clasificación:
+ *  - no toca `type` ni `urgency` si están en `manualFields` (los editó una persona);
+ *  - solo pasa el estado a `classified` si sigue en `new` (no reabre atendidos, resueltos ni descartados);
+ *  - escribe solo si `updatedAt` no cambió desde la lectura.
+ * Devuelve null si no queda nada que escribir.
+ */
+export function classificationUpdate(item: Record<string, unknown>, c: Classification, by: 'ai' | 'rules', now: string) {
+  const manual = new Set(Array.isArray(item.manualFields) ? (item.manualFields as string[]) : []);
+  const names: Record<string, string> = {};
+  const values: Record<string, unknown> = { ':now': now, ':sum': c.summary, ':by': by };
+  const sets = ['summary = :sum', 'classifiedBy = :by', 'updatedAt = :now'];
+  if (!manual.has('type')) { names['#t'] = 'type'; values[':t'] = c.type; sets.push('#t = :t'); }
+  if (!manual.has('urgency')) { values[':u'] = c.urgency; sets.push('urgency = :u'); }
+  if (item.status === 'new') { names['#s'] = 'status'; values[':s'] = 'classified'; sets.push('#s = :s'); }
+  if (manual.has('type') && manual.has('urgency') && item.status !== 'new') return null;
+  const hasPrev = typeof item.updatedAt === 'string';
+  if (hasPrev) values[':prev'] = item.updatedAt;
+  return {
+    UpdateExpression: `SET ${sets.join(', ')}`,
+    ConditionExpression: hasPrev ? 'updatedAt = :prev' : 'attribute_not_exists(updatedAt)',
+    ExpressionAttributeNames: Object.keys(names).length ? names : undefined,
+    ExpressionAttributeValues: values,
+  };
+}
+
 // ─── Handler principal ────────────────────────────────────────────────────────
 
 export const handler = async (event: ClassifyEvent): Promise<void> => {
@@ -234,20 +262,19 @@ export const handler = async (event: ClassifyEvent): Promise<void> => {
     console.log(`Reglas clasificaron: type=${classification.type}, urgency=${classification.urgency}`);
   }
 
-  await ddb.send(new UpdateCommand({
-    TableName: TABLE_NAME,
-    Key: { reportId, createdAt },
-    UpdateExpression: 'SET #s = :s, #t = :t, urgency = :u, summary = :sum, classifiedBy = :by, updatedAt = :now',
-    ExpressionAttributeNames: { '#s': 'status', '#t': 'type' },
-    ExpressionAttributeValues: {
-      ':s': 'classified',
-      ':t': classification.type,
-      ':u': classification.urgency,
-      ':sum': classification.summary,
-      ':by': classifiedBy,
-      ':now': new Date().toISOString(),
-    },
-  }));
+  const item = getResult.Item as Record<string, unknown>;
+  const update = classificationUpdate(item, classification, classifiedBy, new Date().toISOString());
+  if (!update) {
+    console.log(`Reporte ${reportId}: todo lo editable ya se cambió a mano; no se toca`);
+    return;
+  }
+  try {
+    await ddb.send(new UpdateCommand({ TableName: TABLE_NAME, Key: { reportId, createdAt }, ...update }));
+  } catch (err) {
+    // Alguien lo editó entre la lectura y la escritura: gana la edición manual.
+    if (err instanceof Error && err.name === 'ConditionalCheckFailedException') { console.log(`Reporte ${reportId}: editado a mano durante la clasificación; se conserva la edición`); return; }
+    throw err;
+  }
 
   console.log(`Reporte ${reportId} guardado`);
 

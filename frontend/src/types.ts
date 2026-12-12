@@ -58,7 +58,7 @@ export interface IncidentDetail extends IncidentSummary {
   relatedIncidentIds: string[];
 }
 
-export type ReportStatus = 'new' | 'classified' | 'attended' | 'resolved';
+export type ReportStatus = 'new' | 'classified' | 'attended' | 'resolved' | 'discarded';
 export type ReportType = 'inundacion' | 'puente_dañado' | 'persona_en_riesgo' | 'corte_vial' | 'otro';
 
 /** GET /reports (público): solo estos campos. */
@@ -94,7 +94,16 @@ export interface AuthorityReport {
   type?: ReportType | null;
   urgency?: number | null;
   summary?: string | null;
-  classifiedBy?: 'ai' | 'rules';
+  classifiedBy?: 'ai' | 'rules' | 'manual';
+  /** «autoridad» si lo creó el personal desde el panel. */
+  source?: 'autoridad';
+  createdBy?: string;
+  /** Campos editados a mano: la clasificación automática ya no los cambia. */
+  manualFields?: string[];
+  editedBy?: string;
+  editedAt?: string;
+  /** Quién cambió qué y cuándo (solo lo ve el personal). */
+  history?: { at: string; by: string; action: 'create' | 'edit'; changes: Record<string, { from: unknown; to: unknown }> }[];
   /** Punto aproximado (~110 m) desde donde la persona envió el reporte. Solo lo ve la autoridad. */
   reporterLatitude?: number | null;
   reporterLongitude?: number | null;
@@ -121,6 +130,7 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
   classified: 'Evaluado',
   attended: 'Atendido',
   resolved: 'Resuelto',
+  discarded: 'Descartado',
 };
 
 export const CATEGORY_LABELS: Record<IncidentCategory, string> = {

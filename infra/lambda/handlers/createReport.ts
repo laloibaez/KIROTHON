@@ -9,6 +9,11 @@
  * Foto (opcional): se lee del bucket privado, se revisa (utils/photoCheck.ts),
  * se registra su hash y se genera una copia pública sin metadatos en public/.
  * Si la fecha de toma está fuera de rango se descarta SOLO la foto.
+ *
+ * POST /authority/reports — PRIVADO (JWT + trama-autoridad o trama-admin, comprobado aquí).
+ * El personal crea un reporte con tipo y urgencia elegidos: no pasa por la clasificación automática,
+ * queda «por atender», con historial de creación. La foto se revisa igual pero no se descarta:
+ * la decisión la toma la autoridad viendo el resultado de la revisión.
  */
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { PutCommand } from '@aws-sdk/lib-dynamodb';
@@ -18,7 +23,8 @@ import { createHash, randomUUID } from 'crypto';
 import { ddb, TABLE_NAME } from '../utils/dynamo';
 import { ok, error } from '../utils/response';
 import { zoneAttributes } from '../zones/zones';
-import { getCaller } from '../trama/auth';
+import { getCaller, isStaff } from '../trama/auth';
+import { REPORT_TYPES } from '../utils/reportPublic';
 import { evaluatePhoto, readFileMeta, sanitizeDeclared, stripMetadata, imageKind, PHOTO_MESSAGES, PhotoCheck } from '../utils/photoCheck';
 
 const region = process.env.REGION || 'us-east-2';
@@ -60,7 +66,7 @@ async function registerHash(hash: string, reportId: string): Promise<boolean> {
   }
 }
 
-async function processPhoto(photoKey: string, reportId: string, lat: number, lng: number, declaredRaw: unknown) {
+async function processPhoto(photoKey: string, reportId: string, lat: number, lng: number, declaredRaw: unknown, keepRejected = false) {
   const obj = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: photoKey }));
   if ((obj.ContentLength ?? 0) > MAX_PHOTO_BYTES) throw Object.assign(new Error('La foto supera 5 MB'), { status: 400 });
   const body = Buffer.from(await obj.Body!.transformToByteArray());
@@ -78,7 +84,7 @@ async function processPhoto(photoKey: string, reportId: string, lat: number, lng
     reportLat: lat, reportLng: lng, duplicate: dupFile || dupOriginal, sha256,
   });
 
-  if (check.status === 'rechazada') {
+  if (check.status === 'rechazada' && !keepRejected) {
     await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: photoKey }));
     return { check, photoKey: null, publicPhotoKey: null };
   }
@@ -92,6 +98,12 @@ async function processPhoto(photoKey: string, reportId: string, lat: number, lng
 }
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
+  const staffRoute = event.routeKey === 'POST /authority/reports';
+  const caller = getCaller(event);
+  if (staffRoute) {
+    if (!caller) return error('Necesitas iniciar sesión.', 401);
+    if (!isStaff(caller)) return error('Tu cuenta no tiene permisos para esta acción.', 403);
+  }
   let body: Record<string, unknown>;
   try { body = JSON.parse(event.body || '{}'); } catch { return error('El cuerpo no es JSON válido', 400); }
   const { description, latitude, longitude, photoKey, photoMeta, reporterLatitude, reporterLongitude, reporterAccuracy } = body as {
@@ -104,6 +116,11 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
   }
   if (typeof latitude !== 'number' || typeof longitude !== 'number' || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
     return error('latitude y longitude son requeridos y deben ser coordenadas válidas', 400);
+  }
+  const { type: staffType, urgency: staffUrgency } = body as { type?: unknown; urgency?: unknown };
+  if (staffRoute) {
+    if (!(REPORT_TYPES as readonly unknown[]).includes(staffType)) return error(`type es requerido: ${REPORT_TYPES.join(', ')}`, 400);
+    if (typeof staffUrgency !== 'number' || !Number.isInteger(staffUrgency) || staffUrgency < 1 || staffUrgency > 5) return error('urgency es requerida: entero de 1 a 5', 400);
   }
   if (photoKey !== undefined && photoKey !== null && (typeof photoKey !== 'string' || !PHOTO_KEY_RE.test(photoKey))) {
     return error('photoKey inválido: usa el valor devuelto por /presigned-url', 400);
@@ -121,7 +138,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     let photo: Awaited<ReturnType<typeof processPhoto>> | null = null;
     if (typeof photoKey === 'string') {
       try {
-        photo = await processPhoto(photoKey, reportId, latitude, longitude, photoMeta);
+        photo = await processPhoto(photoKey, reportId, latitude, longitude, photoMeta, staffRoute);
       } catch (e) {
         if (e instanceof Error && e.name === 'NoSuchKey') return error('La foto no se encontró: súbela otra vez antes de enviar', 400);
         if ((e as { status?: number }).status === 400) return error((e as Error).message, 400);
@@ -133,8 +150,13 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     const item: Record<string, unknown> = { reportId, createdAt: now, updatedAt: now, description: description.trim(), latitude, longitude, status: 'new', ...zone };
     // Con sesión (ruta POST /api/reports, JWT) el reporte guarda el id de la cuenta solo para poder
     // quitarlo si la persona elimina su cuenta. Nunca se publica ni llega al panel de autoridades.
-    const author = getCaller(event);
-    if (author) item.authorId = author.sub;
+    if (staffRoute && caller) {
+      Object.assign(item, {
+        type: staffType, urgency: staffUrgency, status: 'classified', classifiedBy: 'manual', source: 'autoridad',
+        manualFields: ['type', 'urgency', 'description'], createdBy: caller.username,
+        history: [{ at: now, by: caller.username, action: 'create', changes: {} }],
+      });
+    } else if (caller) item.authorId = caller.sub;
     if (origin) Object.assign(item, origin);
     if (photo?.photoKey) item.photoKey = photo.photoKey;
     if (photo?.publicPhotoKey) item.publicPhotoKey = photo.publicPhotoKey;
@@ -143,12 +165,12 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: item }));
 
     const classifyFunctionName = process.env.CLASSIFY_FUNCTION_NAME;
-    if (classifyFunctionName) {
+    if (classifyFunctionName && !staffRoute) {
       await lambdaClient.send(new InvokeCommand({ FunctionName: classifyFunctionName, InvocationType: 'Event', Payload: Buffer.from(JSON.stringify({ reportId, createdAt: now })) }));
     }
 
     return ok({
-      reportId, status: 'new', createdAt: now,
+      reportId, status: item.status, createdAt: now,
       zone: zone.zoneDistrito ? { distrito: zone.zoneDistrito, provincia: zone.zoneProvincia, departamento: zone.zoneDepartamento } : null,
       photo: photo ? { status: photo.check.status, reasons: photo.check.reasons, takenAt: photo.check.takenAt, message: PHOTO_MESSAGES[photo.check.status] } : null,
     }, 201);

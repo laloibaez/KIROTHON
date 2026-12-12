@@ -3,7 +3,7 @@
  * No hay enlace desde la app ciudadana. noindex. Login Cognito; sin modo demo.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route, AlertTriangle, Wifi, WifiOff, MapPin } from 'lucide-react';
+import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route, AlertTriangle, Wifi, WifiOff, MapPin, Pencil, History as HistoryIcon, FilePlus2, Ban } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -28,6 +28,7 @@ import { reportConfidence, evaluationLabel } from '../lib/confidence';
 import { SAMPLE_HELP_POINTS, HelpPoint } from '../lib/sampleData';
 import { navigate, usePath } from '../router';
 import { useReportsFeed, AReport, FeedStatus } from './useReportsFeed';
+import { CreateReportModal, EditForm, HistoryList, PhotoThumb } from './ReportTools';
 import { AuthorityReport, ReportStatus, ReportType, TYPE_LABELS, REPORT_STATUS_LABELS, PHOTO_STATUS_LABELS, PublicReport } from '../types';
 
 
@@ -146,7 +147,8 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
   const [selId, setSelId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: () => void; label?: string } | null>(null);
   const [err, setErr] = useState('');
-  const [filter, setFilter] = useState<'open' | 'all' | ReportStatus>('open');
+  const [filter, setFilter] = useState<'open' | 'all' | ReportStatus>('all');
+  const [creating, setCreating] = useState(false);
   const [order, setOrder] = useState<'recent' | 'urgency'>('recent');
   const [zone, setZone] = useState('');
   const current = useMemo(() => items.filter(r => isCurrentYear(r.createdAt) && inZone(r.zoneUbigeo, zone)), [items, zone]);
@@ -167,6 +169,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
     { id: 'open', label: 'Por atender', count: count(r => r.status === 'new' || r.status === 'classified') },
     { id: 'attended', label: 'Atendidos', count: count(r => r.status === 'attended') },
     { id: 'resolved', label: 'Resueltos', count: count(r => r.status === 'resolved') },
+    { id: 'discarded', label: 'Descartados', count: count(r => r.status === 'discarded') },
     { id: 'all', label: 'Todos', count: all.length },
   ];
   const asPublic: PublicReport[] = sorted.map(r => ({ type: r.type ?? null, urgency: r.urgency ?? null, status: r.status, createdAt: r.createdAt, lat: r.latitude, lng: r.longitude }));
@@ -192,10 +195,25 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
       : { msg: 'Marcado como atendido' });
   };
 
+  const onCreated = (r: AReport) => {
+    setItems(prev => [r, ...prev.filter(x => x.reportId !== r.reportId)]);
+    setCreating(false); setFilter('all'); setSelId(r.reportId);
+    setToast({ msg: 'Reporte creado' });
+  };
+  const onEdited = (r: AReport) => {
+    setItems(prev => prev.map(x => (x.reportId === r.reportId ? { ...x, ...r, photoUrl: x.photoUrl } : x)));
+    setToast({ msg: r.status === 'discarded' ? 'Reporte descartado (no se borró)' : 'Cambios guardados' });
+  };
+
   return (
     <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-text-soft">Todos los reportes ciudadanos y los creados por el personal, en lista y mapa.</p>
+        <Button onClick={() => setCreating(true)}><FilePlus2 size={16} aria-hidden="true" />Crear reporte</Button>
+      </div>
+      {creating && <CreateReportModal token={token} onClose={() => setCreating(false)} onCreated={onCreated} onLogout={onLogout} />}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 stagger">
-        <StatCard tone="high" icon={<Siren size={22} />} value={count(r => (r.urgency ?? 0) >= 4 && r.status !== 'resolved')} title="Urgentes abiertos" onClick={() => setFilter('open')} />
+        <StatCard tone="high" icon={<Siren size={22} />} value={count(r => (r.urgency ?? 0) >= 4 && r.status !== 'resolved' && r.status !== 'discarded')} title="Urgentes abiertos" onClick={() => setFilter('open')} />
         <StatCard tone="amber" icon={<Inbox size={22} />} value={count(r => r.status === 'new' || r.status === 'classified')} title="Por atender" onClick={() => setFilter('open')} selected={filter === 'open'} />
         <StatCard tone="primary" icon={<Eye size={22} />} value={count(r => r.status === 'attended')} title="Atendidos" onClick={() => setFilter('attended')} selected={filter === 'attended'} />
         <StatCard tone="verified" icon={<BadgeCheck size={22} />} value={count(r => r.status === 'resolved')} title="Resueltos" onClick={() => setFilter('resolved')} selected={filter === 'resolved'} />
@@ -244,7 +262,7 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
             </li>
           ))}
         </ul>
-        {sel && <Detail r={sel} onChange={change} />}
+        {sel && <Detail key={sel.reportId} r={sel} onChange={change} token={token} onEdited={onEdited} onLogout={onLogout} />}
         {err && <p role="alert" className="text-sm text-high-fg">{err}</p>}
       </div>
       {toast && <Toast message={toast.msg} actionLabel={toast.undo ? (toast.label ?? 'Deshacer') : undefined} onAction={toast.undo} onDismiss={() => setToast(null)} />}
@@ -260,7 +278,9 @@ const REASON: Record<string, string> = {
   formato_no_soportado: 'Formato sin revisión automática', metadatos_declarados: 'Metadatos declarados por el navegador',
 };
 
-function Detail({ r, onChange }: { r: AReport; onChange: (r: AReport, s: 'attended' | 'resolved') => void }) {
+function Detail({ r, onChange, token, onEdited, onLogout }: { r: AReport; onChange: (r: AReport, s: 'attended' | 'resolved') => void; token: string; onEdited: (r: AReport) => void; onLogout: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const conf = reportConfidence(r);
   const origin: [number, number] | null = typeof r.reporterLatitude === 'number' && typeof r.reporterLongitude === 'number' ? [r.reporterLatitude, r.reporterLongitude] : null;
   const dist = origin ? distanceMeters(origin[0], origin[1], r.latitude, r.longitude) : null;
@@ -268,7 +288,11 @@ function Detail({ r, onChange }: { r: AReport; onChange: (r: AReport, s: 'attend
     <Card as="section" className="animate-fade-up" key={r.reportId} accent={reportPriority({ urgency: r.urgency ?? null })}>
       <div className="flex items-start justify-between gap-2 mb-2">
         <h2 className="text-base font-semibold text-text">{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'}</h2>
-        <Badge variant="neutral">{REPORT_STATUS_LABELS[r.status]}</Badge>
+        <div className="flex flex-wrap items-center gap-1.5 justify-end">
+          {r.source === 'autoridad' && <Badge variant="primary">Creado por el personal</Badge>}
+          {r.editedBy && <Badge variant="amber">Editado a mano</Badge>}
+          <Badge variant={r.status === 'discarded' ? 'high' : 'neutral'}>{r.status === 'discarded' ? <><Ban size={12} aria-hidden="true" />Descartado</> : REPORT_STATUS_LABELS[r.status]}</Badge>
+        </div>
       </div>
       <p className="text-sm text-text mb-2">{r.description}</p>
       <p className="text-xs text-text-soft">{formatDateTime(r.createdAt)} · Incidente (B): {r.latitude.toFixed(5)}, {r.longitude.toFixed(5)}</p>
@@ -292,13 +316,24 @@ function Detail({ r, onChange }: { r: AReport; onChange: (r: AReport, s: 'attend
           {r.photoCheck.reasons.length > 0 && <ul className="list-disc ml-5 text-text-soft">{r.photoCheck.reasons.map(x => <li key={x}>{REASON[x] ?? x}</li>)}</ul>}
         </div>
       )}
-      {r.photoUrl && <img src={r.photoUrl} alt="Foto del reporte (copia sin metadatos)" className="mt-2 w-full h-40 object-cover rounded-card" />}
-      {r.status !== 'resolved' ? (
+      {r.photoUrl
+        ? <PhotoThumb src={r.photoUrl} alt="Foto del reporte (copia sin metadatos)" className="mt-2" />
+        : r.hasPhoto ? <p className="text-xs text-text-soft mt-2">Cargando la foto…</p> : null}
+      {editing ? (
+        <EditForm r={r} token={token} onLogout={onLogout} onCancel={() => setEditing(false)} onSaved={u => { setEditing(false); onEdited(u); }} />
+      ) : (<>
+      <div className="flex flex-wrap gap-2 mt-3">
+        <Button variant="secondary" size="sm" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" />Editar</Button>
+        <Button variant="ghost" size="sm" onClick={() => setShowHistory(v => !v)} aria-expanded={showHistory}><HistoryIcon size={14} aria-hidden="true" />Historial ({r.history?.length ?? 0})</Button>
+      </div>
+      {showHistory && <div className="mt-2"><HistoryList r={r} /></div>}
+      {r.status === 'discarded' ? <p className="text-xs mt-3 text-text-soft">Descartado como falso. No se borró: puedes reabrirlo con «Editar».</p> : r.status !== 'resolved' ? (
         <div className="flex gap-2 mt-3">
           {r.status !== 'attended' && <Button variant="secondary" fullWidth onClick={() => onChange(r, 'attended')}><CircleCheck size={16} aria-hidden="true" />Atendido</Button>}
           <Button fullWidth onClick={() => onChange(r, 'resolved')}><CircleCheck size={16} aria-hidden="true" />Resuelto</Button>
         </div>
-      ) : <p className="text-xs mt-3 text-text-soft">Resuelto. Se puede deshacer desde el aviso justo después de marcarlo.</p>}
+      ) : <p className="text-xs mt-3 text-text-soft">Resuelto. Para cambiarlo, usa «Editar».</p>}
+      </>)}
     </Card>
   );
 }

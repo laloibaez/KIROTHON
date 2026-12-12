@@ -304,6 +304,13 @@ Las pruebas de Jest no necesitan AWS: DynamoDB y S3 se simulan con tablas en mem
 
 <img src="./readme-assets/divider.svg" width="100%" alt="">
 
+## 🗺️ Créditos de datos
+
+- **Zonas (departamento → provincia → distrito):** «Peru - Subnational Administrative Boundaries» (COD-AB), publicado por [OCHA en HDX](https://data.humdata.org/dataset/cod-ab-per) con datos del **Instituto Geográfico Nacional (IGN)**. Licencia [CC BY-IGO](http://creativecommons.org/licenses/by/3.0/igo/legalcode). Trama simplifica los polígonos (tolerancia de unos 165 m) y corrige tildes de algunos nombres. El resultado está en `infra/lambda/zones/` y se regenera con `infra/scripts/buildZones.ts`. La zona de un reporte es una **estimación por coordenadas** y puede errar cerca del límite entre dos distritos.
+- **Mapa base:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), con [Leaflet](https://leafletjs.com).
+
+<img src="./readme-assets/divider.svg" width="100%" alt="">
+
 ## 👥 15. Equipo y licencia
 
 - **Equipo:** por completar.

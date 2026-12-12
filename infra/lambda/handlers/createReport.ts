@@ -17,6 +17,7 @@ import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } fro
 import { createHash, randomUUID } from 'crypto';
 import { ddb, TABLE_NAME } from '../utils/dynamo';
 import { ok, error } from '../utils/response';
+import { zoneAttributes } from '../zones/zones';
 import { evaluatePhoto, readFileMeta, sanitizeDeclared, stripMetadata, imageKind, PHOTO_MESSAGES, PhotoCheck } from '../utils/photoCheck';
 
 const region = process.env.REGION || 'us-east-2';
@@ -127,7 +128,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     }
 
     // Solo atributos con valor: urgency/type/summary los pone classifyReport.
-    const item: Record<string, unknown> = { reportId, createdAt: now, updatedAt: now, description: description.trim(), latitude, longitude, status: 'new' };
+    const item: Record<string, unknown> = { reportId, createdAt: now, updatedAt: now, description: description.trim(), latitude, longitude, status: 'new', ...zoneAttributes(latitude, longitude) };
     if (origin) Object.assign(item, origin);
     if (photo?.photoKey) item.photoKey = photo.photoKey;
     if (photo?.publicPhotoKey) item.publicPhotoKey = photo.publicPhotoKey;
@@ -149,3 +150,4 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     return error('Error interno del servidor', 500);
   }
 };
+

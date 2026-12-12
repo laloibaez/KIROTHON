@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Camera, Image as ImageIcon, MapPin, Waves, TriangleAlert, Mountain, Construction, Send, Check, Loader, Clock, WifiOff, Map as MapIcon, Navigation, CircleAlert } from 'lucide-react';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import { ArrowLeft, Camera, Image as ImageIcon, MapPin, Waves, TriangleAlert, Mountain, Construction, Send, Check, Loader, Clock, WifiOff, Map as MapIcon, Navigation, CircleAlert, LocateFixed, Flag } from 'lucide-react';
+import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import imageCompression from 'browser-image-compression';
 import { Button } from '../components/Button';
@@ -10,6 +10,7 @@ import { LAMBAYEQUE } from '../components/MapView';
 import { submitOrQueue, SubmitOutcome } from '../lib/submitReport';
 import { readPhotoMeta, DeclaredPhotoMeta } from '../lib/photoMeta';
 import { PHOTO_STATUS_LABELS } from '../types';
+import { distanceMeters } from '../lib/priority';
 
 type Step = 1 | 2 | 3 | 4;
 type Kind = 'flood' | 'blocked' | 'huaico' | 'bridge';
@@ -20,7 +21,18 @@ const KINDS: { id: Kind; label: string; Icon: typeof Waves }[] = [
   { id: 'bridge', label: 'Puente dañado', Icon: Construction },
 ];
 
-const pinIcon = L.divIcon({ className: '', html: '<div class="trama-marker high" role="img" aria-label="Ubicación del reporte">!</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+/** Punto de origen: se redondea en el dispositivo a 3 decimales (~110 m); el GPS exacto nunca sale del teléfono. */
+const approx = (v: number) => Math.round(v * 1000) / 1000;
+const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+
+const originIcon = L.divIcon({ className: '', html: '<div class="trama-marker neutral" role="img" aria-label="Desde donde reportas">A</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+const pinIcon = L.divIcon({ className: '', html: '<div class="trama-marker high" role="img" aria-label="Lugar del incidente">B</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+
+function Recenter({ to }: { to: [number, number] }) {
+  const map = useMap();
+  useEffect(() => { map.setView(to, map.getZoom()); }, [to, map]);
+  return null;
+}
 
 function ClickToMove({ onMove }: { onMove: (p: [number, number]) => void }) {
   useMapEvents({ click: e => onMove([e.latlng.lat, e.latlng.lng]) });
@@ -35,6 +47,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
   const [preview, setPreview] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [gps, setGps] = useState<{ acc: number } | null>(null);
+  const [origin, setOrigin] = useState<[number, number] | null>(null);
   const [gpsState, setGpsState] = useState<'wait' | 'ok' | 'denied'>('wait');
   const [pin, setPin] = useState<[number, number]>(LAMBAYEQUE);
   const [kind, setKind] = useState<Kind>('flood');
@@ -47,7 +60,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
   useEffect(() => {
     if (!navigator.geolocation) { setGpsState('denied'); return; }
     navigator.geolocation.getCurrentPosition(
-      p => { setGps({ acc: Math.round(p.coords.accuracy) }); setPin([p.coords.latitude, p.coords.longitude]); setGpsState('ok'); },
+      p => { setGps({ acc: Math.round(p.coords.accuracy) }); setOrigin([approx(p.coords.latitude), approx(p.coords.longitude)]); setPin([p.coords.latitude, p.coords.longitude]); setGpsState('ok'); },
       () => setGpsState('denied'),
       { timeout: 8000, enableHighAccuracy: true },
     );
@@ -76,7 +89,10 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
     setStep(3);
     const label = KINDS.find(k => k.id === kind)!.label;
     const description = `[${label}]${danger ? ' [Hay personas en peligro]' : ''} ${text.trim()}`.trim();
-    const r = await submitOrQueue({ description, latitude: pin[0], longitude: pin[1], photo: photo ?? undefined, photoName, photoMeta: photoMeta ?? undefined });
+    const r = await submitOrQueue({
+      description, latitude: pin[0], longitude: pin[1], photo: photo ?? undefined, photoName, photoMeta: photoMeta ?? undefined,
+      ...(origin ? { reporterLatitude: origin[0], reporterLongitude: origin[1], reporterAccuracy: gps?.acc } : {}),
+    });
     if (r.kind === 'queued') onQueued();
     setOutcome(r);
     setStep(r.kind === 'error' ? 2 : 4);
@@ -144,17 +160,64 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
             })}
           </div>
         </fieldset>
-        <div>
-          <p className="text-sm font-semibold mb-1">Ubicación del reporte</p>
-          <p className="text-xs mb-2 text-text-soft">{gps ? `Precisión ±${gps.acc} m. ` : ''}Arrastra el pin o toca el mapa para ajustar.</p>
+        <section aria-labelledby="loc-incidente" className="rounded-card border border-border bg-card p-3 grid gap-2 animate-fade-in">
+          <div className="flex items-start gap-2">
+            <span className="mt-0.5 w-6 h-6 shrink-0 rounded-full bg-high text-on-high text-xs font-bold flex items-center justify-center" aria-hidden="true">B</span>
+            <div className="min-w-0 flex-1">
+              <h3 id="loc-incidente" className="text-sm font-semibold text-text">Lugar del incidente</h3>
+              <p className="text-xs text-text-soft">Es lo que verán los demás. Arrastra el pin o toca el mapa para corregirlo.</p>
+            </div>
+            {origin && (
+              <button type="button" onClick={() => setPin([origin[0], origin[1]])} className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary min-h-touch">
+                <LocateFixed size={14} aria-hidden="true" />Donde estoy
+              </button>
+            )}
+          </div>
           <div className="rounded-card overflow-hidden border border-border h-44">
             <MapContainer center={pin} zoom={16} zoomControl={false} style={{ height: '100%', width: '100%' }}>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
+              <Recenter to={pin} />
               <ClickToMove onMove={setPin} />
               <Marker position={pin} icon={pinIcon} draggable eventHandlers={{ dragend: e => { const l = (e.target as L.Marker).getLatLng(); setPin([l.lat, l.lng]); } }} />
+              {origin && <Marker position={origin} icon={originIcon} interactive={false} />}
             </MapContainer>
           </div>
-        </div>
+        </section>
+
+        <section aria-labelledby="loc-origen" className="rounded-card border border-border bg-card p-3 grid gap-2 animate-fade-in">
+          <div className="flex items-start gap-2">
+            <span className="mt-0.5 w-6 h-6 shrink-0 rounded-full bg-neutral text-on-neutral text-xs font-bold flex items-center justify-center" aria-hidden="true">A</span>
+            <div className="min-w-0 flex-1">
+              <h3 id="loc-origen" className="text-sm font-semibold text-text">Desde dónde reportas</h3>
+              {origin ? (
+                <p className="text-xs text-text-soft">Punto aproximado (~110 m), solo para las autoridades. No se muestra en el mapa público.</p>
+              ) : (
+                <p className="text-xs text-text-soft">{gpsState === 'wait' ? 'Obteniendo tu ubicación…' : 'No se pudo obtener tu ubicación. El reporte se enviará solo con el lugar del incidente.'}</p>
+              )}
+            </div>
+          </div>
+          {origin && (
+            <>
+              <div className="rounded-card overflow-hidden border border-border h-24" aria-hidden="true">
+                <MapContainer center={origin} zoom={15} zoomControl={false} dragging={false} scrollWheelZoom={false} doubleClickZoom={false} touchZoom={false} keyboard={false} style={{ height: '100%', width: '100%' }}>
+                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="" />
+                  <Circle center={origin} radius={110} pathOptions={{ color: '#6B7280', fillOpacity: 0.15, dashArray: '4 4' }} />
+                  <Marker position={origin} icon={originIcon} interactive={false} />
+                </MapContainer>
+              </div>
+              {(() => {
+                const d = distanceMeters(origin[0], origin[1], pin[0], pin[1]);
+                return (
+                  <p className="flex items-center gap-2 text-xs text-text" role="status">
+                    <Flag size={14} className="text-text-soft shrink-0" aria-hidden="true" />
+                    {d < 150 ? 'El incidente está en tu ubicación.' : `El incidente está a ${fmtDist(d)} de donde reportas.`}
+                    {d > 3000 && <span className="text-amber-fg">¿Seguro que el pin B es correcto?</span>}
+                  </p>
+                );
+              })()}
+            </>
+          )}
+        </section>
         <label className="block">
           <span className="text-sm font-semibold">Descripción opcional</span>
           <textarea value={text} onChange={e => setText(e.target.value)} maxLength={400} rows={3} placeholder="Ej: el agua cubre la mitad de la vía"

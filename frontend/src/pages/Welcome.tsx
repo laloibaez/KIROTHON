@@ -29,8 +29,7 @@ export default function Welcome({ incidents, onMap, onReport }: Props) {
         <div className="relative max-w-6xl mx-auto w-full px-5 pt-6 pb-12 lg:pb-16 grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center">
           <div className="animate-fade-up">
             <p className="inline-flex items-center gap-2 rounded-full border border-on-hero px-3 py-1 text-xs font-semibold mb-5">
-              <MapPin size={14} aria-hidden="true" />Lambayeque, Perú · piloto
-              <span className="rounded-full bg-on-hero text-hero-from px-2 py-0.5 text-xs">Demo</span>
+              <MapPin size={14} aria-hidden="true" />Lambayeque, Perú
             </p>
             <h1 className="text-4xl lg:text-6xl font-bold leading-[1.05] mb-4">Tu comunidad,<br />mejor informada.</h1>
             <p className="text-base lg:text-lg leading-relaxed max-w-xl mb-2">Emergencias e inundaciones en un solo mapa, con la fuente y la fecha de cada dato.</p>
@@ -68,7 +67,7 @@ export default function Welcome({ incidents, onMap, onReport }: Props) {
             </li>
           ))}
         </ul>
-        <p className="text-xs text-text-soft mt-8">Piloto en Lambayeque · Hackathon Kirothon · AWS User Group Chiclayo</p>
+        <p className="text-xs text-text-soft mt-8">Lambayeque, Perú · Hackathon Kirothon · AWS User Group Chiclayo</p>
       </main>
     </div>
   );

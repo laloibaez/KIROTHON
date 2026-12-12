@@ -92,6 +92,10 @@ export interface AuthorityReport {
   urgency?: number | null;
   summary?: string | null;
   classifiedBy?: 'ai' | 'rules';
+  /** Punto aproximado (~110 m) desde donde la persona envió el reporte. Solo lo ve la autoridad. */
+  reporterLatitude?: number | null;
+  reporterLongitude?: number | null;
+  reporterAccuracy?: number | null;
 }
 
 export const TYPE_LABELS: Record<ReportType, string> = {

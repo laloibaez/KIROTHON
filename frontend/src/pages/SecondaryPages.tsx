@@ -1,5 +1,5 @@
 import { useEffect, useState, ReactNode } from 'react';
-import { Bell, Phone, WifiOff, RefreshCw, Navigation, Home, HeartPulse, ChevronRight, X, Trash2, LifeBuoy, User, CloudOff, FilePlus2, ListChecks, ShieldCheck, LogIn } from 'lucide-react';
+import { Bell, Megaphone, TriangleAlert, Users, Phone, WifiOff, RefreshCw, Navigation, Home, HeartPulse, ChevronRight, X, Trash2, LifeBuoy, User, CloudOff, FilePlus2, ListChecks, ShieldCheck, LogIn } from 'lucide-react';
 import L from 'leaflet';
 import { Marker } from 'react-leaflet';
 import { Card } from '../components/Card';
@@ -8,7 +8,11 @@ import { Button } from '../components/Button';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { MapView } from '../components/MapView';
-import { IncidentSummary, CATEGORY_LABELS } from '../types';
+import { IncidentSummary, PublicReport, CATEGORY_LABELS } from '../types';
+import { StatCard } from '../components/StatCard';
+import { FilterChips, Chip } from '../components/FilterChips';
+import { ReportRow } from '../components/ReportRow';
+import { WeatherPanel } from '../components/WeatherPanel';
 import { incidentPriority, timeAgo, formatDateTime } from '../lib/priority';
 import { HelpPoint, SAMPLE_HELP_POINTS } from '../lib/sampleData';
 import { PendingReport, listPending, removePending } from '../lib/offlineQueue';
@@ -32,44 +36,65 @@ function readZone(): number {
   try { return Number(localStorage.getItem('trama-zone-m')) || 3000; } catch { return 3000; }
 }
 
-/** Alertas: separa avisos preventivos de eventos ocurridos. */
-export function AlertsPage({ incidents, onOpen }: { incidents: IncidentSummary[]; onOpen: (i: IncidentSummary) => void }) {
+/** Alertas: clima, avisos preventivos, eventos ocurridos y reportes vecinales. */
+type AlertFilter = 'all' | 'avisos' | 'eventos' | 'vecinos';
+
+export function AlertsPage({ incidents, reports, onOpen }: { incidents: IncidentSummary[]; reports: PublicReport[]; onOpen: (i: IncidentSummary) => void }) {
   const [radius, setRadius] = useState(readZone);
+  const [filter, setFilter] = useState<AlertFilter>('all');
   const save = (m: number) => { setRadius(m); try { localStorage.setItem('trama-zone-m', String(m)); } catch { /* storage bloqueado */ } };
   const byDate = [...incidents].sort((a, b) => String(b.eventDate ?? '').localeCompare(String(a.eventDate ?? '')));
   const avisos = byDate.filter(i => i.category === 'aviso');
   const eventos = byDate.filter(i => i.category !== 'aviso');
+  const vecinos = reports.filter(r => r.status !== 'resolved');
   const Row = ({ i }: { i: IncidentSummary }) => (
     <Card onClick={() => onOpen(i)} accent={i.category === 'aviso' ? 'amber' : i.category === 'emergencia' ? 'high' : 'neutral'}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+      <div className="flex items-start gap-3">
+        <IconChip size="sm" tone={i.category === 'aviso' ? 'amber' : i.category === 'emergencia' ? 'high' : 'neutral'}>{i.category === 'aviso' ? <Megaphone size={16} /> : <TriangleAlert size={16} />}</IconChip>
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-text">{i.title}</p>
           <p className="text-xs truncate text-text-soft">{i.locationLabel ?? i.district}</p>
           <p className="text-xs mt-1 text-text-soft">{timeAgo(i.eventDate)}</p>
         </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
-          <PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} />
-          {i.isDemo && <Badge variant="demo">Incluye ejemplos</Badge>}
-        </div>
+        <PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} />
       </div>
     </Card>
   );
+  const chips: Chip<AlertFilter>[] = [
+    { id: 'all', label: 'Todo' }, { id: 'avisos', label: 'Avisos', count: avisos.length },
+    { id: 'eventos', label: 'Eventos', count: eventos.length }, { id: 'vecinos', label: 'Vecinos', count: vecinos.length },
+  ];
   return (
     <Page title="Tus alertas" sub="Novedades de las zonas que sigues" icon={<Bell size={26} />}>
+      <div className="grid grid-cols-3 gap-2">
+        <StatCard tone="amber" icon={<Megaphone size={20} />} value={avisos.length} title="Avisos" />
+        <StatCard tone="high" icon={<TriangleAlert size={20} />} value={eventos.filter(e => e.category === 'emergencia').length} title="Emergencias" />
+        <StatCard tone="primary" icon={<Users size={20} />} value={vecinos.length} title="Vecinos" />
+      </div>
+      <WeatherPanel compact />
       <Card>
         <div className="flex items-center gap-2 mb-2"><Bell size={16} className="text-primary" aria-hidden="true" /><span className="text-sm font-semibold text-text">Zona de interés: {radius >= 1000 ? `${radius / 1000} km` : `${radius} m`}</span></div>
         <div className="flex gap-2" role="radiogroup" aria-label="Radio de la zona">
           {[1000, 3000, 10000].map(m => (
             <button key={m} role="radio" aria-checked={radius === m} onClick={() => save(m)}
-              className={`px-4 min-h-touch rounded-full text-xs font-medium border ${radius === m ? 'bg-primary text-primary-fg border-primary' : 'bg-card text-text border-border'}`}>{m / 1000} km</button>
+              className={`px-4 min-h-touch rounded-full text-xs font-medium border transition-all duration-fast ${radius === m ? 'bg-primary text-primary-fg border-primary shadow-glow' : 'bg-card text-text border-border hover:border-primary'}`}>{m / 1000} km</button>
           ))}
         </div>
         <p className="text-xs mt-2 text-text-soft">Las notificaciones push todavía no están disponibles. Verás las novedades al abrir Trama.</p>
       </Card>
-      <h2 className="text-sm font-semibold text-text mt-2">Avisos preventivos</h2>
-      {avisos.length === 0 ? <EmptyState icon={<Bell size={26} />} title="Sin avisos preventivos" text="No hay avisos vigentes en el piloto." /> : avisos.map(i => <Row key={i.incidentId} i={i} />)}
-      <h2 className="text-sm font-semibold text-text mt-2">Eventos registrados</h2>
-      {eventos.length === 0 ? <EmptyState icon={<Bell size={26} />} title="Sin eventos registrados" /> : eventos.map(i => <Row key={i.incidentId} i={i} />)}
+      <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar alertas" />
+      {(filter === 'all' || filter === 'avisos') && (<>
+        <h2 className="text-sm font-semibold text-text mt-2">Avisos preventivos</h2>
+        {avisos.length === 0 ? <EmptyState icon={<Bell size={26} />} title="Sin avisos preventivos" text="No hay avisos vigentes." /> : avisos.map(i => <Row key={i.incidentId} i={i} />)}
+      </>)}
+      {(filter === 'all' || filter === 'eventos') && (<>
+        <h2 className="text-sm font-semibold text-text mt-2">Eventos registrados</h2>
+        {eventos.length === 0 ? <EmptyState icon={<Bell size={26} />} title="Sin eventos registrados" /> : eventos.map(i => <Row key={i.incidentId} i={i} />)}
+      </>)}
+      {(filter === 'all' || filter === 'vecinos') && (<>
+        <h2 className="text-sm font-semibold text-text mt-2">Reportes vecinales</h2>
+        {vecinos.length === 0 ? <EmptyState icon={<Users size={26} />} title="Sin reportes vecinales" text="Aparecen aquí con ubicación aproximada y sin corroborar." /> : vecinos.map((r, n) => <ReportRow key={n} r={r} />)}
+      </>)}
     </Page>
   );
 }

@@ -3,7 +3,7 @@
  * No hay enlace desde la app ciudadana. noindex. Login Cognito; sin modo demo.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera } from 'lucide-react';
+import { ArrowLeft, LogIn, LogOut, CircleCheck, RefreshCw, Plus, Trash2, Camera, Siren, Inbox, Eye, BadgeCheck, Route } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -14,10 +14,14 @@ import { TopBar } from '../components/TopBar';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { EnvErrorScreen } from '../components/EnvErrorScreen';
 import { MapView } from '../components/MapView';
+import { TwoPointMap } from '../components/TwoPointMap';
+import { StatCard } from '../components/StatCard';
+import { FilterChips, Chip } from '../components/FilterChips';
+import { isCurrentYear } from '../lib/season';
 import { missingAuthorityEnv } from '../config';
 import { signIn, readToken, saveToken } from '../lib/auth';
 import { request, ApiError, errorText } from '../lib/api';
-import { reportPriority, timeAgo, formatDateTime } from '../lib/priority';
+import { reportPriority, timeAgo, formatDateTime, distanceMeters } from '../lib/priority';
 import { reportConfidence, evaluationLabel } from '../lib/confidence';
 import { SAMPLE_HELP_POINTS, HelpPoint } from '../lib/sampleData';
 import { navigate, usePath } from '../router';
@@ -58,10 +62,10 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
   };
   const field = 'w-full rounded-card border border-border bg-card text-text px-3 min-h-touch text-sm';
   return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center px-4 bg-bg">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center px-4 bg-gradient-hero hero-weave">
       <div className="absolute top-3 right-3"><ThemeToggle compact /></div>
-      <Logo size="lg" className="mb-6" />
-      <Card padding="lg" className="w-full max-w-sm">
+      <Logo size="lg" tone="hero" className="mb-6 animate-fade-up" />
+      <Card padding="lg" className="w-full max-w-sm shadow-card-hover animate-fade-up">
         <h1 className="text-xl font-bold mb-1 text-text">Acceso de autoridades</h1>
         <p className="text-sm mb-4 text-text-soft">Solo personal autorizado.</p>
         <form onSubmit={submit} className="grid gap-3">
@@ -138,8 +142,18 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
   const [selId, setSelId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
   const [err, setErr] = useState('');
-  const sorted = useMemo(() => [...items].sort((a, b) => (b.urgency ?? 0) - (a.urgency ?? 0) || b.createdAt.localeCompare(a.createdAt)), [items]);
+  const [filter, setFilter] = useState<'open' | 'all' | ReportStatus>('open');
+  const current = useMemo(() => items.filter(r => isCurrentYear(r.createdAt)), [items]);
+  const all = useMemo(() => [...current].sort((a, b) => (b.urgency ?? 0) - (a.urgency ?? 0) || b.createdAt.localeCompare(a.createdAt)), [current]);
+  const sorted = useMemo(() => all.filter(r => filter === 'all' ? true : filter === 'open' ? r.status === 'new' || r.status === 'classified' : r.status === filter), [all, filter]);
   const sel = sorted.find(r => r.reportId === selId) ?? null;
+  const count = (f: (r: AReport) => boolean) => all.filter(f).length;
+  const chips: Chip<'open' | 'all' | ReportStatus>[] = [
+    { id: 'open', label: 'Por atender', count: count(r => r.status === 'new' || r.status === 'classified') },
+    { id: 'attended', label: 'Atendidos', count: count(r => r.status === 'attended') },
+    { id: 'resolved', label: 'Resueltos', count: count(r => r.status === 'resolved') },
+    { id: 'all', label: 'Todos', count: all.length },
+  ];
   const asPublic: PublicReport[] = sorted.map(r => ({ type: r.type ?? null, urgency: r.urgency ?? null, status: r.status, createdAt: r.createdAt, lat: r.latitude, lng: r.longitude }));
 
   const patch = async (r: AReport, status: 'attended' | 'resolved'): Promise<boolean> => {
@@ -164,13 +178,22 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
   };
 
   return (
+    <div className="grid gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 stagger">
+        <StatCard tone="high" icon={<Siren size={22} />} value={count(r => (r.urgency ?? 0) >= 4 && r.status !== 'resolved')} title="Urgentes abiertos" onClick={() => setFilter('open')} />
+        <StatCard tone="amber" icon={<Inbox size={22} />} value={count(r => r.status === 'new' || r.status === 'classified')} title="Por atender" onClick={() => setFilter('open')} selected={filter === 'open'} />
+        <StatCard tone="primary" icon={<Eye size={22} />} value={count(r => r.status === 'attended')} title="Atendidos" onClick={() => setFilter('attended')} selected={filter === 'attended'} />
+        <StatCard tone="verified" icon={<BadgeCheck size={22} />} value={count(r => r.status === 'resolved')} title="Resueltos" onClick={() => setFilter('resolved')} selected={filter === 'resolved'} />
+      </div>
+      <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar reportes por estado" />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)]">
       <Card padding="none" className="overflow-hidden h-[32rem]">
-        <MapView reports={asPublic} zoom={12} />
+        <MapView reports={asPublic} zoom={12}
+          flyTo={sel ? [sel.latitude, sel.longitude] : undefined} />
       </Card>
       <div className="grid gap-3 content-start min-w-0">
-        <ul className="grid gap-1 max-h-[18rem] overflow-y-auto min-w-0" aria-label="Reportes">
-          {sorted.length === 0 && <li className="text-sm text-text-soft p-3">No hay reportes.</li>}
+        <ul className="grid gap-1 max-h-[18rem] overflow-y-auto min-w-0 stagger" aria-label="Reportes" key={filter}>
+          {sorted.length === 0 && <li className="text-sm text-text-soft p-3">No hay reportes en este estado.</li>}
           {sorted.map(r => (
             <li key={r.reportId}>
               <Card onClick={() => setSelId(r.reportId)} selected={r.reportId === selId} padding="sm" className="shadow-none">
@@ -194,6 +217,7 @@ function Reports({ items, setItems, token, onLogout }: { items: AReport[]; setIt
       </div>
       {toast && <Toast message={toast.msg} actionLabel={toast.undo ? 'Deshacer' : undefined} onAction={toast.undo} onDismiss={() => setToast(null)} />}
     </div>
+    </div>
   );
 }
 
@@ -206,14 +230,25 @@ const REASON: Record<string, string> = {
 
 function Detail({ r, onChange }: { r: AReport; onChange: (r: AReport, s: 'attended' | 'resolved') => void }) {
   const conf = reportConfidence(r);
+  const origin: [number, number] | null = typeof r.reporterLatitude === 'number' && typeof r.reporterLongitude === 'number' ? [r.reporterLatitude, r.reporterLongitude] : null;
+  const dist = origin ? distanceMeters(origin[0], origin[1], r.latitude, r.longitude) : null;
   return (
-    <Card as="section">
+    <Card as="section" className="animate-fade-up" key={r.reportId} accent={reportPriority({ urgency: r.urgency ?? null })}>
       <div className="flex items-start justify-between gap-2 mb-2">
         <h2 className="text-base font-semibold text-text">{r.type ? TYPE_LABELS[r.type] : 'Sin clasificar'}</h2>
         <Badge variant="neutral">{REPORT_STATUS_LABELS[r.status]}</Badge>
       </div>
       <p className="text-sm text-text mb-2">{r.description}</p>
-      <p className="text-xs text-text-soft">{formatDateTime(r.createdAt)} · {r.latitude.toFixed(5)}, {r.longitude.toFixed(5)}</p>
+      <p className="text-xs text-text-soft">{formatDateTime(r.createdAt)} · Incidente (B): {r.latitude.toFixed(5)}, {r.longitude.toFixed(5)}</p>
+      {origin ? (
+        <div className="mt-2 grid gap-1">
+          <TwoPointMap incident={[r.latitude, r.longitude]} origin={origin} />
+          <p className="text-xs text-text flex items-start gap-1.5"><Route size={14} className="mt-0.5 shrink-0 text-text-soft" aria-hidden="true" />
+            Reportado desde A (aproximado, ~110 m{r.reporterAccuracy ? `, GPS ±${r.reporterAccuracy} m` : ''}) · a {dist! < 1000 ? `${Math.round(dist!)} m` : `${(dist! / 1000).toFixed(1)} km`} del incidente.
+            {dist! > 3000 && <span className="text-amber-fg font-semibold"> Distancia grande: confirma el lugar.</span>}
+          </p>
+        </div>
+      ) : <p className="text-xs text-text-soft mt-1">Sin punto de origen: la persona no compartió su ubicación al reportar.</p>}
       <p className="text-xs text-text-soft mt-1">{evaluationLabel(r.classifiedBy, Boolean(r.type))}{r.summary ? `: ${r.summary}` : ''}</p>
       <p className="text-xs text-text-soft mt-1">Confianza: {conf.total === null ? 'no disponible' : `${conf.total}/100`} ({conf.factors.map(f => `${f.label} ${f.points === null ? 'no disponible' : `${f.points}/${f.max}`}`).join(' · ')})</p>
       {r.photoCheck && (
@@ -243,6 +278,7 @@ function Bar({ label, n, max }: { label: string; n: number; max: number }) {
 }
 
 function Stats({ items }: { items: AReport[] }) {
+  items = items.filter(r => isCurrentYear(r.createdAt));
   const byType = (Object.keys(TYPE_LABELS) as ReportType[]).map(t => ({ label: TYPE_LABELS[t], n: items.filter(r => r.type === t).length }));
   const byStatus = (Object.keys(REPORT_STATUS_LABELS) as ReportStatus[]).map(s => ({ label: REPORT_STATUS_LABELS[s], n: items.filter(r => r.status === s).length }));
   const byPhoto = (Object.keys(PHOTO_STATUS_LABELS) as (keyof typeof PHOTO_STATUS_LABELS)[]).map(s => ({ label: PHOTO_STATUS_LABELS[s], n: items.filter(r => r.photoCheck?.status === s).length }));
@@ -258,7 +294,7 @@ function Stats({ items }: { items: AReport[] }) {
 }
 
 function History({ items }: { items: AReport[] }) {
-  const rows = [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rows = items.filter(r => isCurrentYear(r.createdAt)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <Card padding="none" className="overflow-x-auto">
       <table className="w-full text-sm text-text">

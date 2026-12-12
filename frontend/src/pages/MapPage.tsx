@@ -56,7 +56,6 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
           <Search size={16} className="text-text-soft" aria-hidden="true" />
           <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar distrito o lugar" aria-label="Buscar distrito o lugar"
             className="flex-1 bg-transparent text-sm outline-none min-h-touch text-text placeholder:text-text-soft" />
-          <Badge variant="demo">Piloto Lambayeque</Badge>
         </label>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pointer-events-auto" role="group" aria-label="Filtrar por tipo">
           {FILTERS.map(f => {
@@ -98,7 +97,6 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
             </div>
             <div className="flex flex-wrap gap-1 mb-2">
               <PriorityBadge priority={incidentPriority(selected)} label={CATEGORY_LABELS[selected.category]} />
-              {selected.isDemo && <Badge variant="demo">Incluye ejemplos</Badge>}
             </div>
             {selected.summary && <p className="text-xs mb-1 line-clamp-2 text-text-soft">{selected.summary}</p>}
             <button onClick={() => onOpen(selected)} className="flex items-center gap-1 text-sm font-semibold min-h-touch text-primary">

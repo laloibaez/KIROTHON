@@ -24,7 +24,6 @@ export function ShareModal({ title, url, isDemo, onClose }: Props) {
       </>}>
       <p className="text-sm font-medium text-text mb-1">{title}</p>
       <p className="text-xs text-text-soft mb-3">La ficha muestra la fuente, la fecha y el estado de la evidencia. No incluye datos personales.</p>
-      {isDemo && <Badge variant="demo" className="mb-3">Incluye datos de ejemplo</Badge>}
       <input readOnly value={url} aria-label="Enlace de la ficha" onFocus={e => e.currentTarget.select()}
         className="w-full rounded-card border border-border bg-bg text-text px-3 text-xs min-h-touch" />
       {copied === 'error' && <p className="text-xs text-high-fg mt-2" role="alert">No se pudo copiar. Selecciona el enlace y cópialo a mano.</p>}

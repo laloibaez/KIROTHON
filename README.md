@@ -2,7 +2,7 @@
 
 **Emergencias e inundaciones en un solo mapa, con su fuente a la vista.**
 
-![Estado](https://img.shields.io/badge/estado-demo-orange) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E) ![Pruebas](https://img.shields.io/badge/pruebas-86%20pasan-007D71) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F)
+![Estado](https://img.shields.io/badge/estado-listo%20para%20presentar-007D71) ![Región](https://img.shields.io/badge/AWS-us--east--2-232F3E) ![Pruebas](https://img.shields.io/badge/pruebas-118%20pasan-007D71) ![Licencia](https://img.shields.io/badge/licencia-MIT-12303F)
 
 Piloto en Lambayeque, Perú · Hackathon Kirothon · AWS User Group Chiclayo
 
@@ -19,7 +19,7 @@ Trama reúne en una ficha por incidente los registros oficiales y los aportes de
 - **Ciudadanos:** consultan el mapa y las fichas sin cuenta y envían reportes con foto y ubicación. La foto se revisa en el servidor.
 - **Autoridades:** entran a un panel aparte, en `/autoridades` y con Cognito, para ver el detalle completo de los reportes y marcarlos como atendidos o resueltos.
 
-## 3. Demo
+## 3. Sitio
 
 | Qué | Enlace |
 |---|---|
@@ -30,6 +30,14 @@ Trama reúne en una ficha por incidente los registros oficiales y los aportes de
 | API pública | `https://adu07ah5y1.execute-api.us-east-2.amazonaws.com/api/incidents` |
 
 Si ves una versión anterior, abre una ventana privada o usa Ctrl+F5. Ejemplos reales de respuesta en [`infra/examples/`](infra/examples/). Guion de 3 minutos en [`docs/guion-demo.md`](docs/guion-demo.md).
+
+### Novedades de esta versión
+
+- **Solo año en curso:** el cliente descarta registros de años anteriores y la ingesta cubre desde el 1 de septiembre del año actual (mínimo 90 días). `TRAMA_SINPAD_DAYS` la fija a mano.
+- **Clima:** panel con temperatura, 5 días y lectura de lluvia (Open-Meteo, pronóstico de modelo) con enlace al aviso oficial de SENAMHI. En Monitor y en Alertas.
+- **Reporte con dos puntos:** B = lugar del incidente (editable en el minimapa) y A = punto aproximado (~110 m) desde donde se envió. A se redondea en el dispositivo, solo lo ve la autoridad y nunca sale en la API pública.
+- **Más fuentes:** registro `FUENTES` en `infra/lambda/ingest/config.ts` y franja «Fuentes consultadas» en el Monitor.
+- **Rediseño:** Monitor, Alertas, reportes vecinales, Administración y panel de autoridades con tarjetas, filtros, contadores y transiciones.
 
 ## 4. Arquitectura
 
@@ -87,7 +95,7 @@ flowchart LR
 │   ├── lambda/handlers/        # Una Lambda por ruta o tarea
 │   ├── lambda/utils/           # Contrato público, upsert, revisión de fotos, SINPAD
 │   ├── scripts/                # loadSanaIncident, testSinpad, e2ePhotos, writeExamples, seed
-│   ├── test/                   # Jest (86 pruebas)
+│   ├── test/                   # Jest (118 pruebas)
 │   └── examples/               # Respuestas reales de la API
 ├── docs/guion-demo.md
 ├── deploy.ps1                  # Despliegue completo (con -SoloVerificar)

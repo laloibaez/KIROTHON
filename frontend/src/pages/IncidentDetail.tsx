@@ -80,7 +80,6 @@ export default function IncidentDetail({ id, onBack, backLabel }: Props) {
         <PriorityBadge priority={incidentPriority(data)} label={CATEGORY_LABELS[data.category]} />
         <Badge variant="neutral">{INCIDENT_STATUS_LABELS[data.status ?? ''] ?? data.status}</Badge>
         {data.backing && <Badge variant={data.backing === 'registro_oficial' ? 'verified' : 'neutral'}>{BACKING_LABELS[data.backing] ?? data.backing}</Badge>}
-        {data.isDemo && <Badge variant="demo">Incluye datos de ejemplo</Badge>}
       </div>
       <p className="text-xs mb-4 text-text-soft">
         Evento: {formatDateTime(data.eventDate)} · Publicado: {formatDateTime(data.publishedAt)} · Última consulta a la fuente: {formatDateTime(data.retrievedAt)}

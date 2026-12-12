@@ -17,6 +17,10 @@ export interface ReportDraft {
   description: string;
   latitude: number;
   longitude: number;
+  /** Punto A: desde dónde se crea el reporte (ya redondeado a ~110 m en el dispositivo). */
+  reporterLatitude?: number;
+  reporterLongitude?: number;
+  reporterAccuracy?: number;
   photo?: Blob;
   photoName?: string;
   photoMeta?: DeclaredPhotoMeta;
@@ -43,7 +47,12 @@ export async function sendReport(d: ReportDraft): Promise<SendResult> {
   return request<SendResult>('/reports', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ description: d.description, latitude: d.latitude, longitude: d.longitude, photoKey, photoMeta: d.photoMeta ?? null }),
+    body: JSON.stringify({
+      description: d.description, latitude: d.latitude, longitude: d.longitude, photoKey, photoMeta: d.photoMeta ?? null,
+      ...(d.reporterLatitude !== undefined && d.reporterLongitude !== undefined
+        ? { reporterLatitude: d.reporterLatitude, reporterLongitude: d.reporterLongitude, reporterAccuracy: d.reporterAccuracy ?? null }
+        : {}),
+    }),
   });
 }
 

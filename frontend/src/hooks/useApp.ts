@@ -3,6 +3,7 @@ import { request, errorText } from '../lib/api';
 import { IncidentDetail, IncidentSummary, PublicReport, RetiredNotice } from '../types';
 import { DATA_CHANGED_EVENT } from '../lib/writes';
 import type { SourceStatus } from '../components/SourceStatusBanner';
+import { isCurrentYear } from '../lib/season';
 
 export function useMediaQuery(query: string) {
   const subscribe = useCallback((cb: () => void) => {
@@ -37,7 +38,7 @@ export function useIncidents(pollMs = 60000) {
         token = r.nextToken;
         if (!token) break;
       }
-      set({ items: all, loading: false, error: null, updatedAt: new Date() });
+      set({ items: all.filter(i => isCurrentYear(i.eventDate ?? i.publishedAt)), loading: false, error: null, updatedAt: new Date() });
     } catch (e) {
       set(prev => ({ ...prev, loading: false, error: errorText(e), updatedAt: new Date() }));
     }
@@ -58,7 +59,7 @@ export function usePublicReports(pollMs = 60000) {
   const refresh = useCallback(async () => {
     try {
       const r: { items: PublicReport[] } = await request('/reports?limit=100');
-      set({ items: r.items, loading: false, error: null, updatedAt: new Date() });
+      set({ items: r.items.filter(x => isCurrentYear(x.createdAt)), loading: false, error: null, updatedAt: new Date() });
     } catch (e) {
       set(prev => ({ ...prev, loading: false, error: errorText(e), updatedAt: new Date() }));
     }

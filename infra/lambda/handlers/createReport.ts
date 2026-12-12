@@ -27,6 +27,19 @@ const HASH_TABLE = process.env.PHOTO_HASH_TABLE_NAME!;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_KEY_RE = /^photos\/[0-9a-f-]{36}\.(jpe?g|png|webp|heic|gif)$/i;
 
+const approx3 = (v: number) => Math.round(v * 1000) / 1000;
+
+/** null = no se envió; 'invalid' = envío incompleto o fuera de rango; si no, atributos listos para guardar. */
+export function parseReporterOrigin(lat: unknown, lng: unknown, acc: unknown):
+  | null | 'invalid' | { reporterLatitude: number; reporterLongitude: number; reporterAccuracy?: number } {
+  if (lat === undefined && lng === undefined) return null;
+  if (lat === null && lng === null) return null;
+  if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return 'invalid';
+  const out: { reporterLatitude: number; reporterLongitude: number; reporterAccuracy?: number } = { reporterLatitude: approx3(lat), reporterLongitude: approx3(lng) };
+  if (typeof acc === 'number' && Number.isFinite(acc) && acc >= 0 && acc <= 100000) out.reporterAccuracy = Math.round(acc);
+  return out;
+}
+
 const isConditionalFail = (e: unknown) => e instanceof Error && e.name === 'ConditionalCheckFailedException';
 
 /** true si el hash ya estaba registrado (foto repetida). */
@@ -79,8 +92,9 @@ async function processPhoto(photoKey: string, reportId: string, lat: number, lng
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   let body: Record<string, unknown>;
   try { body = JSON.parse(event.body || '{}'); } catch { return error('El cuerpo no es JSON válido', 400); }
-  const { description, latitude, longitude, photoKey, photoMeta } = body as {
+  const { description, latitude, longitude, photoKey, photoMeta, reporterLatitude, reporterLongitude, reporterAccuracy } = body as {
     description?: unknown; latitude?: unknown; longitude?: unknown; photoKey?: unknown; photoMeta?: unknown;
+    reporterLatitude?: unknown; reporterLongitude?: unknown; reporterAccuracy?: unknown;
   };
 
   if (typeof description !== 'string' || description.trim().length < 1 || description.length > 500) {
@@ -92,6 +106,10 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
   if (photoKey !== undefined && photoKey !== null && (typeof photoKey !== 'string' || !PHOTO_KEY_RE.test(photoKey))) {
     return error('photoKey inválido: usa el valor devuelto por /presigned-url', 400);
   }
+
+  // Punto A (opcional): desde dónde se creó el reporte. Se guarda aproximado (~110 m) y solo lo ve la autoridad.
+  const origin = parseReporterOrigin(reporterLatitude, reporterLongitude, reporterAccuracy);
+  if (origin === 'invalid') return error('reporterLatitude y reporterLongitude deben enviarse juntos y ser coordenadas válidas', 400);
 
   const now = new Date().toISOString();
   const reportId = randomUUID();
@@ -110,6 +128,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
 
     // Solo atributos con valor: urgency/type/summary los pone classifyReport.
     const item: Record<string, unknown> = { reportId, createdAt: now, updatedAt: now, description: description.trim(), latitude, longitude, status: 'new' };
+    if (origin) Object.assign(item, origin);
     if (photo?.photoKey) item.photoKey = photo.photoKey;
     if (photo?.publicPhotoKey) item.publicPhotoKey = photo.publicPhotoKey;
     if (photo) item.photoCheck = { status: photo.check.status, reasons: photo.check.reasons, takenAt: photo.check.takenAt, metaSource: photo.check.metaSource, sha256: photo.check.sha256 };

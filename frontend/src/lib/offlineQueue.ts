@@ -7,6 +7,9 @@ export interface PendingReport {
   description: string;
   latitude: number;
   longitude: number;
+  reporterLatitude?: number;
+  reporterLongitude?: number;
+  reporterAccuracy?: number;
   photo?: Blob;
   photoName?: string;
   photoMeta?: DeclaredPhotoMeta;

@@ -103,3 +103,34 @@ describe('POST /reports', () => {
     expect(r.statusCode).toBe(400);
   });
 });
+
+describe('POST /reports · punto de origen (A) además del lugar del incidente (B)', () => {
+  it('guarda el origen redondeado a ~110 m y la precisión', async () => {
+    const r = await run({ description: 'x', latitude: -6.77, longitude: -79.84, reporterLatitude: -6.80123456, reporterLongitude: -79.91987654, reporterAccuracy: 18.6 });
+    expect(r.status).toBe(201);
+    const item = reportPut()!.input.Item as Record<string, unknown>;
+    expect(item.latitude).toBe(-6.77);
+    expect(item.reporterLatitude).toBe(-6.801);
+    expect(item.reporterLongitude).toBe(-79.92);
+    expect(item.reporterAccuracy).toBe(19);
+  });
+
+  it('sin origen: no escribe atributos reporter*', async () => {
+    const r = await run({ description: 'x', latitude: -6.77, longitude: -79.84 });
+    expect(r.status).toBe(201);
+    const item = reportPut()!.input.Item as Record<string, unknown>;
+    for (const k of ['reporterLatitude', 'reporterLongitude', 'reporterAccuracy']) expect(item).not.toHaveProperty(k);
+  });
+
+  it('rechaza un origen incompleto o fuera de rango', async () => {
+    expect((await run({ description: 'x', latitude: -6.77, longitude: -79.84, reporterLatitude: -6.8 })).status).toBe(400);
+    expect((await run({ description: 'x', latitude: -6.77, longitude: -79.84, reporterLatitude: 95, reporterLongitude: -79.9 })).status).toBe(400);
+  });
+
+  it('el origen no se expone en la proyección pública', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { toPublicReport } = require('../lambda/utils/reportPublic') as typeof import('../lambda/utils/reportPublic');
+    const pub = toPublicReport({ latitude: -6.77, longitude: -79.84, reporterLatitude: -6.801, reporterLongitude: -79.92, status: 'new', createdAt: 'x' });
+    expect(JSON.stringify(pub)).not.toContain('reporter');
+  });
+});

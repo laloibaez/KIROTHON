@@ -87,7 +87,7 @@ function CitizenApp({ path }: { path: string }) {
   } else if (path === '/reportar') {
     content = <ReportFlow onExit={() => navigate('/mapa')} onOpenMap={() => { void reports.refresh(); navigate('/mapa'); }} onQueued={pending.refresh} />;
   } else if (path === '/alertas') {
-    tab = 'alertas'; content = <AlertsPage incidents={incidents.items} onOpen={open} />;
+    tab = 'alertas'; content = <AlertsPage incidents={incidents.items} reports={reports.items} onOpen={open} />;
   } else if (path === '/ayuda') {
     tab = 'ayuda'; content = <HelpPage />;
   } else if (path === '/perfil') {
@@ -128,9 +128,9 @@ function CitizenApp({ path }: { path: string }) {
     return (
       <div className="min-h-[100dvh] flex flex-col">
         <TopBar nav={nav} active={path === '/reportar' ? 'reportar' : tab ?? undefined} onNavigate={navigate}
-          subtitle={<span className="hidden lg:inline">Lambayeque, Perú · piloto</span>}
+          subtitle={<span className="hidden lg:inline">Lambayeque, Perú</span>}
           actions={ACCOUNTS_ENABLED && <Button size="sm" onClick={startAdd}><FilePlus2 size={16} aria-hidden="true" />Agregar incidente</Button>} />
-        <main className="flex-1">{content}</main>
+        <main className="flex-1"><div key={path} className="animate-fade-up">{content}</div></main>
         {gates}
       </div>
     );
@@ -138,7 +138,7 @@ function CitizenApp({ path }: { path: string }) {
 
   return (
     <div className="min-h-[100dvh]">
-      <main>{content}</main>
+      <main><div key={path} className="animate-fade-in">{content}</div></main>
       {gates}
       {path !== '/reportar' && <BottomNav active={tab} onChange={t => navigate(tabHref[t])} badge={{ perfil: pending.n }} />}
     </div>

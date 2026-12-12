@@ -52,3 +52,34 @@ export function zoneAttributes(lat: number, lng: number): Record<string, string>
     : { zoneStatus: NO_ZONE };
 }
 
+
+// ── Códigos de zona para filtros y destinatarios de alertas ─────────────────
+/** Código de «todo el Perú» (alertas nacionales). */
+export const ALL_PERU = '00';
+const CODES = new Set<string>([ALL_PERU, ...CATALOG.flatMap(z => [z.d, z.p, z.u])]);
+/** Código válido: 00 (todo el Perú), departamento (2 dígitos), provincia (4) o distrito (6). */
+export const isZoneCode = (c: unknown): c is string => typeof c === 'string' && CODES.has(c);
+
+/** Nombre legible de un código: «Chiclayo, Lambayeque», «Lambayeque», «Todo el Perú». */
+export function zoneLabel(code: string): string {
+  if (code === ALL_PERU) return 'Todo el Perú';
+  const z = CATALOG.find(x => x.u === code || x.p === code || x.d === code);
+  if (!z) return code;
+  if (code.length === 2) return z.dept;
+  if (code.length === 4) return `${z.prov}, ${z.dept}`;
+  return `${z.n}, ${z.prov}`;
+}
+
+/**
+ * ¿Una zona (código de departamento, provincia o distrito) toca a otra? Se cumple si una es
+ * prefijo de la otra: quien eligió «Lambayeque» recibe avisos de cualquier distrito de Lambayeque,
+ * y un aviso del distrito de Chiclayo llega a quien eligió el departamento o la provincia.
+ */
+export const zonesOverlap = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
+
+/** ¿Debe recibir esta persona una alerta dirigida a `targets`? Sin zona solo recibe las de todo el Perú. */
+export function zoneMatchesTargets(userZone: string | undefined | null, targets: string[]): boolean {
+  if (targets.includes(ALL_PERU)) return true;
+  if (!userZone) return false;
+  return targets.some(t => zonesOverlap(userZone, t));
+}

@@ -17,6 +17,10 @@ import { AdminIncident, ADMIN_STATUSES, MIN_ADMIN_REASON, WriteError, loadAdminI
 import { CATEGORY_LABELS, IncidentCategory } from '../types';
 import { formatDateTime } from '../lib/priority';
 import AdminLive from './AdminLive';
+import AdminAlerts from './AdminAlerts';
+import AdminUsers from './AdminUsers';
+import { ZoneSelect } from '../components/ZoneSelect';
+import { inZone } from '../lib/zones';
 
 /** Administración de Trama: edición directa, retiro y restauración. Sin foto ni IA; el servidor valida el grupo. */
 export default function Admin({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
@@ -37,16 +41,16 @@ export default function Admin({ onBack, onOpen }: { onBack: () => void; onOpen: 
 /** Incidentes oficiales y alertas en vivo. Con ?alerta=<id> abre directo la alerta a corregir. */
 function AdminTabs({ onOpen }: { onOpen: (id: string) => void }) {
   const focus = new URLSearchParams(window.location.search).get('alerta') ?? undefined;
-  const [tab, setTab] = useState<'incidentes' | 'alertas'>(focus ? 'alertas' : 'incidentes');
+  const [tab, setTab] = useState<'incidentes' | 'alertas' | 'enviar' | 'usuarios'>(focus ? 'alertas' : 'incidentes');
   return (
     <div className="grid gap-4">
-      <div role="tablist" aria-label="Qué administrar" className="flex gap-2">
-        {([['incidentes', 'Incidentes oficiales'], ['alertas', 'Alertas en vivo']] as const).map(([id, label]) => (
+      <div role="tablist" aria-label="Qué administrar" className="flex gap-2 overflow-x-auto no-scrollbar">
+        {([['incidentes', 'Incidentes oficiales'], ['alertas', 'Alertas en vivo'], ['enviar', 'Enviar alertas'], ['usuarios', 'Usuarios registrados']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`px-5 min-h-touch rounded-full text-sm font-semibold border transition-colors duration-fast ${tab === id ? 'bg-primary text-primary-fg border-primary shadow-glow' : 'bg-card text-text border-border hover:border-primary'}`}>{label}</button>
+            className={`px-5 min-h-touch rounded-full text-sm font-semibold border whitespace-nowrap transition-colors duration-fast ${tab === id ? 'bg-primary text-primary-fg border-primary shadow-glow' : 'bg-card text-text border-border hover:border-primary'}`}>{label}</button>
         ))}
       </div>
-      {tab === 'incidentes' ? <Panel onOpen={onOpen} /> : <AdminLive focusId={focus} />}
+      {tab === 'incidentes' ? <Panel onOpen={onOpen} /> : tab === 'alertas' ? <AdminLive focusId={focus} /> : tab === 'enviar' ? <AdminAlerts /> : <AdminUsers />}
     </div>
   );
 }
@@ -80,6 +84,7 @@ function Panel({ onOpen }: { onOpen: (id: string) => void }) {
   const [error, setError] = useState('');
   const [view, setView] = useState<'active' | 'retired' | 'all'>('active');
   const [q, setQ] = useState('');
+  const [zone, setZone] = useState('');
   const load = useCallback(async () => {
     try { setItems(await loadAdminIncidents()); setError(''); } catch (e) { setError(e instanceof WriteError ? e.message : 'No se pudieron cargar los incidentes.'); } finally { setLoading(false); }
   }, []);
@@ -89,7 +94,7 @@ function Panel({ onOpen }: { onOpen: (id: string) => void }) {
   const retired = current.filter(i => i.retired);
   const ql = q.trim().toLowerCase();
   const base = view === 'active' ? active : view === 'retired' ? retired : current;
-  const visible = base.filter(i => !ql || [i.title, i.incidentId, i.district].some(v => v?.toLowerCase().includes(ql)));
+  const visible = base.filter(i => inZone(i.zoneUbigeo, zone)).filter(i => !ql || [i.title, i.incidentId, i.district].some(v => v?.toLowerCase().includes(ql)));
   const chips: Chip<'active' | 'retired' | 'all'>[] = [
     { id: 'active', label: 'Publicados', count: active.length }, { id: 'retired', label: 'Retirados', count: retired.length }, { id: 'all', label: 'Todos', count: current.length },
   ];
@@ -107,10 +112,14 @@ function Panel({ onOpen }: { onOpen: (id: string) => void }) {
         </label>
         <FilterChips chips={chips} value={view} onChange={setView} label="Filtrar incidentes" />
       </div>
+      <details className="rounded-card border border-border bg-card" open={Boolean(zone)}>
+        <summary className="px-4 min-h-touch flex items-center text-sm font-semibold text-text cursor-pointer">Filtrar por zona{zone ? ' (activo)' : ''}</summary>
+        <div className="px-4 pb-4 grid gap-2"><ZoneSelect value={zone} onChange={setZone} idPrefix="admin-inc" compact />{zone && <button onClick={() => setZone('')} className="justify-self-start text-xs font-semibold text-primary min-h-touch">Quitar filtro</button>}</div>
+      </details>
       {loading && <><CardSkeleton /><CardSkeleton /></>}
       {error && <p role="alert" className="rounded-card px-4 py-3 text-sm bg-high-bg text-high-fg">{error} <button onClick={() => { setLoading(true); void load(); }} className="ml-1 font-semibold underline">Reintentar</button></p>}
       {!loading && !error && visible.length === 0 && <EmptyState icon={<ShieldCheck size={26} />} title="Sin resultados" text="Cambia el filtro o la búsqueda." />}
-      <div className="grid gap-3 stagger" key={`${view}-${ql}`}>
+      <div className="grid gap-3 stagger" key={`${view}-${ql}-${zone}`}>
         {visible.map(i => <Row key={`${i.incidentId}:${i.version}`} item={i} onOpen={onOpen} onSaved={() => { notifyDataChanged(); void load(); }} />)}
       </div>
     </div>

@@ -36,7 +36,7 @@ export interface AuditEntry {
 }
 export interface AdminIncident {
   incidentId: string; slug?: string; title: string; status: string; category: string;
-  district?: string; departamento?: string; eventDate?: string;
+  district?: string; departamento?: string; eventDate?: string; zoneUbigeo?: string | null;
   retired: boolean; retiredAt?: string; retirementReason?: string; version: number;
   history?: { date?: string; event?: string }[]; audit?: AuditEntry[];
 }

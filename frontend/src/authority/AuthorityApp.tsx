@@ -16,6 +16,8 @@ import { EnvErrorScreen } from '../components/EnvErrorScreen';
 import { MapView } from '../components/MapView';
 import { TwoPointMap } from '../components/TwoPointMap';
 import { StatCard } from '../components/StatCard';
+import { ZoneSelect } from '../components/ZoneSelect';
+import { inZone } from '../lib/zones';
 import { FilterChips, Chip } from '../components/FilterChips';
 import { isCurrentYear } from '../lib/season';
 import { missingAuthorityEnv } from '../config';
@@ -146,7 +148,8 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState<'open' | 'all' | ReportStatus>('open');
   const [order, setOrder] = useState<'recent' | 'urgency'>('recent');
-  const current = useMemo(() => items.filter(r => isCurrentYear(r.createdAt)), [items]);
+  const [zone, setZone] = useState('');
+  const current = useMemo(() => items.filter(r => isCurrentYear(r.createdAt) && inZone(r.zoneUbigeo, zone)), [items, zone]);
   const all = useMemo(() => [...current].sort((a, b) => order === 'urgency'
     ? (b.urgency ?? 0) - (a.urgency ?? 0) || b.createdAt.localeCompare(a.createdAt)
     : b.createdAt.localeCompare(a.createdAt)), [current, order]);
@@ -199,6 +202,10 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar reportes por estado" />
+        <details className="basis-full rounded-card border border-border bg-card" open={Boolean(zone)}>
+          <summary className="px-4 min-h-touch flex items-center text-sm font-semibold text-text cursor-pointer">Filtrar por zona{zone ? ' (activo)' : ''}</summary>
+          <div className="px-4 pb-4 grid gap-2"><ZoneSelect value={zone} onChange={setZone} idPrefix="autoridades" compact />{zone && <button onClick={() => setZone('')} className="justify-self-start text-xs font-semibold text-primary min-h-touch">Quitar filtro</button>}</div>
+        </details>
         <div className="flex items-center gap-1 text-xs text-text-soft" role="group" aria-label="Orden de la lista">
           Orden:
           <button onClick={() => setOrder('recent')} aria-pressed={order === 'recent'} className={`min-h-touch px-3 rounded-full font-semibold ${order === 'recent' ? 'bg-primary text-primary-fg' : 'border border-border bg-card text-text'}`}>Más recientes</button>
@@ -211,14 +218,14 @@ function Reports({ items, setItems, token, onLogout, fresh, clearFresh, loadErro
           flyTo={sel ? [sel.latitude, sel.longitude] : undefined} />
       </Card>
       <div className="grid gap-3 content-start min-w-0">
-        <ul className="grid gap-1 max-h-[26rem] overflow-y-auto min-w-0 stagger" aria-label="Reportes" key={`${filter}-${order}`}>
+        <ul className="grid gap-1 max-h-[26rem] overflow-y-auto overflow-x-hidden min-w-0 grid-cols-1 stagger" aria-label="Reportes" key={`${filter}-${order}-${zone}`}>
           {sorted.length === 0 && (
             <li className="text-sm text-text-soft p-3">
               {loading ? 'Cargando reportes…' : loadError ? 'No se pudieron cargar los reportes. Revisa el aviso de arriba y vuelve a intentar.' : 'No hay reportes en este estado.'}
             </li>
           )}
           {sorted.map(r => (
-            <li key={r.reportId}>
+            <li key={r.reportId} className="min-w-0">
               <Card onClick={() => setSelId(r.reportId)} selected={r.reportId === selId} padding="sm" className="shadow-none">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

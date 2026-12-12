@@ -6,7 +6,7 @@
 type Rec = Record<string, unknown>;
 
 export function toStaffReport(item: Rec): Rec {
-  const { photoKey, publicPhotoKey, photoCheck, ...rest } = item;
+  const { photoKey, publicPhotoKey, photoCheck, authorId: _author, ...rest } = item;
   const pc = photoCheck as Rec | undefined;
   return {
     ...rest,

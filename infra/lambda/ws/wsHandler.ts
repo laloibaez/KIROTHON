@@ -1,21 +1,24 @@
 /**
- * WebSocket del panel de autoridades (API Gateway WebSocket). Una sola Lambda para las rutas:
- *   $connect     valida el token de Cognito (query ?token=), el grupo y el origen; guarda la conexión.
+ * WebSocket de Trama (API Gateway WebSocket). Una sola Lambda para las rutas:
+ *   $connect     valida el token de Cognito (query ?token=) y el origen; guarda la conexión con su rol
+ *                (staff = trama-admin o trama-autoridad; user = cualquier otra cuenta) y la zona del perfil.
  *   $disconnect  borra la conexión.
  *   $default     responde "pong" a los "ping" del cliente (mantiene viva la conexión).
  *
- * Responder distinto de 2xx en $connect hace que API Gateway rechace la conexión.
+ * Qué recibe cada conexión lo decide fanout.ts: los reportes solo van a `staff`; las alertas, a quien
+ * esté en una zona destino. Responder distinto de 2xx en $connect hace que API Gateway rechace la conexión.
  * El token viaja en la URL porque el navegador no puede poner cabeceras en un WebSocket;
- * el ID token dura 1 h y esta API no registra la URL.
+ * el ID token dura horas y esta API no registra la URL.
  */
 import type { APIGatewayProxyWebsocketEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, DeleteCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { parseGroups } from '../trama/auth';
 
 const REGION = process.env.REGION || 'us-east-2';
 const TABLE = process.env.CONNECTIONS_TABLE_NAME!;
+const PROFILES_TABLE = process.env.PROFILES_TABLE_NAME;
 const ADMIN_GROUP = process.env.ADMIN_GROUP || 'trama-admin';
 const AUTHORITY_GROUP = process.env.AUTHORITY_GROUP || 'trama-autoridad';
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -51,11 +54,17 @@ export const handler = async (event: APIGatewayProxyWebsocketEventV2): Promise<A
     try { claims = (await getVerifier().verify(token)) as unknown as Record<string, unknown>; }
     catch { return res(401, 'Token inválido o vencido'); }
     const groups = parseGroups(claims['cognito:groups']);
-    if (!groups.includes(ADMIN_GROUP) && !groups.includes(AUTHORITY_GROUP)) return res(403, 'Sin permisos');
+    const role = groups.includes(ADMIN_GROUP) || groups.includes(AUTHORITY_GROUP) ? 'staff' : 'user';
+    const sub = String(claims.sub);
+    // Zona del perfil: define qué alertas recibe. Si no se puede leer, se conecta sin zona (solo alertas nacionales).
+    let zone: string | undefined;
+    if (PROFILES_TABLE) {
+      try { zone = (await ddb.send(new GetCommand({ TableName: PROFILES_TABLE, Key: { userId: sub } }))).Item?.zoneUbigeo; } catch { /* sin zona */ }
+    }
     await ddb.send(new PutCommand({
       TableName: TABLE,
       Item: {
-        connectionId, role: 'staff', sub: String(claims.sub), connectedAt: new Date().toISOString(),
+        connectionId, role, sub, ...(zone ? { zone } : {}), connectedAt: new Date().toISOString(),
         expiresAt: Math.floor(Date.now() / 1000) + CONNECTION_TTL_S,
       },
     }));

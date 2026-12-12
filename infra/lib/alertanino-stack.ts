@@ -57,6 +57,14 @@ export class AlertaNinoStack extends cdk.Stack {
       projectionType: dynamodb.ProjectionType.ALL,
     });
 
+    // Reportes de cuentas con sesión: solo claves. Permite quitar el autor al eliminar la cuenta.
+    reportsTable.addGlobalSecondaryIndex({
+      indexName: 'author-createdAt-index',
+      partitionKey: { name: 'authorId',  type: dynamodb.AttributeType.STRING },
+      sortKey:      { name: 'createdAt', type: dynamodb.AttributeType.STRING },
+      projectionType: dynamodb.ProjectionType.KEYS_ONLY,
+    });
+
     // ═══════════════════════════════════════════════════════════════════════
     // DynamoDB — incidentes consolidados Trama (tabla nueva)
     // ═══════════════════════════════════════════════════════════════════════
@@ -634,6 +642,92 @@ export class AlertaNinoStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'WebSocketUrl', {
       value: webSocketStage.url,
       description: 'WebSocket del panel de autoridades (requiere ?token=)',
+    });
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Cuentas: perfil, alertas de la administración y usuarios registrados
+    // La zona y la foto del perfil viven en `trama-profiles` (no se toca el User Pool).
+    // ═══════════════════════════════════════════════════════════════════════
+    const profilesTable = new dynamodb.Table(this, 'ProfilesTable', {
+      tableName:    'trama-profiles',
+      partitionKey: { name: 'userId', type: dynamodb.AttributeType.STRING },
+      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
+    const alertsTable = new dynamodb.Table(this, 'AdminAlertsTable', {
+      tableName:    'trama-alerts',
+      partitionKey: { name: 'alertId', type: dynamodb.AttributeType.STRING },
+      billingMode:  dynamodb.BillingMode.PAY_PER_REQUEST,
+      stream:       dynamodb.StreamViewType.NEW_IMAGE,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
+    const accountsEnv = {
+      ...lambdaEnv,
+      PROFILES_TABLE_NAME: profilesTable.tableName,
+      ALERTS_TABLE_NAME: alertsTable.tableName,
+      USER_POOL_ID: userPool.userPoolId,
+      REQUESTS_TABLE_NAME: requestsTable.tableName,
+      CONNECTIONS_TABLE_NAME: wsConnectionsTable.tableName,
+    };
+    const accountFn = (id: string, name: string, file: string, memory = 256) => new lambdaNodejs.NodejsFunction(this, id, {
+      ...lambdaDefaults, functionName: name, memorySize: memory,
+      entry: path.join(__dirname, `../lambda/handlers/${file}.ts`), environment: accountsEnv,
+    });
+    const meFn = accountFn('MeAccount', 'trama-me', 'me');
+    const alertsPublicFn = accountFn('AlertsPublic', 'trama-alertsPublic', 'alertsPublic');
+    const adminAlertsFn = accountFn('AdminAlerts', 'trama-adminAlerts', 'adminAlerts');
+    const adminUsersFn = accountFn('AdminUsers', 'trama-adminUsers', 'adminUsers', 512);
+
+    // Permisos mínimos por función
+    profilesTable.grantReadWriteData(meFn);
+    reportsTable.grantReadWriteData(meFn);                          // quitar authorId (índice author-createdAt-index)
+    requestsTable.grantReadWriteData(meFn);                         // anonimizar solicitudes antiguas
+    wsConnectionsTable.grant(meFn, 'dynamodb:Scan', 'dynamodb:DeleteItem');
+    photosBucket.grantRead(meFn, 'avatars/*');
+    photosBucket.grantPut(meFn, 'avatars/*');
+    photosBucket.grantDelete(meFn, 'avatars/*');
+    meFn.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser'], resources: [userPool.userPoolArn] }));
+
+    alertsTable.grantReadData(alertsPublicFn);
+    photosBucket.grantRead(alertsPublicFn, 'alerts/*');
+
+    alertsTable.grantReadWriteData(adminAlertsFn);
+    photosBucket.grantRead(adminAlertsFn, 'alerts/*');
+    photosBucket.grantPut(adminAlertsFn, 'alerts/*');
+    photosBucket.grantDelete(adminAlertsFn, 'alerts/*');
+
+    profilesTable.grantReadData(adminUsersFn);
+    adminUsersFn.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:ListUsers'], resources: [userPool.userPoolArn] }));
+
+    // El WebSocket lee la zona del perfil y reparte las alertas nuevas
+    wsHandlerFn.addEnvironment('PROFILES_TABLE_NAME', profilesTable.tableName);
+    profilesTable.grantReadData(wsHandlerFn);
+    wsFanoutFn.addEnvironment('PHOTOS_BUCKET', photosBucket.bucketName);
+    photosBucket.grantRead(wsFanoutFn, 'alerts/*');
+    wsFanoutFn.addEventSource(new eventSources.DynamoEventSource(alertsTable, {
+      startingPosition: lambda.StartingPosition.LATEST,
+      batchSize: 10,
+      retryAttempts: 2,
+      bisectBatchOnError: true,
+    }));
+
+    // Rutas. Con JWT: perfil propio, reporte con sesión y administración (el grupo se vuelve a comprobar en cada Lambda).
+    const accRoute = (p: string, method: apigateway.HttpMethod, id: string, fn: lambda.IFunction) => authRoute(p, method, id, fn);
+    accRoute('/api/me',                    apigateway.HttpMethod.GET,    'MeGetInt',        meFn);
+    accRoute('/api/me',                    apigateway.HttpMethod.PUT,    'MePutInt',        meFn);
+    accRoute('/api/me',                    apigateway.HttpMethod.DELETE, 'MeDeleteInt',     meFn);
+    accRoute('/api/me/photo-upload',       apigateway.HttpMethod.POST,   'MePhotoInt',      meFn);
+    accRoute('/api/reports',               apigateway.HttpMethod.POST,   'ReportAuthedInt', createReportFn);
+    accRoute('/api/admin/alerts',          apigateway.HttpMethod.GET,    'AdminAlertsGetInt',    adminAlertsFn);
+    accRoute('/api/admin/alerts',          apigateway.HttpMethod.POST,   'AdminAlertsPostInt',   adminAlertsFn);
+    accRoute('/api/admin/alerts/{id}',     apigateway.HttpMethod.DELETE, 'AdminAlertsDeleteInt', adminAlertsFn);
+    accRoute('/api/admin/alerts/upload-url', apigateway.HttpMethod.POST, 'AdminAlertsUploadInt', adminAlertsFn);
+    accRoute('/api/admin/users',           apigateway.HttpMethod.GET,    'AdminUsersInt',   adminUsersFn);
+    httpApi.addRoutes({
+      path: '/api/alerts', methods: [apigateway.HttpMethod.GET],
+      integration: new apigatewayIntegrations.HttpLambdaIntegration('AlertsPublicInt', alertsPublicFn),
     });
 
     // ═══════════════════════════════════════════════════════════════════════

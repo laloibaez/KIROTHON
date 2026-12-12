@@ -6,6 +6,7 @@
  *   esté aquí (notas privadas, IP, deviceId, autor, metadatos de imagen, GPS de
  *   ciudadanos, metadatos de carga) NO sale en la respuesta.
  */
+import { zoneFromCoords } from '../zones/zones';
 
 export const CATEGORIES = ['emergencia', 'aviso', 'pendiente'] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -133,6 +134,8 @@ export function toPublicSummary(item: Rec): Rec {
     ...pickStrings(item, SUMMARY_STRINGS),
     lat: round(item.lat),
     lng: round(item.lng),
+    // Distrito (código ubigeo) según las coordenadas exactas, para filtrar por zona. No revela el punto exacto.
+    zoneUbigeo: typeof item.lat === 'number' && typeof item.lng === 'number' ? zoneFromCoords(item.lat, item.lng)?.ubigeo ?? null : null,
     coordPrecision: `${PUBLIC_COORD_DECIMALS} decimales (~110 m)`,
     isDemo: Array.isArray(item.citizenObservations) && item.citizenObservations.some(o => isRec(o) && o.isSimulated === true),
   };

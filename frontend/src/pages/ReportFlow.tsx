@@ -11,6 +11,9 @@ import { submitOrQueue, SubmitOutcome } from '../lib/submitReport';
 import { readPhotoMeta, DeclaredPhotoMeta } from '../lib/photoMeta';
 import { PHOTO_STATUS_LABELS } from '../types';
 import { distanceMeters } from '../lib/priority';
+import { ZoneSelect } from '../components/ZoneSelect';
+import { useZones, zoneCenter } from '../lib/zones';
+import { useSession } from '../lib/session';
 
 type Step = 1 | 2 | 3 | 4;
 type Kind = 'flood' | 'blocked' | 'huaico' | 'bridge';
@@ -54,6 +57,9 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
   const [text, setText] = useState('');
   const [danger, setDanger] = useState(false);
   const [outcome, setOutcome] = useState<SubmitOutcome | null>(null);
+  const [zoneGo, setZoneGo] = useState('');
+  const zones = useZones();
+  const session = useSession();
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
 
@@ -111,7 +117,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
 
   if (step === 1) return (
     <div className={shell}>
-      <Header title="Nueva evidencia" sub="Paso 1 de 3 · Foto" back={onExit} />
+      <Header title="Reportar incidente" sub="Paso 1 de 3 · Foto" back={onExit} />
       <div className="px-4 flex-1 flex flex-col gap-4 pb-8">
         <div className="rounded-card flex flex-col items-center justify-center text-center p-6 border border-border bg-card min-h-64">
           <Camera size={40} className="text-primary" aria-hidden="true" />
@@ -132,7 +138,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
 
   if (step === 2) return (
     <div className={shell}>
-      <Header title="Confirma tu reporte" sub="Paso 2 de 3 · Información" back={() => setStep(1)} />
+      <Header title="Reportar incidente" sub="Paso 2 de 3 · Tipo, lugar y descripción" back={() => setStep(1)} />
       <div className="px-4 flex-1 flex flex-col gap-4 pb-8">
         {outcome?.kind === 'error' && (
           <p role="alert" className="flex gap-2 text-sm rounded-card p-3 bg-high-bg text-high-fg border border-high">
@@ -173,6 +179,17 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
               </button>
             )}
           </div>
+          <details className="rounded-card border border-border bg-bg">
+            <summary className="px-3 min-h-touch flex items-center gap-2 text-xs font-semibold text-primary cursor-pointer list-none"><MapPin size={14} aria-hidden="true" />¿Es en otra zona? Elige departamento, provincia y distrito</summary>
+            <div className="px-3 pb-3">
+              <ZoneSelect value={zoneGo} idPrefix="reporte" anyLabel="Elegir" compact onChange={code => {
+                setZoneGo(code);
+                const c = zones && code ? zoneCenter(zones, code) : null;
+                if (c) setPin(c);
+              }} />
+              <p className="text-xs text-text-soft mt-2">El mapa se mueve al centro de esa zona; ajusta el pin al lugar exacto. La zona final se calcula con las coordenadas del pin.</p>
+            </div>
+          </details>
           <div className="rounded-card overflow-hidden border border-border h-44">
             <MapContainer center={pin} zoom={16} zoomControl={false} style={{ height: '100%', width: '100%' }}>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
@@ -236,7 +253,7 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
 
   if (step === 3) return (
     <div className={shell}>
-      <Header title="Revisando tu reporte" sub="Paso 3 de 3 · Verificación" back={onExit} />
+      <Header title="Reportar incidente" sub="Paso 3 de 3 · Envío" back={onExit} />
       <div className="px-4 flex-1 flex flex-col items-center gap-5 pb-8">
         <div className="w-20 h-20 rounded-full flex items-center justify-center mt-4 bg-primary-soft"><Waves size={36} className="text-primary" aria-hidden="true" /></div>
         <div className="text-center">
@@ -276,6 +293,14 @@ export default function ReportFlow({ onExit, onOpenMap, onQueued }: { onExit: ()
             ? `No hubo respuesta del servidor (${outcome.reason}). Lo reintentaremos solo, hasta 5 veces. Puedes verlo o descartarlo en Perfil › Pendientes.`
             : 'Tu reporte ya está en el sistema. Aparecerá en el mapa como pendiente de corroborar, con ubicación aproximada.'}
         </p>
+        {outcome?.kind === 'sent' && (
+          <Card className="w-full text-sm" accent="primary">
+            <p className="flex items-center gap-2 font-semibold text-text"><MapPin size={16} className="text-primary" aria-hidden="true" />
+              {outcome.result.zone ? `Zona: ${outcome.result.zone.distrito}, ${outcome.result.zone.provincia}, ${outcome.result.zone.departamento}` : 'Sin zona: el pin no cae en ningún distrito del Perú'}
+            </p>
+            <p className="text-xs text-text-soft mt-1">Estimada por las coordenadas. Las autoridades ven el reporte al instante.{session ? ' Tu cuenta queda asociada solo para que puedas eliminarla después; no se muestra a nadie.' : ''}</p>
+          </Card>
+        )}
         {ph && (
           <Card className="w-full text-sm">
             <div className="flex items-center gap-2 mb-1">

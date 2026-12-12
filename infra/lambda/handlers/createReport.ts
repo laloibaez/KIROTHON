@@ -18,6 +18,7 @@ import { createHash, randomUUID } from 'crypto';
 import { ddb, TABLE_NAME } from '../utils/dynamo';
 import { ok, error } from '../utils/response';
 import { zoneAttributes } from '../zones/zones';
+import { getCaller } from '../trama/auth';
 import { evaluatePhoto, readFileMeta, sanitizeDeclared, stripMetadata, imageKind, PHOTO_MESSAGES, PhotoCheck } from '../utils/photoCheck';
 
 const region = process.env.REGION || 'us-east-2';
@@ -114,6 +115,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
 
   const now = new Date().toISOString();
   const reportId = randomUUID();
+  const zone = zoneAttributes(latitude, longitude);
 
   try {
     let photo: Awaited<ReturnType<typeof processPhoto>> | null = null;
@@ -128,7 +130,11 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     }
 
     // Solo atributos con valor: urgency/type/summary los pone classifyReport.
-    const item: Record<string, unknown> = { reportId, createdAt: now, updatedAt: now, description: description.trim(), latitude, longitude, status: 'new', ...zoneAttributes(latitude, longitude) };
+    const item: Record<string, unknown> = { reportId, createdAt: now, updatedAt: now, description: description.trim(), latitude, longitude, status: 'new', ...zone };
+    // Con sesión (ruta POST /api/reports, JWT) el reporte guarda el id de la cuenta solo para poder
+    // quitarlo si la persona elimina su cuenta. Nunca se publica ni llega al panel de autoridades.
+    const author = getCaller(event);
+    if (author) item.authorId = author.sub;
     if (origin) Object.assign(item, origin);
     if (photo?.photoKey) item.photoKey = photo.photoKey;
     if (photo?.publicPhotoKey) item.publicPhotoKey = photo.publicPhotoKey;
@@ -143,6 +149,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
 
     return ok({
       reportId, status: 'new', createdAt: now,
+      zone: zone.zoneDistrito ? { distrito: zone.zoneDistrito, provincia: zone.zoneProvincia, departamento: zone.zoneDepartamento } : null,
       photo: photo ? { status: photo.check.status, reasons: photo.check.reasons, takenAt: photo.check.takenAt, message: PHOTO_MESSAGES[photo.check.status] } : null,
     }, 201);
   } catch (err) {

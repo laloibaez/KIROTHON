@@ -10,6 +10,8 @@ export interface IncidentSummary {
   district?: string;
   province?: string;
   departamento?: string;
+  /** Distrito (ubigeo) por coordenadas, para filtrar por zona. */
+  zoneUbigeo?: string | null;
   locationLabel?: string;
   status?: string;
   backing?: string;
@@ -67,6 +69,7 @@ export interface PublicReport {
   createdAt: string | null;
   lat: number | null;
   lng: number | null;
+  zoneUbigeo?: string | null;
 }
 
 export type PhotoStatus = 'sin_alertas' | 'por_verificar' | 'sospechosa' | 'rechazada';

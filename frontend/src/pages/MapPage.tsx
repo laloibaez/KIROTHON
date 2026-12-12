@@ -6,6 +6,7 @@ import { PriorityBadge } from '../components/PriorityBadge';
 import { MapView, PERU_VIEW, LAMBAYEQUE_VIEW } from '../components/MapView';
 import { useLiveAlerts } from '../lib/liveFeeds';
 import { useScope, setScope, alertInScope, incidentInScope } from '../hooks/useScope';
+import { ZoneFilter } from '../components/ZoneSelect';
 import { useSession } from '../lib/session';
 import { navigate } from '../router';
 import { IncidentCategory, IncidentSummary, PublicReport, LiveAlert, CATEGORY_LABELS, TYPE_LABELS, LIVE_KIND_LABELS, LIVE_SEVERITY_LABELS } from '../types';
@@ -79,6 +80,7 @@ export default function MapPage({ incidents, reports, error, onOpen }: Props) {
             </button>
           ))}
         </div>
+        <div className="pointer-events-auto max-w-md"><ZoneFilter className="shadow-card" /></div>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pointer-events-auto" role="group" aria-label="Filtrar por tipo">
           {FILTERS.map(f => {
             const on = filter === f.id;

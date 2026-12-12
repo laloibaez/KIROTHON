@@ -5,6 +5,7 @@ import { Button } from '../components/Button';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { MapView, PERU_VIEW, LAMBAYEQUE_VIEW } from '../components/MapView';
 import { ScopeToggle } from '../components/ScopeToggle';
+import { ZoneFilter } from '../components/ZoneSelect';
 import { LiveAlertList, LiveSourcesStrip } from '../components/LiveAlertsPanel';
 import { useLiveAlerts } from '../lib/liveFeeds';
 import { useScope, alertInScope, incidentInScope } from '../hooks/useScope';
@@ -89,6 +90,7 @@ export default function Monitor({ incidents, reports, error, updatedAt, source, 
             </p>
             <h1 className="text-3xl lg:text-4xl font-bold">Monitor de incidentes</h1>
             <p className="text-sm mt-1 max-w-xl">Registros oficiales, alertas leídas en vivo de varias fuentes y reportes vecinales, de todo el Perú.</p>
+            <div className="mt-3 max-w-2xl text-text"><ZoneFilter /></div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <ScopeToggle />

@@ -50,6 +50,27 @@ describe('POST /reports', () => {
     expect(r.body.photo).toBeNull();
   });
 
+  it('guarda la zona (distrito) según las coordenadas y la devuelve; fuera del Perú queda «sin zona»', async () => {
+    const r = await run({ description: 'agua', latitude: -6.7714, longitude: -79.8409 });
+    expect(r.body.zone).toEqual({ distrito: 'Chiclayo', provincia: 'Chiclayo', departamento: 'Lambayeque' });
+    expect(reportPut()!.input.Item).toMatchObject({ zoneUbigeo: '140101', zoneDistrito: 'Chiclayo', zoneStatus: 'estimada' });
+    ddbSend.mockClear();
+    const off = await run({ description: 'agua', latitude: -6.83, longitude: -79.943 });
+    expect(off.status).toBe(201);
+    expect(off.body.zone).toBeNull();
+    expect(reportPut()!.input.Item).toMatchObject({ zoneStatus: 'sin_zona' });
+    expect(reportPut()!.input.Item).not.toHaveProperty('zoneUbigeo');
+  });
+  it('sin sesión no guarda autor; con sesión (ruta JWT) guarda authorId, que no vuelve en la respuesta', async () => {
+    await run({ description: 'agua', latitude: -6.77, longitude: -79.84 });
+    expect(reportPut()!.input.Item).not.toHaveProperty('authorId');
+    ddbSend.mockClear();
+    const withSession = { body: JSON.stringify({ description: 'agua', latitude: -6.77, longitude: -79.84 }), requestContext: { authorizer: { jwt: { claims: { sub: 'cuenta-1', username: 'cuenta-1' } } } } } as never;
+    const r = (await handler(withSession)) as { statusCode: number; body: string };
+    expect(r.statusCode).toBe(201);
+    expect(reportPut()!.input.Item).toMatchObject({ authorId: 'cuenta-1' });
+    expect(r.body).not.toContain('cuenta-1');
+  });
   it('foto vieja: el reporte se guarda SIN la foto y el original se borra', async () => {
     const b = jpg('2020:01:01 10:00:00');
     s3Send.mockImplementation(async (c: unknown) => (c instanceof GetObjectCommand ? objectWith(b) : {}));

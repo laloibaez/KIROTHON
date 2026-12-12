@@ -30,90 +30,13 @@ import { useSession } from '../lib/session';
 import { ACCOUNTS_ENABLED } from '../config';
 import { navigate } from '../router';
 
-const Page = ({ title, sub, icon, children }: { title: string; sub?: string; icon?: ReactNode; children: ReactNode }) => (
+export const Page = ({ title, sub, icon, children }: { title: string; sub?: string; icon?: ReactNode; children: ReactNode }) => (
   <div className="max-w-lg md:max-w-3xl mx-auto w-full px-4 pt-5 pb-28 md:pb-8">
     <PageHeader title={title} sub={sub} icon={icon} />
     <div className="grid gap-3 mt-4 stagger">{children}</div>
   </div>
 );
 
-function readZone(): number {
-  try { return Number(localStorage.getItem('trama-zone-m')) || 3000; } catch { return 3000; }
-}
-
-/** Alertas: clima, avisos preventivos, eventos ocurridos y reportes vecinales. */
-type AlertFilter = 'all' | 'avisos' | 'eventos' | 'vecinos';
-
-export function AlertsPage({ incidents, reports, onOpen }: { incidents: IncidentSummary[]; reports: PublicReport[]; onOpen: (i: IncidentSummary) => void }) {
-  const [radius, setRadius] = useState(readZone);
-  const [filter, setFilter] = useState<AlertFilter>('all');
-  const scope = useScope();
-  const live = useLiveAlerts();
-  const liveAlerts = live.items.filter(a => alertInScope(a, scope));
-  const save = (m: number) => { setRadius(m); try { localStorage.setItem('trama-zone-m', String(m)); } catch { /* storage bloqueado */ } };
-  const byDate = [...incidents].sort((a, b) => String(b.eventDate ?? '').localeCompare(String(a.eventDate ?? '')));
-  const avisos = byDate.filter(i => i.category === 'aviso');
-  const eventos = byDate.filter(i => i.category !== 'aviso');
-  const vecinos = reports.filter(r => r.status !== 'resolved');
-  const Row = ({ i }: { i: IncidentSummary }) => (
-    <Card onClick={() => onOpen(i)} accent={i.category === 'aviso' ? 'amber' : i.category === 'emergencia' ? 'high' : 'neutral'}>
-      <div className="flex items-start gap-3">
-        <IconChip size="sm" tone={i.category === 'aviso' ? 'amber' : i.category === 'emergencia' ? 'high' : 'neutral'}>{i.category === 'aviso' ? <Megaphone size={16} /> : <TriangleAlert size={16} />}</IconChip>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-text">{i.title}</p>
-          <p className="text-xs truncate text-text-soft">{i.locationLabel ?? i.district}</p>
-          <p className="text-xs mt-1 text-text-soft">{timeAgo(i.eventDate)}</p>
-        </div>
-        <PriorityBadge priority={incidentPriority(i)} label={CATEGORY_LABELS[i.category]} />
-      </div>
-    </Card>
-  );
-  const chips: Chip<AlertFilter>[] = [
-    { id: 'all', label: 'Todo' }, { id: 'avisos', label: 'Avisos', count: avisos.length },
-    { id: 'eventos', label: 'Eventos', count: eventos.length }, { id: 'vecinos', label: 'Vecinos', count: vecinos.length },
-  ];
-  return (
-    <Page title="Tus alertas" sub="Novedades de las zonas que sigues" icon={<Bell size={26} />}>
-      <div className="grid grid-cols-3 gap-2">
-        <StatCard tone="amber" icon={<Megaphone size={20} />} value={avisos.length} title="Avisos" />
-        <StatCard tone="high" icon={<TriangleAlert size={20} />} value={eventos.filter(e => e.category === 'emergencia').length} title="Emergencias" />
-        <StatCard tone="primary" icon={<Users size={20} />} value={vecinos.length} title="Vecinos" />
-      </div>
-      <ScopeToggle className="justify-self-start max-w-full overflow-x-auto" />
-      <PreventionLink />
-      <Card as="section">
-        <h2 className="text-sm font-semibold text-text mb-1">Alertas en vivo</h2>
-        <p className="text-xs text-text-soft mb-2">Sismos, lluvia pronosticada, eventos naturales, reportes COEN y noticias de todo el Perú. Se leen solas cada 5 minutos.</p>
-        <div className="mb-3"><LiveSourcesStrip sources={live.sources} updatedAt={live.updatedAt} loading={live.loading} onRefresh={() => void live.refresh()} /></div>
-        <LiveAlertList alerts={liveAlerts} loading={live.loading} onSelect={() => navigate('/mapa')} />
-      </Card>
-      <WeatherPanel compact />
-      <Card>
-        <div className="flex items-center gap-2 mb-2"><Bell size={16} className="text-primary" aria-hidden="true" /><span className="text-sm font-semibold text-text">Zona de interés: {radius >= 1000 ? `${radius / 1000} km` : `${radius} m`}</span></div>
-        <div className="flex gap-2" role="radiogroup" aria-label="Radio de la zona">
-          {[1000, 3000, 10000].map(m => (
-            <button key={m} role="radio" aria-checked={radius === m} onClick={() => save(m)}
-              className={`px-4 min-h-touch rounded-full text-xs font-medium border transition-all duration-fast ${radius === m ? 'bg-primary text-primary-fg border-primary shadow-glow' : 'bg-card text-text border-border hover:border-primary'}`}>{m / 1000} km</button>
-          ))}
-        </div>
-        <p className="text-xs mt-2 text-text-soft">Las notificaciones push todavía no están disponibles. Verás las novedades al abrir Trama.</p>
-      </Card>
-      <FilterChips chips={chips} value={filter} onChange={setFilter} label="Filtrar alertas" />
-      {(filter === 'all' || filter === 'avisos') && (<>
-        <h2 className="text-sm font-semibold text-text mt-2">Avisos preventivos</h2>
-        {avisos.length === 0 ? <EmptyState icon={<Bell size={26} />} title="Sin avisos preventivos" text="No hay avisos vigentes." /> : avisos.map(i => <Row key={i.incidentId} i={i} />)}
-      </>)}
-      {(filter === 'all' || filter === 'eventos') && (<>
-        <h2 className="text-sm font-semibold text-text mt-2">Eventos registrados</h2>
-        {eventos.length === 0 ? <EmptyState icon={<Bell size={26} />} title="Sin eventos registrados" /> : eventos.map(i => <Row key={i.incidentId} i={i} />)}
-      </>)}
-      {(filter === 'all' || filter === 'vecinos') && (<>
-        <h2 className="text-sm font-semibold text-text mt-2">Reportes vecinales</h2>
-        {vecinos.length === 0 ? <EmptyState icon={<Users size={26} />} title="Sin reportes vecinales" text="Aparecen aquí con ubicación aproximada y sin corroborar." /> : vecinos.map((r, n) => <ReportRow key={n} r={r} />)}
-      </>)}
-    </Page>
-  );
-}
 
 /** Acceso a la guía «Qué hacer». */
 export function PreventionLink() {
@@ -188,66 +111,12 @@ export function HelpPage() {
   );
 }
 
-const EMERGENCY = [
+export const EMERGENCY = [
   { n: 'Policía Nacional', tel: '105' },
   { n: 'Bomberos', tel: '116' },
   { n: 'SAMU (ambulancia)', tel: '106' },
   { n: 'INDECI', tel: '115' },
 ];
-
-export function ProfilePage({ pending, onPending, onAdd, onAccount }: { pending: number; onPending: () => void; onAdd: () => void; onAccount: () => void }) {
-  const session = useSession();
-  return (
-    <Page title="Perfil" sub="Tu cuenta y tus preferencias en este dispositivo" icon={<User size={26} />}>
-      {ACCOUNTS_ENABLED && (
-        <Card accent="primary">
-          <div className="flex items-center gap-3 mb-3">
-            <IconChip>{session ? <User size={20} /> : <LogIn size={20} />}</IconChip>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-text">{session ? session.user : 'Cuenta de Trama'}</h2>
-              <p className="text-xs text-text-soft">{session ? (session.role === 'admin' ? 'Administración' : 'Ciudadano') : 'Inicia sesión para agregar incidentes o pedir su retiro.'}</p>
-            </div>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button onClick={onAdd}><FilePlus2 size={16} aria-hidden="true" />Agregar incidente</Button>
-            <Button variant="secondary" onClick={() => (session ? navigate('/mis-solicitudes') : onAccount())}><ListChecks size={16} aria-hidden="true" />Mis solicitudes</Button>
-            {session?.role === 'admin' && <Button variant="secondary" onClick={() => navigate('/admin')}><ShieldCheck size={16} aria-hidden="true" />Administración</Button>}
-            <Button variant="ghost" onClick={onAccount}>{session ? 'Cuenta y sesión' : 'Iniciar sesión'}</Button>
-          </div>
-        </Card>
-      )}
-      <Card>
-        <h2 className="text-sm font-semibold mb-2 text-text">Tema</h2>
-        <ThemeToggle />
-      </Card>
-      <Card>
-        <h2 className="text-sm font-semibold mb-1 text-text">Mis reportes</h2>
-        <p className="text-xs mb-2 text-text-soft">Los reportes son anónimos. Aquí ves los que siguen en este dispositivo esperando conexión.</p>
-        <button onClick={onPending} className="flex items-center justify-between w-full min-h-touch text-sm font-medium text-primary">
-          <span>{pending} pendientes de envío</span><ChevronRight size={16} aria-hidden="true" />
-        </button>
-      </Card>
-      <Card>
-        <h2 className="text-sm font-semibold mb-1 text-text">Mis zonas</h2>
-        <p className="text-xs text-text-soft">Ajusta el radio en la pestaña Alertas.</p>
-      </Card>
-      <Card>
-        <h2 className="text-sm font-semibold mb-2 text-text">Emergencias</h2>
-        <ul className="grid gap-1">
-          {EMERGENCY.map(e => (
-            <li key={e.tel}>
-              <a href={`tel:${e.tel}`} className="flex items-center justify-between min-h-touch text-sm text-text">
-                <span className="flex items-center gap-2"><Phone size={16} className="text-primary" aria-hidden="true" />{e.n}</span>
-                <span className="font-semibold">{e.tel}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs mt-1 text-text-soft">Si hay riesgo para la vida, llama primero. Trama no reemplaza a los servicios de emergencia.</p>
-      </Card>
-    </Page>
-  );
-}
 
 /** Cola offline: contador, reintento manual y "Descartar". */
 export function PendingPage({ onBack, onChanged }: { onBack: () => void; onChanged: () => void }) {

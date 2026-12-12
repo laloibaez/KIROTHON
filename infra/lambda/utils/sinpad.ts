@@ -7,8 +7,8 @@
 export const SINPAD_LAYER =
   'https://geosinpad.indeci.gob.pe/indeci/rest/services/Emergencias/EMERGENCIAS_SINPAD/MapServer/0';
 
-/** Una sola consulta pequeña: Lambayeque, máximo 3 registros, sin geometría. */
-export function sinpadQueryUrl(maxRecords = 3): string {
+/** Una sola consulta pequeña: Lambayeque, pocos registros, sin geometría. */
+export function sinpadQueryUrl(maxRecords = 3, orderByRecent = false): string {
   const p = new URLSearchParams({
     where: "DEPARTAMENTO='LAMBAYEQUE'",
     outFields: '*',
@@ -16,6 +16,7 @@ export function sinpadQueryUrl(maxRecords = 3): string {
     resultRecordCount: String(maxRecords),
     f: 'json',
   });
+  if (orderByRecent) p.set('orderByFields', 'FECHA DESC');
   return `${SINPAD_LAYER}/query?${p.toString()}`;
 }
 
@@ -104,8 +105,8 @@ export interface SinpadProbe {
 }
 
 /** Ejecuta UNA consulta y devuelve un registro del resultado. No reintenta. */
-export async function probeSinpad(timeoutMs = 15_000): Promise<SinpadProbe> {
-  const url = sinpadQueryUrl();
+export async function probeSinpad(timeoutMs = 15_000, maxRecords = 3, orderByRecent = false): Promise<SinpadProbe> {
+  const url = sinpadQueryUrl(maxRecords, orderByRecent);
   const startedAt = new Date().toISOString();
   const t0 = Date.now();
   const base = { url, startedAt, fieldNames: [] as string[], sample: [] as Record<string, SinpadAttrValue>[], recordCount: null };

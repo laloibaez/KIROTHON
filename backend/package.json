@@ -1,7 +1,7 @@
 {
   "name": "alertanino-backend",
   "version": "1.0.0",
-  "description": "AlertaNiño Lambda handlers",
+  "description": "Trama: copia antigua de handlers (el CDK empaqueta infra/lambda)",
   "scripts": {
     "typecheck": "tsc --noEmit"
   },

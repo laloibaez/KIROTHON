@@ -1,4 +1,4 @@
-# AlertaNiño — Spec del Producto
+# Trama — Spec del producto (versión inicial del hackathon)
 
 > Hackathon Kirothon · AWS User Group Chiclayo · Fenómeno El Niño Perú
 

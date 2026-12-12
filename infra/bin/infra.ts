@@ -9,5 +9,5 @@ new AlertaNinoStack(app, 'AlertaNinoStack', {
     account: process.env.CDK_DEFAULT_ACCOUNT,
     region: 'us-east-2',
   },
-  description: 'AlertaNiño — plataforma emergencias inundaciones Fenómeno El Niño',
+  description: 'Trama — emergencias e inundaciones (piloto Lambayeque)',
 });

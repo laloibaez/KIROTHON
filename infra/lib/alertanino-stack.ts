@@ -105,7 +105,7 @@ export class AlertaNinoStack extends cdk.Stack {
     });
 
     const oac = new cloudfront.S3OriginAccessControl(this, 'FrontendOAC', {
-      description: 'OAC for AlertaNino frontend',
+      description: 'OAC for Trama frontend',
     });
 
     const distribution = new cloudfront.Distribution(this, 'FrontendDistribution', {
@@ -152,7 +152,7 @@ export class AlertaNinoStack extends cdk.Stack {
     // ═══════════════════════════════════════════════════════════════════════
     const alertTopic = new sns.Topic(this, 'AlertTopic', {
       topicName:   'alertanino-critical',
-      displayName: 'AlertaNiño — Incidentes Críticos',
+      displayName: 'Trama — Incidentes Críticos',
     });
     alertTopic.addSubscription(new snsSubscriptions.EmailSubscription(alertEmail));
 

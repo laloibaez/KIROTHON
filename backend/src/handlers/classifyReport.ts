@@ -140,7 +140,7 @@ async function checkClusterAlert(): Promise<void> {
 
   const ids = criticalReports.map(r => String(r.reportId)).slice(0, 10).join(', ');
   const message = [
-    '🚨 ALERTA AlertaNiño — Clúster de incidentes críticos detectado',
+    'ALERTA Trama — Clúster de incidentes críticos detectado',
     '',
     `Se han reportado ${criticalReports.length} incidentes de urgencia alta (4-5) en los últimos 30 minutos en Chiclayo.`,
     '',
@@ -148,12 +148,12 @@ async function checkClusterAlert(): Promise<void> {
     '',
     'Por favor coordinen la respuesta de emergencia inmediatamente.',
     '',
-    'Sistema AlertaNiño — Hackathon Kirothon 2026',
+    'Sistema Trama — Hackathon Kirothon 2026',
   ].join('\n');
 
   await sns.send(new PublishCommand({
     TopicArn: ALERT_TOPIC_ARN,
-    Subject: `🚨 AlertaNiño — ${criticalReports.length} incidentes críticos en Chiclayo`,
+    Subject: `Trama — ${criticalReports.length} incidentes críticos en Chiclayo`,
     Message: message,
   }));
 

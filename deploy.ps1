@@ -62,7 +62,9 @@ $boot = aws cloudformation describe-stacks --stack-name CDKToolkit --region $Reg
 if (-not $boot) { Run npx @('cdk', 'bootstrap', "aws://$($id.Account)/$Region") } else { Ok "Ya existe ($boot)" }
 
 Paso 'Diferencias con lo desplegado (cdk diff)'
-$diff = npx cdk diff $Stack --no-color @ctx 2>&1 | Out-String
+$ErrorActionPreference = 'Continue'   # PS 5.1 trata el stderr de cdk como error terminante
+$diff = npx cdk diff $Stack --no-color @ctx 2>&1 | ForEach-Object { "$_" } | Out-String
+$ErrorActionPreference = 'Stop'
 Write-Host $diff
 if ($diff -match 'may be replaced|requires replacement|\[-\] AWS::(DynamoDB::Table|Cognito::UserPool|S3::Bucket|CloudFront::Distribution)') {
     Write-Host '  El diff reemplaza o borra recursos con datos. Detenido.' -ForegroundColor Red
